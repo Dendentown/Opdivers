@@ -623,29 +623,43 @@ const TREX = (() => {
 })();
 const TREX_V = -26.3, TREX_X = Math.round((ZR + W) / 2) + 4;
 // magma : une grosse chambre en profondeur, une plus petite au-dessus, et une cheminée qui remonte jusqu'au volcan du continent
-const MAG = { big: [34, -41.5, 27, 19], small: [16, -29, 12, 8], vx: 14, top: 3.4 };
-const magX = v => v < -36 ? MAG.big[0] + (MAG.vx - MAG.big[0]) * Math.min(1, (v + 42) / 6) : MAG.vx + Math.round(Math.sin(v * .9) * 2);
+const MAG = { big: [34, -41.5, 27, 19], small: [16, -29, 12, 8], vx: 14, top: 3.4, out: -25, back: -3.2 };
+// la cheminée : elle part de la grosse chambre, traverse la petite, sort du hublot par la gauche, et revient juste sous le volcan
+function magX(v) {
+  if (v < -36) return MAG.big[0] + (MAG.small[0] - 2 - MAG.big[0]) * Math.min(1, (v + 42) / 6);
+  if (v < -28) return MAG.small[0] - 2 + Math.sin(v * .9) * 2 * Math.min(1, (-28 - v));
+  if (v <= MAG.out) return MAG.small[0] - 2 - Math.pow((v + 28) / 3, 2) * 26;
+  if (v < MAG.back) return null;                                   // hors du hublot
+  if (v < .2) return -8 + Math.sqrt((v - MAG.back) / (.2 - MAG.back)) * (MAG.vx + 8);
+  return MAG.vx;
+}
 const fire = [];
 function drawMagma() {
   const k = Math.min(1, U / 10), ell = (x, y, rx, ry, c) => { ctx.fillStyle = c; for (let d = -ry; d <= ry; d++) { const w = Math.round(rx * Math.sqrt(1 - d * d / (ry * ry + .01))); ctx.fillRect(x - w, y + d, 2 * w + 1, 1); } };
-  // la cheminée de lave
-  const y0 = Math.max(HUD, sy(MAG.top - 1.2)), y1 = Math.min(H, sy(MAG.big[1]));
-  for (let y = y0; y < y1; y++) { const v = vAt(y), x = Math.round(magX(v)), lit = (T * 3 + v) % 1 < .5;
-    ctx.fillStyle = '#A81000'; ctx.fillRect(x - 2, y, 5, 1); ctx.fillStyle = lit ? '#F8B800' : '#F83800'; ctx.fillRect(x - 1, y, 3, 1); }
+  const glow = .5 + .5 * Math.sin(T * .7);                         // respiration lente de la lumière
+  // le volcan sur le continent (vu en coupe, comme le reste)
+  const yb = sy(landH(MAG.vx)), yt = sy(MAG.top), cone = k >= .3 && yb > HUD - 10 && yt < H + 10, hw = 13 * k;
+  const coneW = y => Math.round(3 * k + (hw - 3 * k) * (y - yt) / Math.max(1, yb - yt));
+  if (cone) for (let y = yt; y <= yb + 2; y++) { const w = coneW(y);
+    ctx.fillStyle = BLACK; ctx.fillRect(MAG.vx - w - 1, y, 2 * w + 3, 1); ctx.fillStyle = (y & 3) === 0 ? '#401400' : '#582004'; ctx.fillRect(MAG.vx - w, y, 2 * w + 1, 1); }
+  // la cheminée : la lave monte doucement (bandes claires qui remontent lentement), avec un léger halo
+  const y0 = Math.max(HUD, yt), y1 = Math.min(H, sy(MAG.big[1])); let px = null;
+  for (let y = y0; y < y1; y++) { const v = vAt(y), xf = magX(v); if (xf === null) { px = null; continue; }
+    const x = Math.round(xf), a = px === null ? x : Math.min(px, x), b = px === null ? x : Math.max(px, x); px = x;
+    const wide = v > -1.2 && v < 1.6 ? Math.round(2 * k * (1 - Math.abs(v - .2) / 1.4)) : 0;      // elle s'élargit en arrivant sous le volcan
+    ctx.globalAlpha = .1 + .08 * glow; ctx.fillStyle = '#FCA044'; ctx.fillRect(a - 5 - wide, y, b - a + 11 + 2 * wide, 1); ctx.globalAlpha = 1;
+    ctx.fillStyle = '#A81000'; ctx.fillRect(a - 2 - wide, y, b - a + 5 + 2 * wide, 1);
+    ctx.fillStyle = Math.sin((v - T * .35) * 2.6) > .55 ? '#FCA044' : '#F83800'; ctx.fillRect(a - 1 - wide, y, b - a + 3 + 2 * wide, 1); }
   if (k >= .2) for (const [x, v, rx, ry] of [MAG.small, MAG.big]) { const y = sy(v); if (y < HUD - 40 || y > H + 40) continue;
-    const p = .55 + .12 * Math.sin(T * 2.5 + v), X = Math.round(x * 1), RX = Math.max(1, Math.round(rx * k)), RY = Math.max(1, Math.round(ry * k));
-    ell(X, y, RX + 2, RY + 2, BLACK); ell(X, y, RX + 1, RY + 1, '#A81000'); ell(X, y, RX, RY, '#F83800'); ell(X, y, Math.max(1, Math.round(RX * p)), Math.max(1, Math.round(RY * p)), '#F8B800');
-    ell(X - Math.round(RX * .2), y - Math.round(RY * .2), Math.max(1, Math.round(RX * .2)), Math.max(1, Math.round(RY * .2)), '#FCE0A8'); }
-  // le volcan sur le continent
-  const yb = sy(landH(MAG.vx)), yt = sy(MAG.top); if (yb < HUD - 10 || yt > H + 10 || k < .3) return;
-  const hw = 13 * k;
-  for (let y = yt; y <= yb + 2; y++) { const f = (y - yt) / Math.max(1, yb - yt), w = Math.round(3 * k + (hw - 3 * k) * f);
-    ctx.fillStyle = BLACK; ctx.fillRect(MAG.vx - w - 1, y, 2 * w + 3, 1); ctx.fillStyle = (y & 3) === 0 ? '#401400' : '#582004'; ctx.fillRect(MAG.vx - w, y, 2 * w + 1, 1);
-    ctx.fillStyle = '#F83800'; ctx.fillRect(MAG.vx - (f < .25 ? Math.round(2 * k) : 0), y, f < .25 ? Math.round(4 * k) + 1 : 1, 1); }
-  if (k < .5) return;
-  if (Math.random() < .5) fire.push({ x: MAG.vx + (Math.random() - .5) * 3, v: MAG.top, vx: (Math.random() - .5) * 14, vv: 3 + Math.random() * 3.5, life: 1 + Math.random() * .6 });
-  for (const q of fire) { const y = sy(q.v); if (y < HUD || y >= H) continue;
-    ctx.fillStyle = q.life > .9 ? '#FCE0A8' : q.life > .5 ? '#F8B800' : q.life > .25 ? '#F83800' : '#7C7C7C'; ctx.fillRect(Math.round(q.x), y, 2, 2); }
+    const p = .55 + .06 * Math.sin(T * .7 + v), RX = Math.max(1, Math.round(rx * k)), RY = Math.max(1, Math.round(ry * k));
+    ctx.globalAlpha = .1 + .08 * glow; ell(x, y, RX + 6, RY + 6, '#FCA044'); ctx.globalAlpha = 1;
+    ell(x, y, RX + 2, RY + 2, BLACK); ell(x, y, RX + 1, RY + 1, '#A81000'); ell(x, y, RX, RY, '#F83800'); ell(x, y, Math.max(1, Math.round(RX * p)), Math.max(1, Math.round(RY * p)), '#FCA044'); }
+  if (!cone || k < .5) return;
+  // une coulée lente sur le flanc droit, et un halo discret au-dessus du cratère
+  ctx.fillStyle = '#F83800'; ctx.fillRect(MAG.vx - Math.round(2 * k), yt, Math.round(4 * k) + 1, 2);
+  for (let y = yt + 1; y <= yb + 1; y++) { const w = coneW(y), v = vAt(y);
+    ctx.fillStyle = Math.sin((v + T * .3) * 4) > .6 ? '#FCA044' : '#F83800'; ctx.fillRect(MAG.vx + w - 2, y, 2, 1); }
+  ctx.globalAlpha = .14 + .1 * glow; disc(MAG.vx, yt - 1, Math.round(9 * k), '#FCE0A8'); ctx.globalAlpha = .16 + .12 * glow; disc(MAG.vx, yt, Math.round(5 * k), '#F8F878'); ctx.globalAlpha = 1;
 }
 const dino = t => S([
   "......................kkk...",
@@ -744,7 +758,8 @@ function E(frames, v, sp, o = {}) {
   frames = [].concat(frames);
   const hw = frames[0].w / 2;
   let L = (side++ % 2) === 0;
-  if (v < 0) { const room = l => l ? (ZL - hw) - (wallL(v) + hw + 2) : (wallR(v) - hw - 2) - (ZR + hw); if (room(L) < 2 && room(!L) > room(L)) L = !L; }   // sous l'eau : du côté où il y a de la place
+  if (o.side) L = o.side === 'L';
+  else if (v < 0) { const room = l => l ? (ZL - hw) - (wallL(v) + hw + 2) : (wallR(v) - hw - 2) - (ZR + hw); if (room(L) < 2 && room(!L) > room(L)) L = !L; }   // sous l'eau : du côté où il y a de la place
   const lo = L ? -30 : ZR + hw, hi = L ? ZL - hw : W + 30;
   ents.push(Object.assign({ frames, x: rnd(Math.max(lo, 0), Math.min(hi, W)), v, vx: sp * (Math.random() < .5 ? 1 : -1), lo, hi,
     amp: 0, freq: 1, ph: rnd(0, 6.28), fps: 4 }, o));
@@ -755,13 +770,13 @@ E(PLANE, 11.5, 36, { fps: 14 });
 E(SAT, 22.5, 6, { amp: .15, freq: .5, tile: 1, noflip: true });
 E(UFO, 27, 24, { amp: .6, freq: 2.2, fps: 6, tile: 1, noflip: true });
 E(SAT, 33.5, 8, { amp: .15, freq: .5, tile: 1, noflip: true });
-for (let i = 0; i < 3; i++) E(FISH[i], -1.8 - i * 2.4, rnd(10, 20), { amp: .2, freq: 2 });
-for (let i = 0; i < 2; i++) E(JELLY, -4 - i * 4, rnd(1, 3), { amp: .5, freq: .9, fps: 2, noflip: true });
-E(OCTO, -6.5, 9, { amp: .5, freq: 1.3, fps: 2, noflip: true });
-E(OCTO, -11, 7, { amp: .5, freq: 1.1, fps: 2, noflip: true });
-E(BIGFISH, -13.5, 11, { amp: .3, freq: .8 });
-E(MONSTER, -9.3, 9, { amp: .2, freq: 1.5 });
-E(GJELLY, -8.6, 2, { amp: .3, freq: .9, fps: 2, noflip: true });
+E(FISH[0], -1.6, 14, { amp: .2, freq: 2, side: 'R' });
+E(JELLY, -3.6, 2, { amp: .4, freq: .9, fps: 2, noflip: true, side: 'R' });
+E(FISH[2], -5.8, 12, { amp: .2, freq: 2, side: 'R' });
+E(MONSTER, -8.3, 9, { amp: .2, freq: 1.5, side: 'R' });
+E(GJELLY, -8.6, 2, { amp: .3, freq: .9, fps: 2, noflip: true, side: 'L' });
+E(OCTO, -11, 8, { amp: .5, freq: 1.2, fps: 2, noflip: true, side: 'R' });
+E(BIGFISH, -14, 11, { amp: .3, freq: .8, side: 'R' });
 for (let i = 0; i < 70; i++) stars.push({ x: (Math.random() * W) | 0, y: Math.random() * H, ph: Math.random() });
 for (let i = 0; i < 14; i++) plankton.push({ x: Math.round(i % 2 ? rnd(4, ZL - 6) : rnd(ZR + 4, W - 6)), y: Math.random() * H, ph: Math.random() });
 const PERIOD = 19;
