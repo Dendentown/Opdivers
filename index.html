@@ -316,7 +316,7 @@ E(OCTO, -6.5, 5, { amp: .4, freq: 1.3, fps: 2, noflip: true });
 for (let i = 0; i < 2; i++) E(MONSTER, -13 - i * 9, rnd(8, 12), { amp: .25, freq: 1.5, tile: -1 });
 for (let i = 0; i < 2; i++) E(GJELLY, -17.5 - i * 9, rnd(1, 3), { amp: .5, freq: .9, fps: 2, noflip: true, tile: -1 });
 for (let i = 0; i < 60; i++) stars.push({ x: (Math.random() * W) | 0, y: Math.random() * (H - HUD), ph: Math.random() });
-for (let i = 0; i < 25; i++) plankton.push({ x: (Math.random() * W) | 0, y: Math.random() * (H - HUD), ph: Math.random() });
+for (let i = 0; i < 14; i++) plankton.push({ x: Math.round(i % 2 ? rnd(4, ZL - 6) : rnd(ZR + 4, W - 6)), y: Math.random() * (H - HUD), ph: Math.random() });
 const PERIOD = 19;
 // les créatures des abysses et les objets de l'espace se répètent à l'infini
 function entV(e) {
@@ -360,12 +360,16 @@ function drawBackground() {
     if (vAt(y) < 9.6) continue;
     if ((T * .7 + s.ph) % 1 < .85) { ctx.fillStyle = s.ph < .2 ? '#F8B800' : WHITE; ctx.fillRect(s.x, y, 1, 1); }
   }
-  for (const s of plankton) {
-    const y = HUD + Math.floor(mod(s.y + cam * U * .6, H - HUD));
-    if (vAt(y) > -10.4) continue;
-    if ((T * .5 + s.ph) % 1 < .6) { ctx.fillStyle = s.ph < .3 ? '#B8F818' : '#3CBCFC'; ctx.fillRect(s.x, y, 1, 1); }
-  }
   if (U < 5) return;
+  // abysses : petites bulles qui montent lentement, hors du couloir central
+  for (const s of plankton) {
+    const y = HUD + Math.floor(mod(s.y + cam * U - T * (5 + s.ph * 6), H - HUD));
+    if (vAt(y) > -10.6) continue;
+    const x = s.x + Math.round(Math.sin(T * 1.5 + s.ph * 9) * 2);
+    ctx.fillStyle = '#3C7CC8';
+    if (s.ph < .5) { ctx.fillRect(x, y - 1, 2, 1); ctx.fillRect(x, y + 2, 2, 1); ctx.fillRect(x - 1, y, 1, 2); ctx.fillRect(x + 2, y, 1, 2); }
+    else { ctx.fillRect(x, y, 1, 1); ctx.fillRect(x + 1, y + 1, 1, 1); ctx.fillRect(x, y + 1, 1, 1); ctx.fillRect(x + 1, y, 1, 1); }
+  }
   // soleil, lune, planète
   let y = sy(6.3); if (y > HUD - 12 && y < H + 12) { disc(36, y, 10, BLACK); disc(36, y, 9, '#F8B800'); disc(34, y - 2, 4, '#FCE0A8'); }
   y = sy(15.5); if (y > HUD - 12 && y < H + 12) { disc(272, y, 9, '#BCBCBC'); disc(269, y - 3, 2, '#7C7C7C'); disc(276, y + 2, 3, '#7C7C7C'); disc(270, y + 5, 1, '#7C7C7C'); }
@@ -373,13 +377,20 @@ function drawBackground() {
     ctx.fillStyle = '#FCE0A8'; ctx.fillRect(38, y, 29, 1); ctx.fillStyle = '#FCA044'; ctx.fillRect(46, y, 13, 1); }
 }
 
+// îlot pré-dessiné (64x40, ligne d'eau à y = 18) pour pouvoir suivre le zoom
+const ISLE = (() => {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 40; const g = c.getContext('2d'), y = 18;
+  for (let i = 0; i < 6; i++) { const w = 14 + i * 5; g.fillStyle = BLACK; g.fillRect(32 - w / 2 - 1, y - 6 + i, w + 2, 1);
+    g.fillStyle = '#FCE0A8'; g.fillRect(32 - w / 2, y - 6 + i, w, 1); }
+  g.fillStyle = BLACK; g.fillRect(24, y - 7, 16, 1);
+  for (let i = 0; i < 14; i++) { const w = 40 - i * 3; if (w <= 0) break; g.fillStyle = i % 4 === 3 ? '#A81000' : '#C84C0C'; g.fillRect(32 - w / 2, y + i, w, 1); }
+  g.drawImage(PALM.c, 26, y - 16);
+  return c;
+})();
 function drawIsland() {
-  const y = sy(0); if (y < HUD - 30 || y > H + 20) return;
-  for (let i = 0; i < 6; i++) { const w = 14 + i * 5; ctx.fillStyle = BLACK; ctx.fillRect(44 - w / 2 - 1, y - 6 + i, w + 2, 1);
-    ctx.fillStyle = '#FCE0A8'; ctx.fillRect(44 - w / 2, y - 6 + i, w, 1); }
-  ctx.fillStyle = BLACK; ctx.fillRect(44 - 8, y - 7, 16, 1);
-  for (let i = 0; i < 14; i++) { const w = 40 - i * 3; if (w <= 0) break; ctx.fillStyle = i % 4 === 3 ? '#A81000' : '#C84C0C'; ctx.fillRect(44 - w / 2, y + i, w, 1); }
-  spr(PALM, 38, y - 16);
+  const k = Math.min(2, U / 10), y = sy(0);
+  if (k < .1 || y < HUD - 40 || y > H + 40) return;
+  ctx.drawImage(ISLE, Math.round(44 - 32 * k), Math.round(y - 18 * k), Math.max(1, Math.round(64 * k)), Math.max(1, Math.round(40 * k)));
 }
 
 function drawEnts(back) {
