@@ -505,7 +505,8 @@ const note = v => 392 * Math.pow(2, Math.max(-24, Math.min(24, v)) / 12);
 /* ---------- état ---------- */
 let a = 5, b = -7, pos = 0, cam = 0, T = 0;
 const res = () => mode === 'prod' ? a * b : mode === 'quot' ? (b === 0 ? NaN : a / b) : mode === 'diff' ? a - b : a + b;
-const endPos = () => mode === 'quot' ? (b === 0 ? 0 : a / b) : res();       // là où le véhicule s'arrête
+let offEnd = null;                     // suite de calculs : arrivée d'un produit ou d'un quotient ajouté directement à la position courante
+const endPos = () => offEnd !== null ? offEnd : mode === 'quot' ? (b === 0 ? 0 : a / b) : res();       // là où le véhicule s'arrête
 const lab = v => Number.isInteger(v) ? String(v) : (v < 0 ? '-' : '') + String(Math.round(Math.abs(v) * 100) / 100).replace('.', ',');   // étiquette sur la droite graduée
 const jumpy = () => mode === 'prod' || mode === 'quot';
 function fmtD(q) {            // nombre relatif, éventuellement décimal (virgule, « ... » si la division ne tombe pas juste)
@@ -529,13 +530,13 @@ function mkGhost(parts, pv, ci, tT) {
 const gFrac = (g, t) => t < g.t0 ? 0 : t < g.t1 ? ease((t - g.t0) / (g.t1 - g.t0)) : 1;
 const gAng = (g, t) => g.noRot || t < g.tr ? 0 : Math.PI * ease(Math.min(1, (t - g.tr) / (g.te - g.tr)));
 // quotient : la flèche du dividende est tracée, coupée en |b| parts égales, on n'en garde qu'une (retournée si le diviseur est négatif)
-function mkQuot(ci) {
-  const nb = Math.abs(b), p1 = a / nb, tT = Math.min(2.4, Math.max(1, Math.abs(a) * .15));
-  const t1 = .5 + tT, tc0 = t1 + .5, tc1 = tc0 + Math.min(1.8, .4 * nb), td0 = tc1 + .5, td1 = td0 + .9, tr = td1 + .6, te = b < 0 ? tr + 1 : td1 + .4;
-  return { kind: 'quot', nb, p1, parts: [{ from: 0, to: p1 }], pv: 0, ci, get px() { return CX(this.ci); }, total: a, t0: .5, t1, tc0, tc1, td0, td1, tr, te, noRot: b > 0, leave: te + .05, end: te + .6, cuts: 0 };
+function mkQuot(ci, o = 0, neg = false) {       // o : point de départ de la flèche ; neg : un demi-tour de plus (terme retranché)
+  const nb = Math.abs(b), p1 = a / nb, tT = Math.min(2.4, Math.max(1, Math.abs(a) * .15)), rot = (b < 0) !== neg;
+  const t1 = .5 + tT, tc0 = t1 + .5, tc1 = tc0 + Math.min(1.8, .4 * nb), td0 = tc1 + .5, td1 = td0 + .9, tr = td1 + .6, te = rot ? tr + 1 : td1 + .4;
+  return { kind: 'quot', nb, p1, o, parts: [{ from: o, to: o + p1 }], pv: o, ci, get px() { return CX(this.ci); }, total: a, t0: .5, t1, tc0, tc1, td0, td1, tr, te, noRot: !rot, leave: te + .05, end: te + .6, cuts: 0 };
 }
 function gTip(g, t) {
-  if (g.kind === 'quot') return { x: g.px, v: t < g.t1 ? a * gFrac(g, t) : t < g.td0 ? a : t < g.td1 ? a + (g.p1 - a) * ease((t - g.td0) / (g.td1 - g.td0)) : g.p1 };
+  if (g.kind === 'quot') return { x: g.px, v: g.o + (t < g.t1 ? a * gFrac(g, t) : t < g.td0 ? a : t < g.td1 ? a + (g.p1 - a) * ease((t - g.td0) / (g.td1 - g.td0)) : g.p1) };
   const f = gFrac(g, t), n = g.parts.length, j = Math.min(n - 1, Math.floor(f * n)); return { x: g.px, v: g.parts[0].from + g.total * f, f }; }
 // trappe du véhicule, toujours sur son flanc droit : [dx, dy] en pixels par rapport au centre
 const hatch = () => form === 'boat' ? [6, -6] : form === 'rocket' ? [0, -8] : form === 'drill' ? [0, -12] : [10, 1];
@@ -1077,16 +1078,26 @@ function drawHUD() {
 }
 
 /* ---------- logique ---------- */
-function reset(keep) { if (!keep) { digMin = 0; pos = 0; } run = null; done = false; segs = []; ends = []; ext = [0, 0]; drone.on = false; drone.doneT = 0; drone.pinged = false; }
+function reset(keep) { if (!keep) { digMin = 0; pos = 0; } offEnd = null; run = null; done = false; segs = []; ends = []; ext = [0, 0]; drone.on = false; drone.doneT = 0; drone.pinged = false; }
 function finish() {
   if (calc && cs.phase === 'run') segs.forEach((q, i) => { if (!q.noArrow && ends[i] !== null && ends[i] !== undefined) { const f = q.afrom !== undefined ? q.afrom : q.from; if (f !== q.to) traces.push({ ci: q.ci, from: f, to: q.to, col: q.col }); } });
   run = null; done = true; if (calc && cs.phase === 'run') calcDone(); [0, 4, 7, 12].forEach((k, i) => beep(523 * Math.pow(2, k / 12), .14, .05, i * .09)); }
-function play(keep) {            // keep : dans une suite de calculs, le véhicule repart de là où il est
+function play(keep, comb) {      // keep : dans une suite de calculs, le véhicule repart de là où il est ; comb : le produit ou quotient s'ajoute (ou se retranche) directement
   const p0 = keep ? pos : 0; reset(keep);
   if (!keep) { traces = []; nextCi = 0; }
   let ci = nextCi, g = null, flipAt = 0; const col = () => ci++;      // chaque flèche (ou chaîne de sauts) prend une nouvelle colonne
   const cp = jumpy() ? col() : -1;
-  if (mode === 'prod') {
+  if (comb) {                  // les sauts partent de la position courante au lieu de repartir de 0
+    const sg = comb.sign, bad = v => !Number.isInteger(v) || Math.abs(v) > 30, t = res();
+    if (mode === 'prod') { let ja = a, jb = b; if (bad(ja) && !bad(jb)) { ja = b; jb = a; }
+      if (bad(ja)) segs.push({ from: p0, to: p0 + sg * a * b, col: C2, ci: cp, jn: 1 });
+      else { const n = Math.abs(ja), flip = (ja < 0) !== (sg < 0), st = flip ? -jb : jb;
+        for (let j = 0; j < n; j++) segs.push({ from: p0 + j * st, to: p0 + (j + 1) * st, col: C2, ci: cp, jn: j + 1 });
+        if (flip && jb !== 0 && n > 0) g = mkGhost(segs.map((q, j) => ({ from: p0 + j * jb, to: p0 + (j + 1) * jb })), p0, cp, Math.min(2.4, .6 * n)); }
+    } else if (b !== 0 && a !== 0) { if (Number.isInteger(b) && Math.abs(b) <= 30) g = mkQuot(cp, p0, sg < 0); segs.push({ from: p0, to: p0 + sg * a / b, col: C2, ci: cp }); }
+    offEnd = p0 + (isFinite(t) ? sg * t : 0);
+  }
+  else if (mode === 'prod') {
     const bad = v => !Number.isInteger(v) || Math.abs(v) > 30, cnt = v => Number.isInteger(v) && v >= 1 && v <= 30;
     const cont = p0 !== 0 ? (p0 === a && cnt(b) ? [a, b] : p0 === b && cnt(a) ? [b, a] : null) : null;
     if (cont) {                  // le véhicule est déjà au bout du premier saut : il enchaîne les sauts suivants
@@ -1116,7 +1127,7 @@ function play(keep) {            // keep : dans une suite de calculs, le véhicu
   if (ci > 18) { const sh = ci - 18; traces = traces.filter(q => (q.ci -= sh) >= 0); for (const q of segs) q.ci -= sh; if (g) g.ci -= sh; ci = 18; }   // plus de place : les plus anciennes traces s'effacent
   nextCi = ci;
   ends = segs.map(() => null); if (p0 !== 0 && segs.length && segs[0].afrom !== undefined) ends[0] = p0;
-  const vals = [0, p0, endPos()].concat(...segs.map(q => [q.from, q.to]), g ? [-endPos()] : [], g && g.kind === 'quot' ? [a] : []);
+  const vals = [0, p0, endPos()].concat(...segs.map(q => [q.from, q.to]), g && !comb ? [-endPos()] : [], g ? g.parts.map(q => q.to) : [], g && g.kind === 'quot' ? [g.o + a] : []);
   ext = [Math.min(...vals), Math.max(...vals)];
   if (autoZ) { zi = 0; U = 10; autoZ = false; }
   if (jumpy()) while ((ext[1] - ext[0]) * U > H - 44 && zi < 8) { zoom(1); autoZ = true; }   // la vue dézoome seule si le trajet sort de l'écran
@@ -1235,10 +1246,10 @@ function draw() {
     const g = run.g, t = run.stage === 'flip' ? run.t : 1e9, f = gFrac(g, t) * g.parts.length, ang = gAng(g, t);
     if (g.kind === 'quot' && t < g.td1) {          // flèche du dividende, traits de coupe, puis on ne garde que la première part
       const fade = t < g.td0 ? 1 : 1 - (t - g.td0) / (g.td1 - g.td0), x = g.px;
-      if (t < g.td0) { ctx.globalAlpha = .45; arrow(x, 0, a * gFrac(g, t), C2); }
-      else { ctx.globalAlpha = .45 * fade; arrow(x, g.p1, a, C2); ctx.globalAlpha = .45; arrow(x, 0, g.p1, C2); }
+      if (t < g.td0) { ctx.globalAlpha = .45; arrow(x, g.o, g.o + a * gFrac(g, t), C2); }
+      else { ctx.globalAlpha = .45 * fade; arrow(x, g.o + g.p1, g.o + a, C2); ctx.globalAlpha = .45; arrow(x, g.o, g.o + g.p1, C2); }
       ctx.globalAlpha = fade;
-      for (let j = 1; j <= g.cuts; j++) { const y = Math.round(CY - (g.p1 * j - cam) * U); ctx.fillStyle = BLACK; ctx.fillRect(x - 6, y - 1, 13, 3); ctx.fillStyle = WHITE; ctx.fillRect(x - 5, y, 11, 1); }
+      for (let j = 1; j <= g.cuts; j++) { const y = Math.round(CY - (g.o + g.p1 * j - cam) * U); ctx.fillStyle = BLACK; ctx.fillRect(x - 6, y - 1, 13, 3); ctx.fillStyle = WHITE; ctx.fillRect(x - 5, y, 11, 1); }
       ctx.globalAlpha = 1;
     } else {
     ctx.globalAlpha = .45;
@@ -1313,15 +1324,26 @@ function calcStep() {            // choisit la prochaine opération : crochets l
     ('x/'.includes(K[i].o) ? !isO(i - 2, '/') : !isO(i - 2, 'x/-') && !isO(i + 2, 'x/'));
   let k = -1; const li = K.indexOf(cs.last);
   if (li >= 0) k = legal(li - 1) ? li - 1 : legal(li + 1) ? li + 1 : -1;
+  cs.comb = null;
+  // dernier résultat suivi de « ± x × y » (ou ÷) : le produit se fait directement à partir de là où l'on est, sans repasser par 0
+  if (k < 0 && li >= 0 && isO(li + 1, '+-') && isN(li + 2) && isO(li + 3, 'x/') && isN(li + 4) && !isO(li + 5, 'x/') && !isO(li - 1, 'x/-') && pos === K[li].v) {
+    cs.comb = { sign: K[li + 1].o === '+' ? 1 : -1 }; cs.cur = li + 3;
+    mode = K[li + 3].o === 'x' ? 'prod' : 'quot'; a = K[li + 2].v; b = K[li + 4].v; play(true, cs.comb); return;
+  }
   if (k < 0) for (let i = lo; i < hi; i++) if (K[i].t === 'o' && (K[i].o === 'x' || K[i].o === '/')) { k = i; break; }
   if (k < 0) for (let i = lo; i < hi; i++) if (K[i].t === 'o') { k = i; break; }
   cs.cur = k; mode = { '+': 'sum', '-': 'diff', 'x': 'prod', '/': 'quot' }[K[k].o]; a = K[k - 1].v; b = K[k + 1].v; play(cs.hist.length > 1);
 }
 function calcDone() {            // l'étape est finie : le calcul partiel est remplacé par son résultat, sur une nouvelle ligne
   const K = cs.toks, k = cs.cur, r = res();
+  const strip = () => { for (let i = 0; i + 2 < K.length; i++) if (K[i].t === '(' && K[i + 1].t === 'n' && K[i + 2].t === ')') { K.splice(i, 3, K[i + 1]); i = -1; } };
   cs.last = { t: 'n', v: isFinite(r) ? r4(r) : NaN }; K.splice(k - 1, 3, cs.last);
-  for (let i = 0; i + 2 < K.length; i++) if (K[i].t === '(' && K[i + 1].t === 'n' && K[i + 2].t === ')') { K.splice(i, 3, K[i + 1]); i = -1; }
-  cs.cur = null; cs.hist.push(K.map(q => Object.assign({}, q)));
+  strip(); cs.cur = null; cs.hist.push(K.map(q => Object.assign({}, q)));
+  if (cs.comb && isFinite(r)) {            // le véhicule a déjà fait l'addition en sautant : on écrit aussi cette ligne
+    const i = K.indexOf(cs.last), L = K[i - 2].v, v = r4(L + cs.comb.sign * cs.last.v);
+    cs.last = { t: 'n', v }; K.splice(i - 2, 3, cs.last); strip(); cs.hist.push(K.map(q => Object.assign({}, q)));
+  }
+  cs.comb = null;
   if (K.length <= 1 || !isFinite(r)) cs.phase = 'end'; else cs.wait = 1.8;
 }
 function calcKey(k) {
