@@ -1287,7 +1287,7 @@ function setMode(m) {
   traces = []; nextCi = 0; cs.toks = []; cs.hist = []; cs.phase = 'edit'; cs.cur = null; cs.wait = 0; setTimeout(() => sizeCalc(true), 0);
 }
 // ---- calculatrice : on tape toute l'expression (crochets permis), puis « = ». Chaque étape respecte les priorités et joue son animation.
-function calcClear() { traces = []; nextCi = 0; cs.toks = []; cs.hist = []; cs.phase = 'edit'; cs.cur = null; cs.wait = 0; reset(); sizeCalc(true); }
+function calcClear() { traces = []; nextCi = 0; cs.last = null; cs.toks = []; cs.hist = []; cs.phase = 'edit'; cs.cur = null; cs.wait = 0; reset(); sizeCalc(true); }
 const numOK = k => k && k.t === 'n' && (!k.edit || k.s !== '');
 const depth = () => cs.toks.reduce((d, k) => d + (k.t === '(' ? 1 : k.t === ')' ? -1 : 0), 0);
 const r4 = v => Math.round(v * 1e4) / 1e4;
@@ -1296,13 +1296,19 @@ function calcStep() {            // choisit la prochaine opération : crochets l
   for (let i = 0; i + 2 < K.length; i++) if (K[i].t === '(' && K[i + 1].t === 'n' && K[i + 2].t === ')') { K.splice(i, 3, K[i + 1]); i = -1; }
   if (K.length <= 1 || !K.every(k => k.t !== 'n' || isFinite(k.v))) { cs.phase = 'end'; cs.cur = null; return; }
   let lo = 0, hi = K.length; for (let i = 0; i < K.length; i++) { if (K[i].t === '(') lo = i + 1; if (K[i].t === ')') { hi = i; break; } }
-  let k = -1; for (let i = lo; i < hi; i++) if (K[i].t === 'o' && (K[i].o === 'x' || K[i].o === '/')) { k = i; break; }
+  // on repart toujours du dernier résultat quand les priorités le permettent : d'abord l'opération à sa gauche, sinon celle à sa droite
+  const isO = (i, set) => i >= 0 && i < K.length && K[i].t === 'o' && set.includes(K[i].o), isN = i => i >= 0 && i < K.length && K[i].t === 'n';
+  const legal = i => isO(i, '+-x/') && isN(i - 1) && isN(i + 1) &&
+    ('x/'.includes(K[i].o) ? !isO(i - 2, '/') : !isO(i - 2, 'x/-') && !isO(i + 2, 'x/'));
+  let k = -1; const li = K.indexOf(cs.last);
+  if (li >= 0) k = legal(li - 1) ? li - 1 : legal(li + 1) ? li + 1 : -1;
+  if (k < 0) for (let i = lo; i < hi; i++) if (K[i].t === 'o' && (K[i].o === 'x' || K[i].o === '/')) { k = i; break; }
   if (k < 0) for (let i = lo; i < hi; i++) if (K[i].t === 'o') { k = i; break; }
   cs.cur = k; mode = { '+': 'sum', '-': 'diff', 'x': 'prod', '/': 'quot' }[K[k].o]; a = K[k - 1].v; b = K[k + 1].v; play(cs.hist.length > 1);
 }
 function calcDone() {            // l'étape est finie : le calcul partiel est remplacé par son résultat, sur une nouvelle ligne
   const K = cs.toks, k = cs.cur, r = res();
-  K.splice(k - 1, 3, { t: 'n', v: isFinite(r) ? r4(r) : NaN });
+  cs.last = { t: 'n', v: isFinite(r) ? r4(r) : NaN }; K.splice(k - 1, 3, cs.last);
   for (let i = 0; i + 2 < K.length; i++) if (K[i].t === '(' && K[i + 1].t === 'n' && K[i + 2].t === ')') { K.splice(i, 3, K[i + 1]); i = -1; }
   cs.cur = null; cs.hist.push(K.map(q => Object.assign({}, q)));
   if (K.length <= 1 || !isFinite(r)) cs.phase = 'end'; else cs.wait = 1.8;
@@ -1328,7 +1334,7 @@ function calcKey(k) {
     if (!(numOK(l) || (l && l.t === ')'))) return;
     while (depth() > 0) K.push({ t: ')' });
     for (const q of K) if (q.t === 'n' && q.edit) { q.v = (q.neg ? -1 : 1) * parseInt(q.s, 10); delete q.edit; }
-    cs.hist = [K.map(q => Object.assign({}, q))]; cs.phase = 'run'; calcStep();
+    cs.last = null; cs.hist = [K.map(q => Object.assign({}, q))]; cs.phase = 'run'; calcStep();
   }
   sizeCalc(true);
 }
