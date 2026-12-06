@@ -137,7 +137,10 @@
 <script>
 "use strict";
 /* ============ OPDIVERS — somme de nombres relatifs ============ */
-const W = 288, H = 270, AX = 104, VX = 160, HUD = 0, CY = 135;
+const W = 288, H = 270, HUD = 0, CY = 135, AX0 = 104, VX0 = 160;
+let AX = AX0, VX = VX0, axF = AX0, vxF = VX0;   // la droite graduée et le véhicule peuvent se décaler pour laisser la place aux flèches
+const CX = ci => AX + 13 + 11 * ci;             // abscisse d'une colonne de flèches
+let traces = [], nextCi = 0;                    // flèches des étapes précédentes (suite de calculs) et prochaine colonne libre
 let mode = 'sum';                      // 'sum', 'diff', 'prod' ou 'quot'
 const SPACE = 20, GROUND = -20;         // l'espace commence à +20, le fond de la mer est à -20 (en dessous : on creuse)
 const MAXP = 12;                       // facteurs du produit entre -12 et +12
@@ -514,21 +517,21 @@ let form = 'boat', puff = 0;
 const drone = { x: VX, v: 0, on: false, dir: 0, door: 0, home: false, snd: 0 };
 // flèches « fantômes » : tracées en transparent par le drone, puis demi-tour autour d'un pivot.
 //   différence : la flèche du 2e nombre tourne autour de son origine ;  produit (1er facteur négatif) : toute la chaîne de sauts tourne autour de 0
-function mkGhost(parts, pv, px, tT) {
+function mkGhost(parts, pv, ci, tT) {
   const t1 = .5 + tT, tr = t1 + .6;
-  return { parts, pv, px, total: parts.reduce((q, p) => q + p.to - p.from, 0), t0: .5, t1, tr, te: tr + 1, leave: tr + 1.05, end: tr + 1.6 };
+  return { parts, pv, ci, get px() { return CX(this.ci); }, total: parts.reduce((q, p) => q + p.to - p.from, 0), t0: .5, t1, tr, te: tr + 1, leave: tr + 1.05, end: tr + 1.6 };
 }
 const gFrac = (g, t) => t < g.t0 ? 0 : t < g.t1 ? ease((t - g.t0) / (g.t1 - g.t0)) : 1;
 const gAng = (g, t) => g.noRot || t < g.tr ? 0 : Math.PI * ease(Math.min(1, (t - g.tr) / (g.te - g.tr)));
 // quotient : la flèche du dividende est tracée, coupée en |b| parts égales, on n'en garde qu'une (retournée si le diviseur est négatif)
-function mkQuot(cp) {
+function mkQuot(ci) {
   const nb = Math.abs(b), p1 = a / nb, tT = Math.min(2.4, Math.max(1, Math.abs(a) * .15));
   const t1 = .5 + tT, tc0 = t1 + .5, tc1 = tc0 + Math.min(1.8, .4 * nb), td0 = tc1 + .5, td1 = td0 + .9, tr = td1 + .6, te = b < 0 ? tr + 1 : td1 + .4;
-  return { kind: 'quot', nb, p1, parts: [{ from: 0, to: p1, x: cp }], pv: 0, px: cp, total: a, t0: .5, t1, tc0, tc1, td0, td1, tr, te, noRot: b > 0, leave: te + .05, end: te + .6, cuts: 0 };
+  return { kind: 'quot', nb, p1, parts: [{ from: 0, to: p1 }], pv: 0, ci, get px() { return CX(this.ci); }, total: a, t0: .5, t1, tc0, tc1, td0, td1, tr, te, noRot: b > 0, leave: te + .05, end: te + .6, cuts: 0 };
 }
 function gTip(g, t) {
   if (g.kind === 'quot') return { x: g.px, v: t < g.t1 ? a * gFrac(g, t) : t < g.td0 ? a : t < g.td1 ? a + (g.p1 - a) * ease((t - g.td0) / (g.td1 - g.td0)) : g.p1 };
-  const f = gFrac(g, t), n = g.parts.length, j = Math.min(n - 1, Math.floor(f * n)); return { x: g.parts[j].x, v: g.parts[0].from + g.total * f, f }; }
+  const f = gFrac(g, t), n = g.parts.length, j = Math.min(n - 1, Math.floor(f * n)); return { x: g.px, v: g.parts[0].from + g.total * f, f }; }
 // trappe du véhicule, toujours sur son flanc droit : [dx, dy] en pixels par rapport au centre
 const hatch = () => form === 'boat' ? [6, -6] : form === 'rocket' ? [0, -8] : form === 'drill' ? [0, -12] : [10, 1];
 const ease = u => u * u * (3 - 2 * u);
@@ -540,21 +543,15 @@ const ents = [], stars = [], plankton = [], bubbles = [], smoke = [];
 let side = 0;
 // relief sous-marin : le flanc de l'îlot descend à gauche, un plateau à droite, et entre les deux une faille sans fond
 const hsh = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
-const LEDGES = [{ L: true, v: -11, w: 28 }, { L: false, v: -16.5, w: 32, two: true }, { L: false, v: -18.6, w: 14 }];      // corniches qui portent les cheminées
+const LEDGES = [{ L: true, v: -11, w: 28 }];      // corniches qui portent les cheminées
 function wallL(v) {            // bord droit de la roche de gauche (rien au-dessus de l'eau, tout est roche sous le fond)
   if (v > 0) return -1; if (v <= GROUND) return W;
-  let x = v >= -4 ? 58 - 2 * v : v >= -9 ? 66 - (-4 - v) / 5 * 22 : v >= -10 ? 44 : 44 + (-10 - v) / 10 * 96;   // à partir de -10 la faille se resserre
+  let x = v >= -4 ? 58 - 2 * v : v >= -9 ? 66 - (-4 - v) / 5 * 22 : v >= -10 ? 44 : 44 + (-10 - v) / 10 * 66;   // à partir de -10 la faille se resserre
   if (v < -4.4) x += (hsh(Math.floor(v * 1.5)) - .5) * 6;
   for (const l of LEDGES) if (l.L && v <= l.v && v > l.v - .9) x += l.w;
   return Math.round(x);
 }
-function wallR(v) {            // bord gauche de la roche de droite (le plateau sableux commence à -5)
-  if (v > -5) return W + 1; if (v <= GROUND) return 0;
-  let x = v >= -9 ? W - 44 + (-5 - v) / 4 * 18 : v >= -15 ? W - 26 - (-9 - v) / 6 * 12 : W - 38 - (-15 - v) / 5 * (W - 38 - 180);   // grande cavité à droite, puis la faille se referme
-  if (v < -5.4) x += (hsh(Math.floor(v * 1.5) + 99) - .5) * 6;
-  for (const l of LEDGES) if (!l.L && v <= l.v && v > l.v - .9) x -= l.w;
-  return Math.round(x);
-}
+function wallR(v) { return v > GROUND ? W + 1 : 0; }      // plus de terre à droite : la mer est ouverte jusqu'au fond
 const ROCK = [[-4, '#C84C0C', '#A81000'], [-7, '#8C3408', '#6C2400'], [-10, '#582004', '#401400'], [-1e9, '#2C2830', '#1C1820']];   // en bas : basalte volcanique
 function drawRock() {
   const y0 = Math.max(HUD, sy(0) + 1), y1 = Math.min(H, sy(GROUND));
@@ -576,8 +573,9 @@ function drawRock() {
   }
   const k = Math.min(1, U / 10); if (k < .5) return;
   const put = (sp, x, yb) => { const w = Math.round(sp.w * k), h = Math.round(sp.h * k); ctx.drawImage(sp.c, Math.round(x), yb - h, w, h); };
-  // petits coraux sur le plateau sableux
-  const yp = sy(-5); if (yp > HUD && yp < H + 10) [W - 36, W - 24, W - 11].forEach((x, i) => put(CORAL[i], x, yp + 1));
+  // cheminées et crustacés sur le fond, à droite
+  const yf = sy(GROUND); if (yf > HUD && yf < H + 12) { [W - 78, W - 52, W - 20].forEach(x => { put(VENT, x, yf + 1); if (Math.random() < .25) smoke.push({ x: x + 3 + Math.random() * 2, v: GROUND + 9 / U, life: 2.4, ph: Math.random() * 6 }); });
+    [W - 66, W - 36].forEach((x, i) => put(CRAB[((T * 3 + i) | 0) % 2], x + Math.round(Math.sin(T * .9 + i * 2) * 3), yf + 1)); }
   // cheminées d'eau chaude et crustacés sur les corniches
   for (const l of LEDGES) { const yl = sy(l.v); if (yl < HUD - 5 || yl > H + 12) continue;
     const xw = l.L ? wallL(l.v - .1) : wallR(l.v - .1), vx = l.L ? xw - 26 : l.w < 20 ? xw + 3 : xw + 9, cx0 = l.L ? xw - 13 : xw - 1;
@@ -1057,36 +1055,43 @@ function drawHUD() {
 
 /* ---------- logique ---------- */
 function reset(keep) { if (!keep) { digMin = 0; pos = 0; } run = null; done = false; segs = []; ends = []; ext = [0, 0]; drone.on = false; drone.doneT = 0; drone.pinged = false; }
-function finish() { run = null; done = true; if (calc && cs.phase === 'run') calcDone(); [0, 4, 7, 12].forEach((k, i) => beep(523 * Math.pow(2, k / 12), .14, .05, i * .09)); }
+function finish() {
+  if (calc && cs.phase === 'run') segs.forEach((q, i) => { if (!q.noArrow && ends[i] !== null && ends[i] !== undefined) { const f = q.afrom !== undefined ? q.afrom : q.from; if (f !== q.to) traces.push({ ci: q.ci, from: f, to: q.to, col: q.col }); } });
+  run = null; done = true; if (calc && cs.phase === 'run') calcDone(); [0, 4, 7, 12].forEach((k, i) => beep(523 * Math.pow(2, k / 12), .14, .05, i * .09)); }
 function play(keep) {            // keep : dans une suite de calculs, le véhicule repart de là où il est
   const p0 = keep ? pos : 0; reset(keep);
-  const c1 = AX + 13, c2 = AX + 24, cp = AX + 18; let g = null, flipAt = 0;   // cp : colonne unique des sauts du produit
+  if (!keep) { traces = []; nextCi = 0; }
+  let ci = nextCi, g = null, flipAt = 0; const col = () => ci++;      // chaque flèche (ou chaîne de sauts) prend une nouvelle colonne
+  const cp = jumpy() ? col() : -1;
   if (mode === 'prod') {
     const bad = v => !Number.isInteger(v) || Math.abs(v) > 30, cnt = v => Number.isInteger(v) && v >= 1 && v <= 30;
     const cont = p0 !== 0 ? (p0 === a && cnt(b) ? [a, b] : p0 === b && cnt(a) ? [b, a] : null) : null;
     if (cont) {                  // le véhicule est déjà au bout du premier saut : il enchaîne les sauts suivants
-      segs.push({ from: cont[0], to: cont[0], afrom: 0, col: C2, x: cp, jn: 1 });
-      for (let j = 1; j < cont[1]; j++) segs.push({ from: j * cont[0], to: (j + 1) * cont[0], col: C2, x: cp, jn: j + 1 });
+      segs.push({ from: cont[0], to: cont[0], afrom: 0, col: C2, ci: cp, jn: 1 });
+      for (let j = 1; j < cont[1]; j++) segs.push({ from: j * cont[0], to: (j + 1) * cont[0], col: C2, ci: cp, jn: j + 1 });
     } else {
       // |a| sauts de b ; si a est négatif, la chaîne est d'abord tracée en transparent puis retournée autour de 0
-      if (p0 !== 0) { segs.push({ from: p0, to: 0, noArrow: true, quiet: true, col: C2, x: cp, jn: 0 }); flipAt = 1; }     // il rejoint d'abord 0
+      if (p0 !== 0) { segs.push({ from: p0, to: 0, noArrow: true, quiet: true, col: C2, ci: cp, jn: 0 }); flipAt = 1; }     // il rejoint d'abord 0
       let ja = a, jb = b;
       if (bad(ja) && !bad(jb)) { ja = b; jb = a; }                                   // on saute avec le facteur qui s'y prête (le produit ne change pas)
-      if (bad(ja)) segs.push({ from: 0, to: a * b, col: C2, x: cp, jn: 1 });         // trop grand ou décimal : un seul trajet
+      if (bad(ja)) segs.push({ from: 0, to: a * b, col: C2, ci: cp, jn: 1 });         // trop grand ou décimal : un seul trajet
       else { const n = Math.abs(ja), st = ja > 0 ? jb : -jb, js = [];
-        for (let j = 0; j < n; j++) js.push({ from: j * st, to: (j + 1) * st, col: C2, x: cp, jn: j + 1 });
+        for (let j = 0; j < n; j++) js.push({ from: j * st, to: (j + 1) * st, col: C2, ci: cp, jn: j + 1 });
         segs.push(...js);
-        if (ja < 0 && jb !== 0) g = mkGhost(js.map((q, j) => ({ from: j * jb, to: (j + 1) * jb, x: cp })), 0, cp, Math.min(2.4, .6 * n)); }
+        if (ja < 0 && jb !== 0) g = mkGhost(js.map((q, j) => ({ from: j * jb, to: (j + 1) * jb, ci: cp })), 0, cp, Math.min(2.4, .6 * n)); }
     }
   } else if (mode === 'quot') {
     // partage : le drone trace la flèche de a, elle est coupée en |b| parts, et le véhicule rejoint le bout d'une seule part
-    if (b !== 0 && a !== 0) { if (Number.isInteger(b) && Math.abs(b) <= 30) g = mkQuot(cp); segs.push({ from: p0, to: a / b, afrom: 0, quiet: p0 !== 0, col: C2, x: cp }); }
-    else if (p0 !== 0) segs.push({ from: p0, to: 0, noArrow: true, quiet: true, col: C2, x: cp });
+    if (b !== 0 && a !== 0) { if (Number.isInteger(b) && Math.abs(b) <= 30) g = mkQuot(cp); segs.push({ from: p0, to: a / b, afrom: 0, quiet: p0 !== 0, col: C2, ci: cp }); }
+    else if (p0 !== 0) segs.push({ from: p0, to: 0, noArrow: true, quiet: true, col: C2, ci: cp });
   } else {
     let A = a, cA = C1, cB = C2;
     if (mode === 'sum' && p0 !== 0 && p0 !== a && p0 === b) { A = b; cA = C2; cB = C1; }      // on part du terme où l'on se trouve déjà
-    segs = [{ from: p0, to: A, afrom: 0, quiet: p0 !== 0, col: cA, x: c1 }, { from: A, to: res(), col: cB, x: c2 }];
+    const here = p0 !== 0 && p0 === A;                                                       // déjà sur le premier terme : pas de nouvelle flèche pour lui
+    segs = [{ from: p0, to: A, afrom: 0, quiet: p0 !== 0, noArrow: here, col: cA, ci: here ? 0 : col() }, { from: A, to: res(), col: cB, ci: col() }];
   }
+  if (ci > 18) { const sh = ci - 18; traces = traces.filter(q => (q.ci -= sh) >= 0); for (const q of segs) q.ci -= sh; if (g) g.ci -= sh; ci = 18; }   // plus de place : les plus anciennes traces s'effacent
+  nextCi = ci;
   ends = segs.map(() => null); if (p0 !== 0 && segs.length && segs[0].afrom !== undefined) ends[0] = p0;
   const vals = [0, p0, endPos()].concat(...segs.map(q => [q.from, q.to]), g ? [-endPos()] : [], g && g.kind === 'quot' ? [a] : []);
   ext = [Math.min(...vals), Math.max(...vals)];
@@ -1120,13 +1125,18 @@ function update(dt) {
         if (run.q >= n) { run.stage = 'post'; run.t = 0; run.q = 0; if (prod) { beep(880, .07, .05); beep(1175, .09, .05, .07); } }
       } else if (run.t >= (prod ? .45 * run.ps : .5)) {
         run.i++; run.t = 0; run.stage = 'pre'; run.k = 0;
-        if (run.i === 1 && mode === 'diff') { run.stage = 'flip'; run.ghost = true; run.g = mkGhost([{ from: a, to: a + b, x: AX + 24 }], a, AX + 24, 1); beep(440, .08); }
+        if (run.i === 1 && mode === 'diff') { run.stage = 'flip'; run.ghost = true; run.g = mkGhost([{ from: a, to: a + b }], a, segs[1].ci, 1); beep(440, .08); }
         if (run.g && !run.fl && run.i === run.flipAt) { run.fl = true; run.ghost = true; run.stage = 'flip'; }
         if (run.i >= segs.length) finish();
       }
     }
   }
   if (calc && cs.wait > 0) { cs.wait -= dt * SPEEDS[spd]; if (cs.wait <= 0) { cs.wait = 0; calcStep(); sizeCalc(true); } }   // étape suivante du calcul
+  // place pour les flèches : le véhicule se décale à droite, et en dernier recours la droite graduée part vers la gauche
+  { const cols = Math.max(2, nextCi, ...traces.map(q => q.ci + 1), ...segs.map(q => q.ci + 1));
+    let vT = Math.max(VX0, AX0 + 13 + 11 * cols + 18), aT = AX0;
+    if (vT > W - 20) { aT = Math.max(34, AX0 - (vT - (W - 20))); vT = W - 20; }
+    const r = Math.min(1, dt * 3); axF += (aT - axF) * r; vxF += (vT - vxF) * r; AX = Math.round(axF); VX = Math.round(vxF); }
   // drone : sort par la trappe, trace la flèche transparente du mode différence, puis rentre
   const hp = hatch(), hx = VX + hp[0], hv = pos - hp[1] / U;
   const wx = hx + 13;                                       // point de passage : juste à droite de la trappe
@@ -1208,14 +1218,15 @@ function draw() {
     } else {
     ctx.globalAlpha = .45;
     if (ang > 0 && ang < Math.PI) { ctx.save(); ctx.translate(g.px + .5, CY - (g.pv - cam) * U); ctx.rotate(ang); ctx.translate(-.5, 0);
-      for (const q of g.parts) arrowPx(q.x - g.px, -(q.from - g.pv) * U, -(q.to - g.pv) * U, C2); ctx.restore(); }
+      for (const q of g.parts) arrowPx(0, -(q.from - g.pv) * U, -(q.to - g.pv) * U, C2); ctx.restore(); }
     else g.parts.forEach((q, j) => { const k = Math.max(0, Math.min(1, f - j)); if (k <= 0) return;
       const v0 = q.from, v1 = q.from + (q.to - q.from) * k;
-      if (ang <= 0) arrow(q.x, v0, v1, C2); else arrow(2 * g.px - q.x, 2 * g.pv - v0, 2 * g.pv - v1, C2); });
+      if (ang <= 0) arrow(g.px, v0, v1, C2); else arrow(g.px, 2 * g.pv - v0, 2 * g.pv - v1, C2); });
     ctx.globalAlpha = 1;
     }
   }
-  segs.forEach((q, i) => { if (ends[i] !== null && ends[i] !== undefined && !q.noArrow) arrow(q.x, q.afrom !== undefined ? q.afrom : q.from, ends[i], q.col); });
+  for (const q of traces) arrow(CX(q.ci), q.from, q.to, q.col);                  // traces des étapes précédentes
+  segs.forEach((q, i) => { if (ends[i] !== null && ends[i] !== undefined && !q.noArrow) arrow(CX(q.ci), q.afrom !== undefined ? q.afrom : q.from, ends[i], q.col); });
   if (drone.on) { const d = drone.v >= SPACE - .5 ? DRONE.space : drone.v > .2 ? DRONE.air : drone.v <= GROUND - .01 ? DRONE.dig : drone.v <= -9.5 ? DRONE.abyss : DRONE.sea, g = drone.ang || 0;
     const dx = drone.x + drone.dir * 7 * Math.sin(g), dy = CY - (drone.v - cam) * U - drone.dir * 7 * Math.cos(g);
     if (form === 'drill') { for (let i = 0; i < 2; i++) { const r = 2 + ((T * 10 + i * 3) % 6); ctx.globalAlpha = 1 - (r - 2) / 7; ring(Math.round(dx), Math.round(dy), r, i ? WHITE : '#3CBCFC'); }   // l'onde qui trace
@@ -1259,10 +1270,10 @@ function setMode(m) {
   $('m-calc').classList.toggle('sel', calc); document.body.classList.toggle('calc', calc);
   a = clampA(a); b = clampB(b); refresh();
   $('menu').classList.remove('open'); reset();
-  cs.toks = []; cs.hist = []; cs.phase = 'edit'; cs.cur = null; cs.wait = 0; setTimeout(() => sizeCalc(true), 0);
+  traces = []; nextCi = 0; cs.toks = []; cs.hist = []; cs.phase = 'edit'; cs.cur = null; cs.wait = 0; setTimeout(() => sizeCalc(true), 0);
 }
 // ---- calculatrice : on tape toute l'expression (crochets permis), puis « = ». Chaque étape respecte les priorités et joue son animation.
-function calcClear() { cs.toks = []; cs.hist = []; cs.phase = 'edit'; cs.cur = null; cs.wait = 0; reset(); sizeCalc(true); }
+function calcClear() { traces = []; nextCi = 0; cs.toks = []; cs.hist = []; cs.phase = 'edit'; cs.cur = null; cs.wait = 0; reset(); sizeCalc(true); }
 const numOK = k => k && k.t === 'n' && (!k.edit || k.s !== '');
 const depth = () => cs.toks.reduce((d, k) => d + (k.t === '(' ? 1 : k.t === ')' ? -1 : 0), 0);
 const r4 = v => Math.round(v * 1e4) / 1e4;
