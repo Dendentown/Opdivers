@@ -535,7 +535,7 @@ function update(dt) {
   cam += (tgt - cam) * Math.min(1, dt * 4);
   for (const e of ents) { e.x += e.vx * dt; if (e.x < e.lo) { e.x = e.lo; e.vx = Math.abs(e.vx); } if (e.x > e.hi) { e.x = e.hi; e.vx = -Math.abs(e.vx); } }
   // bulles
-  if (Math.random() < dt * 1.5) { const v = cam + rnd(-9, 8); if (v < -1) bubbles.push({ x: Math.random() < .5 ? rnd(0, ZL) : rnd(ZR, W), v, sp: rnd(1, 2.5), ph: rnd(0, 6), big: Math.random() < .4 }); }
+  if (Math.random() < dt * 1.5) { const v = cam + rnd(-9, 8); if (v < -1) bubbles.push({ x: Math.random() < .5 ? rnd(0, ZL) : rnd(ZR, W), v, sp: rnd(1, 2.5), ph: rnd(0, 6), big: true }); }
   if ((form === 'sub' || form === 'abyss') && Math.random() < dt * 9) bubbles.push({ x: VX - 13, v: pos + rnd(-.2, .2), sp: rnd(1.5, 3), ph: rnd(0, 6), big: Math.random() < .5 });
   for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; b.v += b.sp * dt; if (b.v > -.15 || bubbles.length > 90) bubbles.splice(i, 1); }
 }
