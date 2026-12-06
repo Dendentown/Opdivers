@@ -70,16 +70,35 @@
   #spd { font-size: 20px; letter-spacing: -2px; }
   #rnd { background: #F8B800; box-shadow: inset 0 -8px 0 #C84C0C; }
   #rnd:active { box-shadow: inset 0 -2px 0 #C84C0C; }
-  @media (max-height: 640px) { #bar { transform: scale(.82); transform-origin: bottom center; margin-top: -40px; } }
-  @media (max-aspect-ratio: 1/1) {
+  @media (max-height: 640px) { #bar { zoom: .85; } }
+  /* téléphone tenu en paysage : tout tient sur une ligne, console compacte, l'écran de calcul reste visible */
+  @media (max-height: 520px) {
+    #port { padding: 9px; border-radius: 16px; } #c { border-radius: 8px; }
+    #side { padding: 8px 10px 10px; gap: 8px; margin-left: 4px; border-radius: 10px 10px 24px 10px; }
+    .plate { display: none; } .crt { padding: 8px 10px; border-radius: 12px; border-width: 4px; min-height: 64px; }
+    #bar { zoom: .62; padding: 10px; gap: 8px; }
+  }
+  @media (max-height: 380px) { #bar { zoom: .52; } }
+  /* grande fenêtre en hauteur (tablette, fenêtre étroite) : animation au-dessus, console en dessous */
+  @media (max-aspect-ratio: 1/1) and (min-width: 701px) {
     body { flex-direction: column; align-items: center; }
     #port { height: 56vh; padding: 12px; }
     #c { max-width: 92vw; }
     #side { flex-direction: row; width: 100%; max-width: none; margin: 6px 0 0; padding: 10px; gap: 10px; align-items: center; }
     .plate { display: none; }
     .crt { align-self: stretch; }
-    #bar { transform: scale(.85); }
+    #bar { zoom: .85; }
   }
+  /* téléphone tenu en portrait : on affiche quand même en paysage, il suffit de tourner le téléphone */
+  @media (orientation: portrait) and (max-width: 700px) {
+    body { position: fixed; top: 0; left: 0; width: 100vh; height: 100vw; transform-origin: top left; transform: rotate(90deg) translateY(-100%); }
+    #port { height: 100vw; padding: 9px; border-radius: 16px; } #c { max-width: 60vh; border-radius: 8px; }
+    #side { padding: 8px 10px 10px; gap: 8px; margin-left: 4px; border-radius: 10px 10px 24px 10px; }
+    .plate { display: none; } .crt { padding: 8px 10px; border-radius: 12px; border-width: 4px; min-height: 64px; }
+    #bar { zoom: .62; padding: 10px; gap: 8px; }
+    #menu { transform: translate(-50%, -50%) scale(.8); }
+  }
+  @media (orientation: portrait) and (max-width: 380px) { #bar { zoom: .52; } }
 </style>
 </head>
 <body>
@@ -1069,8 +1088,10 @@ function update(dt) {
   const hp = hatch(), hx = VX + hp[0], hv = pos - hp[1] / U;
   const wx = hx + 13;                                       // point de passage : juste à droite de la trappe
   const g = run && run.g, flying = run && run.stage === 'flip' && run.t < g.leave;
+  const waitQ = run && g && g.kind === 'quot' && (run.stage === 'pre' || run.stage === 'move' || (run.stage === 'flip' && !flying));   // quotient : le drone attend le véhicule au bout de la part
   let tx = hx, tv = hv, td = 0, ta = 0, snap = false;
-  if (flying) {                                             // il reste à la pointe, y compris pendant le demi-tour
+  if (waitQ) { tx = g.px; tv = endPos(); td = Math.sign(endPos()); snap = true; }
+  else if (flying) {                                             // il reste à la pointe, y compris pendant le demi-tour
     if (!drone.on && run.t >= .13) { drone.on = true; drone.home = false; drone.x = hx; drone.v = hv; drone.dir = 0; drone.snd = 0;
       beep(1300, .05, .04, 0, 'triangle'); beep(1750, .07, .04, .06, 'triangle'); }
     if (run.t < .3) tx = wx;                                // il sort d'abord vers la droite
@@ -1081,7 +1102,7 @@ function update(dt) {
     const tr = run.t >= g.t0 && run.t < g.t1, ro = run.t >= g.tr && run.t < g.te;
     if ((tr || ro) && T - drone.snd > .07) { drone.snd = T;
       beep(tr ? 1500 + 700 * gFrac(g, run.t) + (((T * 14) | 0) % 2) * 120 : 1300 + 900 * Math.sin(gAng(g, run.t)), .06, .03, 0, tr ? 'triangle' : 'sine'); }
-  } else if (done) {                                        // à l'arrivée, il ressort et va montrer le résultat sur la droite graduée
+  } else if (done && mode !== 'quot') {                     // à l'arrivée, il ressort et va montrer le résultat sur la droite graduée
     drone.doneT = (drone.doneT || 0) + dt;
     if (!drone.on && drone.doneT >= .13) { drone.on = true; drone.home = false; drone.x = hx; drone.v = hv; drone.dir = 0;
       beep(1300, .05, .04, 0, 'triangle'); beep(1750, .07, .04, .06, 'triangle'); }
@@ -1091,12 +1112,12 @@ function update(dt) {
   } else if (drone.on && !drone.home) {                     // retour : il se présente à droite, puis rentre
     tx = wx; if (Math.abs(drone.x - wx) < 3 && Math.abs(drone.v - hv) * U < 3) drone.home = true;
   }
-  const want = flying || drone.on || (done && drone.doneT < .3);                          // la trappe s'ouvre avant sa sortie et se referme après son retour
+  const want = flying || waitQ || drone.on || (done && mode !== 'quot' && drone.doneT < .3);                          // la trappe s'ouvre avant sa sortie et se referme après son retour
   if (want && drone.door === 0) beep(200, .04, .05);
   if (!want && drone.door === 1) beep(160, .05, .05);
   drone.door = Math.max(0, Math.min(1, drone.door + (want ? dt : -dt) / .13));
   const dr = snap ? 1 : Math.min(1, dt * 16); drone.x += (tx - drone.x) * dr; drone.v += (tv - drone.v) * dr; drone.dir += (td - drone.dir) * Math.min(1, dt * 12); drone.ang = ta;
-  if (drone.on && !flying && drone.home && Math.abs(drone.x - hx) < 1.5 && Math.abs(drone.v - hv) * U < 1.5) drone.on = false;
+  if (drone.on && !flying && !waitQ && drone.home && Math.abs(drone.x - hx) < 1.5 && Math.abs(drone.v - hv) * U < 1.5) drone.on = false;
   const f = pos >= SPACE - .5 ? 'rocket' : pos > .3 ? 'heli' : pos <= GROUND - .01 ? 'drill' : pos < -.3 ? 'sub' : 'boat';
   if (pos < digMin) digMin = pos;
   if (f !== form) { form = f; puff = .3; beep(990, .05, .03); beep(1320, .07, .03, .05); }
