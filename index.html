@@ -103,6 +103,7 @@
 /* ============ OPDIVERS — somme de nombres relatifs ============ */
 const W = 240, H = 270, AX = 104, VX = 160, HUD = 0, CY = 135;
 let mode = 'sum';                      // 'sum', 'diff' ou 'prod'
+const SPACE = 20, GROUND = -20;         // l'espace commence à +20, le fond de la mer est à -20 (en dessous : on creuse)
 const MAXP = 12;                       // facteurs du produit entre -12 et +12
 let U = 10, zi = 0;                     // pixels par unité, niveau de zoom
 const MAXT = 999;                      // termes entre -999 et +999
@@ -231,7 +232,79 @@ const DRONE = { air: S([
   "...kvvGvvvk",
   "....kvvvvk.",
   "...G.kkkk.G",
-  "..G......G."]) };
+  "..G......G."]), dig: S([
+  ".kkkkk.....",
+  "kdddddkk...",
+  "kdwcwddlkk.",
+  "kdddddllllk",
+  "kdddddlkk..",
+  ".kkkkkk...."]) };
+const DRILL = S([
+  "............kk..........",
+  "...........kyyk.........",
+  "...........kyyk.........",
+  "..........kkrrkk........"].concat(HULL, [
+  "........kkkkkkkk........",
+  ".........kddddk.........",
+  "..........kllk..........",
+  "..........kdlk..........",
+  "...........kk..........."]));
+const VENT = S([
+  "..kkkk..",
+  ".koyyok.",
+  ".kdoodk.",
+  ".kdddk..",
+  "..kddk..",
+  ".kdddk..",
+  ".kddddk.",
+  "kdddddk.",
+  "kddddddk"]);
+const CRAB = [S([
+  "k.k...k.k",
+  ".kwwwwwk.",
+  "kwrwwwrwk",
+  ".kpwwwpk.",
+  "k.k.k.k.k"]), S([
+  ".k.....k.",
+  "kkwwwwwkk",
+  "kwrwwwrwk",
+  ".kpwwwpk.",
+  ".k.k.k.k."])];
+const CORALROWS = [
+  ".p.....p.",
+  ".p.p.p.p.",
+  ".ppp.ppp.",
+  "..p.p.p..",
+  "..ppppp..",
+  "...ppp...",
+  "....p...."];
+const CORAL = [S(CORALROWS), S(CORALROWS, {p:'o'}), S(CORALROWS, {p:'r'})];
+const LIZ = [S([
+  "k.kkk.k.",
+  "gkgwgkg.",
+  ".kgggk..",
+  "..kgk...",
+  ".kgggk..",
+  ".kgggkg.",
+  ".kgkgk.g",
+  ".kk.kk.."]), S([
+  "........",
+  "........",
+  ".kkk....",
+  "kgwgkk..",
+  "kggggkk.",
+  ".kkgggkg",
+  "..kgkgkg",
+  "..kk.kk."])];
+const IDOL = S([
+  "..kkkk..",
+  ".kyyyyk.",
+  ".ykyyky.",
+  ".kyyyyk.",
+  "..kyyk..",
+  ".kyyyyk.",
+  "kyyyyyyk",
+  "kkkkkkkk"]);
 const FISHROWS = [
   "...kkkkk....",
   ".kkoooookk.k",
@@ -396,39 +469,127 @@ const gFrac = (g, t) => t < g.t0 ? 0 : t < g.t1 ? ease((t - g.t0) / (g.t1 - g.t0
 const gAng = (g, t) => t < g.tr ? 0 : Math.PI * ease(Math.min(1, (t - g.tr) / (g.te - g.tr)));
 function gTip(g, t) { const f = gFrac(g, t), n = g.parts.length, j = Math.min(n - 1, Math.floor(f * n)); return { x: g.parts[j].x, v: g.parts[0].from + g.total * f, f }; }
 // trappe du véhicule, toujours sur son flanc droit : [dx, dy] en pixels par rapport au centre
-const hatch = () => form === 'boat' ? [6, -6] : form === 'heli' ? [10, 1] : form === 'rocket' ? [4, 0] : form === 'sub' ? [10, 1] : [8, -3];
+const hatch = () => form === 'boat' ? [6, -6] : form === 'rocket' ? [4, 0] : [10, 1];
 const ease = u => u * u * (3 - 2 * u);
 const rnd = (lo, hi) => lo + Math.random() * (hi - lo);
 const sy = v => Math.round(CY - (v - cam) * U);
 
 /* ---------- décor ---------- */
-const ents = [], stars = [], plankton = [], bubbles = [];
+const ents = [], stars = [], plankton = [], bubbles = [], smoke = [];
 let side = 0;
 // relief sous-marin : le flanc de l'îlot descend à gauche, un plateau à droite, et entre les deux une faille sans fond
 const hsh = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
-function wallL(v) {            // bord droit de la roche de gauche (rien au-dessus de l'eau)
-  if (v > 0) return -1;
-  const x = v >= -4 ? 58 - 2 * v : v >= -9 ? 66 - (-4 - v) / 5 * 22 : 44;
-  return Math.round(x + (v < -4.4 ? (hsh(Math.floor(v * 1.5)) - .5) * 6 : 0));
+const LEDGES = [{ L: true, v: -11, w: 28 }, { L: false, v: -13, w: 20 }];      // corniches qui portent les cheminées
+function wallL(v) {            // bord droit de la roche de gauche (rien au-dessus de l'eau, tout est roche sous le fond)
+  if (v > 0) return -1; if (v <= GROUND) return W;
+  let x = v >= -4 ? 58 - 2 * v : v >= -9 ? 66 - (-4 - v) / 5 * 22 : v >= -10 ? 44 : 44 + (-10 - v) / 10 * 96;   // à partir de -10 la faille se resserre
+  if (v < -4.4) x += (hsh(Math.floor(v * 1.5)) - .5) * 6;
+  for (const l of LEDGES) if (l.L && v <= l.v && v > l.v - .9) x += l.w;
+  return Math.round(x);
 }
-function wallR(v) {            // bord gauche de la roche de droite (le plateau commence à -5)
-  if (v > -5) return W + 1;
-  const x = v >= -9 ? 196 + (-5 - v) / 4 * 26 : 222;
-  return Math.round(x + (v < -5.4 ? (hsh(Math.floor(v * 1.5) + 99) - .5) * 6 : 0));
+function wallR(v) {            // bord gauche de la roche de droite (le plateau sableux commence à -5)
+  if (v > -5) return W + 1; if (v <= GROUND) return 0;
+  let x = v >= -9 ? 196 + (-5 - v) / 4 * 18 : 214 - (-9 - v) / 11 * 34;
+  if (v < -5.4) x += (hsh(Math.floor(v * 1.5) + 99) - .5) * 6;
+  for (const l of LEDGES) if (!l.L && v <= l.v && v > l.v - .9) x -= l.w;
+  return Math.round(x);
 }
-const ROCK = [[-4, '#C84C0C', '#A81000'], [-7, '#8C3408', '#6C2400'], [-9, '#582004', '#401400'], [-10, '#341404', '#240C00'], [-1e9, '#180A04', '#0C0400']];
+const ROCK = [[-4, '#C84C0C', '#A81000'], [-7, '#8C3408', '#6C2400'], [-10, '#582004', '#401400'], [-1e9, '#2C2830', '#1C1820']];   // en bas : basalte volcanique
 function drawRock() {
-  const y0 = Math.max(HUD, sy(0) + 1);
-  for (let y = y0; y < H; y++) {
+  const y0 = Math.max(HUD, sy(0) + 1), y1 = Math.min(H, sy(GROUND));
+  for (let y = y0; y < y1; y++) {
     const v = vAt(y), xl = wallL(v), xr = wallR(v);
     let c = ROCK[ROCK.length - 1]; for (const r of ROCK) if (v >= r[0]) { c = r; break; }
     ctx.fillStyle = mod(-v, 2) < .25 ? c[2] : c[1];
     if (xl > 0) ctx.fillRect(0, y, xl, 1);
     if (xr < W) ctx.fillRect(xr, y, W - xr, 1);
+    if (v < -10 && U >= 5) {                 // veines de lave qui rougeoient dans la roche volcanique
+      const wp = Math.round(-v * U), h1 = hsh(wp * 3.1), lit = (T * 2 + h1 * 9) % 1 < .6;
+      ctx.fillStyle = lit ? '#F83800' : '#A81000';
+      if (h1 < .45 && xl > 6) ctx.fillRect(Math.floor(hsh(wp * 7.7) * (xl - 4)), y, 2, 1);
+      if (h1 > .55 && xr < W - 6) ctx.fillRect(xr + 2 + Math.floor(hsh(wp * 5.3) * (W - xr - 4)), y, 2, 1);
+    }
     ctx.fillStyle = BLACK;
     if (xl > 0) ctx.fillRect(xl, y, 1, 1);
     if (xr < W) { ctx.fillRect(xr - 1, y, 1, 1); if (v > -5.3) { ctx.fillStyle = '#FCE0A8'; ctx.fillRect(xr, y, W - xr, 1); } }
   }
+  const k = Math.min(1, U / 10); if (k < .5) return;
+  const put = (sp, x, yb) => { const w = Math.round(sp.w * k), h = Math.round(sp.h * k); ctx.drawImage(sp.c, Math.round(x), yb - h, w, h); };
+  // petits coraux sur le plateau sableux
+  const yp = sy(-5); if (yp > HUD && yp < H + 10) [204, 216, 229].forEach((x, i) => put(CORAL[i], x, yp + 1));
+  // cheminées d'eau chaude et crustacés sur les corniches
+  for (const l of LEDGES) { const yl = sy(l.v); if (yl < HUD - 5 || yl > H + 12) continue;
+    const xw = l.L ? wallL(l.v - .1) : wallR(l.v - .1), vx = l.L ? xw - 26 : xw + 10, cx0 = l.L ? xw - 13 : xw + 1;
+    put(VENT, vx, yl + 1);
+    put(CRAB[((T * 3) | 0) % 2], cx0 + Math.round(Math.sin(T * .9 + l.v) * (l.L ? 4 : 1)), yl + 1);
+    if (Math.random() < .25) smoke.push({ x: vx + 3 + Math.random() * 2, v: l.v + 9 / U, life: 2.4, ph: Math.random() * 6 }); }
+  for (const q of smoke) { const y = sy(q.v); if (y < HUD || y >= H) continue;
+    ctx.globalAlpha = Math.min(.7, q.life * .4); ctx.fillStyle = q.life > 1.6 ? '#FCE0A8' : '#BCBCBC';
+    ctx.fillRect(Math.round(q.x + Math.sin(q.ph + q.life * 3) * 2), y, 2, 2); }
+  ctx.globalAlpha = 1;
+}
+// sous le fond (-20) : la croûte, puis la roche brûlante avec ses poches de lave, puis les grandes profondeurs
+function mkPat(base, specks, n) {
+  const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d');
+  g.fillStyle = base; g.fillRect(0, 0, 32, 32);
+  for (let i = 0; i < n; i++) { g.fillStyle = specks[i % specks.length]; g.fillRect((hsh(i * 1.7) * 32) | 0, (hsh(i * 2.9 + 5) * 32) | 0, 1 + ((hsh(i * 4.1) * 3) | 0), 1); }
+  return ctx.createPattern(c, 'repeat');
+}
+const PAT = [[-35, mkPat('#4A3020', ['#3A2418', '#5C4030', '#3A2418', '#7C7C7C'], 90)],
+             [-60, mkPat('#3A1410', ['#541C10', '#2A0C08', '#541C10', '#C84C0C'], 90)],
+             [-1e9, mkPat('#1C1024', ['#2C1838', '#100818', '#2C1838', '#6844FC'], 80)]];
+// salle secrète : des hommes-lézards qui vénèrent une idole dorée (deux images d'animation)
+const CULT = [0, 1].map(f => {
+  const c = document.createElement('canvas'); c.width = 56; c.height = 28; const g = c.getContext('2d');
+  for (let y = 0; y < 28; y++) { const w = Math.round(28 * Math.sqrt(Math.max(0, 1 - Math.pow((y - 16) / 16, 2)))); if (y > 24) continue;
+    g.fillStyle = BLACK; g.fillRect(28 - w - 1, y, 2 * w + 2, 1); g.fillStyle = '#0C0610'; g.fillRect(28 - w, y, 2 * w, 1); }
+  g.fillStyle = '#3A1410'; g.fillRect(6, 24, 44, 1);
+  g.drawImage(IDOL.c, 24, 12);
+  g.fillStyle = f ? '#F8B800' : '#F83800'; g.fillRect(27, 20 - f, 2, 2 + f); g.fillStyle = '#FCA044'; g.fillRect(26 + f, 22, 3, 2);
+  [[7, 0], [15, 1]].forEach(([x, o]) => g.drawImage(LIZ[(f + o) % 2].f, x, 16));
+  [[34, 1], [42, 0]].forEach(([x, o]) => g.drawImage(LIZ[(f + o) % 2].c, x, 16));
+  return c;
+});
+let digMin = 0, quakeT = 0, quakeNext = 5;
+function drawGround() {
+  if (sy(GROUND) >= H) return;
+  const o = mod(Math.round(cam * U), 32); let top = GROUND;
+  for (const [bot, pat] of PAT) {
+    const y0 = Math.max(HUD, sy(top)), y1 = bot < -1e8 ? H : Math.min(H, sy(bot));
+    if (y1 > y0) { ctx.save(); ctx.translate(0, o); ctx.fillStyle = pat; ctx.fillRect(0, y0 - o, W, y1 - y0); ctx.restore(); ctx.fillStyle = BLACK; ctx.fillRect(0, y0, W, 1); }
+    top = bot;
+  }
+  const k = Math.min(1, U / 10), vTop = Math.min(GROUND, vAt(HUD)), vBot = vAt(H);
+  if (k >= .25) {
+    // poches de lave
+    for (let n = Math.floor(vTop / 5); n >= Math.floor(vBot / 5) - 1; n--) {
+      const v = n * 5 + 1 + hsh(n + .3) * 3; if (v > -37 || hsh(n) > .65) continue;
+      const left = hsh(n + .7) < .5, x = Math.round(left ? 12 + hsh(n + .9) * 44 : 196 + hsh(n + .9) * 34), y = sy(v), r = (5 + hsh(n + .2) * 6) * k;
+      disc(x, y, Math.round(r + 2), '#A81000'); disc(x, y, Math.round(r), '#F83800');
+      disc(x, y, Math.max(1, Math.round(r * (.55 + .15 * Math.sin(T * 3 + n)))), '#F8B800');
+    }
+    // salles des hommes-lézards, très profond
+    for (let m = Math.floor(vTop / 26); m >= Math.floor(vBot / 26) - 1; m--) {
+      const v = m * 26 + 13; if (v > -62) continue;
+      const x = mod(m, 2) ? 35 : 211, w = Math.round(56 * k), h = Math.round(28 * k);
+      ctx.drawImage(CULT[((T * 2) | 0) % 2], Math.round(x - w / 2), sy(v) - (h >> 1), w, h);
+    }
+  }
+  // galerie creusée par le véhicule
+  if (digMin < GROUND) { const y0 = Math.max(HUD, sy(GROUND)), y1 = Math.min(H, sy(digMin) + 10);
+    for (let y = y0; y < y1; y++) { const j = hsh(Math.round(-vAt(y) * U) * 1.3) < .35 ? 1 : 0;
+      ctx.fillStyle = BLACK; ctx.fillRect(VX - 15 - j, y, 30 + 2 * j, 1); ctx.fillStyle = '#140808'; ctx.fillRect(VX - 14 - j, y, 28 + 2 * j, 1); } }
+}
+// le continent : une plage au bord de l'eau, puis la terre qui monte vers la gauche
+function landH(x) { return x >= 58 ? 0 : x >= 34 ? (58 - x) / 24 * .6 : .6 + (34 - x) / 34 * 2.2 + Math.sin(x * .35) * .25; }
+function drawLand() {
+  const yb = sy(0) + 1; if (yb < HUD || sy(3.2) > H) return;
+  for (let x = 0; x < 58; x++) { const yt = sy(landH(x)); if (yt >= yb) continue;
+    if (x >= 34) { ctx.fillStyle = '#FCE0A8'; ctx.fillRect(x, yt, 1, yb - yt); }
+    else { ctx.fillStyle = '#C84C0C'; ctx.fillRect(x, yt, 1, yb - yt); ctx.fillStyle = '#00A800'; ctx.fillRect(x, yt, 1, Math.min(3, yb - yt)); ctx.fillStyle = '#B8F818'; ctx.fillRect(x, yt, 1, 1); }
+    ctx.fillStyle = BLACK; ctx.fillRect(x, yt - 1, 1, 1); }
+  const k = Math.min(1, U / 10); if (k < .4) return;
+  for (const x of [8, 24, 46]) { const w = Math.round(PALM.w * k), h = Math.round(PALM.h * k); ctx.drawImage(PALM.c, Math.round(x - w / 2), sy(landH(x)) - h + 1, w, h); }
 }
 function E(frames, v, sp, o = {}) {
   frames = [].concat(frames);
@@ -439,17 +600,17 @@ function E(frames, v, sp, o = {}) {
   ents.push(Object.assign({ frames, x: rnd(Math.max(lo, 0), Math.min(hi, W)), v, vx: sp * (Math.random() < .5 ? 1 : -1), lo, hi,
     amp: 0, freq: 1, ph: rnd(0, 6.28), fps: 4 }, o));
 }
-for (let i = 0; i < 3; i++) E(CLOUD, 3 + i * 2.4, rnd(1.5, 3), { back: true, noflip: true });
-for (let i = 0; i < 2; i++) E(BIRD, 2 + i * 3.5, rnd(14, 22), { amp: .3, fps: 6 });
-E(PLANE, 7.5, 36, { fps: 14 });
-E(SAT, 12.5, 6, { amp: .15, freq: .5, tile: 1, noflip: true });
-E(UFO, 17, 24, { amp: .6, freq: 2.2, fps: 6, tile: 1, noflip: true });
-E(SAT, 23.5, 8, { amp: .15, freq: .5, tile: 1, noflip: true });
+for (let i = 0; i < 3; i++) E(CLOUD, 3 + i * 5.5, rnd(1.5, 3), { back: true, noflip: true });
+for (let i = 0; i < 2; i++) E(BIRD, 2 + i * 4.5, rnd(14, 22), { amp: .3, fps: 6 });
+E(PLANE, 11.5, 36, { fps: 14 });
+E(SAT, 22.5, 6, { amp: .15, freq: .5, tile: 1, noflip: true });
+E(UFO, 27, 24, { amp: .6, freq: 2.2, fps: 6, tile: 1, noflip: true });
+E(SAT, 33.5, 8, { amp: .15, freq: .5, tile: 1, noflip: true });
 for (let i = 0; i < 3; i++) E(FISH[i], -1.8 - i * 2.4, rnd(10, 20), { amp: .2, freq: 2 });
 for (let i = 0; i < 2; i++) E(JELLY, -4 - i * 4, rnd(1, 3), { amp: .5, freq: .9, fps: 2, noflip: true });
 E(OCTO, -6.5, 5, { amp: .4, freq: 1.3, fps: 2, noflip: true });
-for (let i = 0; i < 2; i++) E(MONSTER, -13 - i * 9, rnd(8, 12), { amp: .25, freq: 1.5, tile: -1 });
-for (let i = 0; i < 2; i++) E(GJELLY, -17.5 - i * 9, rnd(1, 3), { amp: .5, freq: .9, fps: 2, noflip: true, tile: -1 });
+E(MONSTER, -9.3, 9, { amp: .2, freq: 1.5 });
+E(GJELLY, -10.9, 2, { amp: .3, freq: .9, fps: 2, noflip: true });
 for (let i = 0; i < 70; i++) stars.push({ x: (Math.random() * W) | 0, y: Math.random() * H, ph: Math.random() });
 for (let i = 0; i < 14; i++) plankton.push({ x: Math.round(i % 2 ? rnd(4, ZL - 6) : rnd(ZR + 4, W - 6)), y: Math.random() * H, ph: Math.random() });
 const PERIOD = 19;
@@ -460,8 +621,8 @@ function entV(e) {
   return e.v;
 }
 
-const BANDS = [ [10, '#000008'], [9, '#181878'], [8, '#3050C8'], [0, '#5C94FC'],
-  [-4, '#0058F8'], [-7, '#0040C0'], [-9, '#002890'], [-10, '#001058'], [-1e9, '#00020C'] ];
+const BANDS = [ [SPACE, '#000008'], [18.7, '#181878'], [17.4, '#3050C8'], [0, '#5C94FC'],
+  [-5, '#0058F8'], [-9, '#0040C0'], [-12, '#002890'], [-15, '#001058'], [-1e9, '#00020C'] ];
 const band = v => { for (let i = 0; i < BANDS.length; i++) if (v >= BANDS[i][0]) return i; return BANDS.length - 1; };
 const vAt = y => cam + (CY - y) / U;
 const mod = (n, m) => ((n % m) + m) % m;
@@ -492,14 +653,14 @@ function drawBackground() {
   // étoiles (espace) et plancton lumineux (abysses), en parallaxe
   for (const s of stars) {
     const y = HUD + Math.floor(mod(s.y + cam * U * .6, H - HUD));
-    if (vAt(y) < 9.6) continue;
+    if (vAt(y) < SPACE - .4) continue;
     if ((T * .7 + s.ph) % 1 < .85) { ctx.fillStyle = s.ph < .2 ? '#F8B800' : WHITE; ctx.fillRect(s.x, y, 1, 1); }
   }
   if (U < 5) return;
   // abysses : petites bulles qui montent lentement, hors du couloir central
   for (const s of plankton) {
     const y = HUD + Math.floor(mod(s.y + cam * U - T * (5 + s.ph * 6), H - HUD));
-    if (vAt(y) > -10.6) continue;
+    if (vAt(y) > -10.6 || vAt(y) <= GROUND) continue;
     const x = s.x + Math.round(Math.sin(T * 1.5 + s.ph * 9) * 2);
     if (x < wallL(vAt(y)) + 3 || x > wallR(vAt(y)) - 4) continue;
     ctx.fillStyle = '#3C7CC8';
@@ -510,24 +671,9 @@ function drawBackground() {
   const k = Math.min(2, U / 10); if (k < .15) return;
   const R = r => Math.max(1, Math.round(r * k));
   let y = sy(6.3); if (y > HUD - 20 && y < H + 20) { disc(36, y, R(10), BLACK); disc(36, y, R(9), '#F8B800'); if (k >= 1) disc(34, y - 2, 4, '#FCE0A8'); }
-  y = sy(15.5); if (y > HUD - 20 && y < H + 20) { disc(212, y, R(9), '#BCBCBC'); if (k >= 1) { disc(209, y - 3, 2, '#7C7C7C'); disc(216, y + 2, 3, '#7C7C7C'); disc(210, y + 5, 1, '#7C7C7C'); } }
-  y = sy(22); if (y > HUD - 20 && y < H + 20) { disc(52, y, R(8), '#FCA044'); if (k >= 1) { ctx.fillStyle = '#C84C0C'; ctx.fillRect(46, y - 3, 13, 1); ctx.fillRect(45, y + 2, 15, 1);
+  y = sy(25.5); if (y > HUD - 20 && y < H + 20) { disc(212, y, R(9), '#BCBCBC'); if (k >= 1) { disc(209, y - 3, 2, '#7C7C7C'); disc(216, y + 2, 3, '#7C7C7C'); disc(210, y + 5, 1, '#7C7C7C'); } }
+  y = sy(32); if (y > HUD - 20 && y < H + 20) { disc(52, y, R(8), '#FCA044'); if (k >= 1) { ctx.fillStyle = '#C84C0C'; ctx.fillRect(46, y - 3, 13, 1); ctx.fillRect(45, y + 2, 15, 1);
     ctx.fillStyle = '#FCE0A8'; ctx.fillRect(38, y, 29, 1); ctx.fillStyle = '#FCA044'; ctx.fillRect(46, y, 13, 1); } }
-}
-
-// îlot pré-dessiné (64x40, ligne d'eau à y = 18) pour pouvoir suivre le zoom
-const ISLE = (() => {
-  const c = document.createElement('canvas'); c.width = 64; c.height = 40; const g = c.getContext('2d'), y = 18;
-  for (let i = 0; i < 6; i++) { const w = 14 + i * 5; g.fillStyle = BLACK; g.fillRect(32 - w / 2 - 1, y - 6 + i, w + 2, 1);
-    g.fillStyle = '#FCE0A8'; g.fillRect(32 - w / 2, y - 6 + i, w, 1); }
-  g.fillStyle = BLACK; g.fillRect(24, y - 7, 16, 1);
-  g.drawImage(PALM.c, 26, y - 16);
-  return c;
-})();
-function drawIsland() {
-  const k = Math.min(2, U / 10), y = sy(0);
-  if (k < .1 || y < HUD - 40 || y > H + 40) return;
-  ctx.drawImage(ISLE, Math.round(36 - 32 * k), Math.round(y - 18 * k), Math.max(1, Math.round(64 * k)), Math.max(1, Math.round(40 * k)));
 }
 
 function drawEnts(back) {
@@ -594,12 +740,14 @@ function drawVehicle() {
   let top;
   if (form === 'boat') { top = y - 11 + bob; spr(BOAT, VX - 12, top);
     const k = (T * 2) % 1; ctx.fillStyle = '#BCBCBC'; ctx.fillRect(VX + 2 + ((k * 4) | 0), top - 2 - ((k * 6) | 0), 2, 2); }
-  else if (form === 'sub') { top = y - 8 + bob; spr(SUB, VX - 12, top); }
-  else if (form === 'abyss') { top = y - 6 + bob;
-    ctx.globalAlpha = .3; ctx.fillStyle = '#F8F878';
-    for (let i = 0; i < 46; i++) { const h = 2 + (i >> 1); ctx.fillRect(VX + 12 + i, top + 6 - (h >> 1), 1, h); }
-    ctx.globalAlpha = 1; spr(ABYSS, VX - 12, top);
-    if (((T * 12) | 0) % 2) { ctx.fillStyle = WHITE; ctx.fillRect(VX - 11, top + 5, 2, 2); } }
+  else if (form === 'sub') { top = y - 8 + bob;
+    if (pos <= -9.5) { ctx.globalAlpha = .3; ctx.fillStyle = '#F8F878';          // phare allumé dans le noir
+      for (let i = 0; i < 40; i++) { const h = 2 + (i >> 1); ctx.fillRect(VX + 11 + i, top + 9 - (h >> 1), 1, h); } ctx.globalAlpha = 1; }
+    spr(SUB, VX - 12, top); }
+  else if (form === 'drill') { const mv = run && run.stage === 'move', j = mv ? ((T * 24) | 0) % 2 : 0;   // marteau-piqueur : il vibre en creusant
+    top = y - 8 + j; spr(DRILL, VX - 12, top);
+    if (mv) { ctx.fillStyle = ((T * 30) | 0) % 2 ? '#F8B800' : '#FCE0A8';
+      for (let i = 0; i < 3; i++) ctx.fillRect(VX - 6 + ((Math.random() * 12) | 0), top + 15 + ((Math.random() * 5) | 0), 1, 1); } }
   else if (form === 'heli') { top = y - 7 + bob; spr(HELI[((T * 16) | 0) % 2], VX - 12, top); }
   else { top = y - 10; spr(ROCKET, VX - 8, top);
     const f = ((T * 14) | 0) % 2; ctx.fillStyle = '#FCA044'; ctx.fillRect(VX - 3, top + 18, 6, 3 + f * 2);
@@ -673,7 +821,7 @@ function drawHUD() {
 }
 
 /* ---------- logique ---------- */
-function reset() { run = null; done = false; pos = 0; segs = []; ends = []; ext = [0, 0]; drone.on = false; drone.doneT = 0; drone.pinged = false; }
+function reset() { digMin = 0; run = null; done = false; pos = 0; segs = []; ends = []; ext = [0, 0]; drone.on = false; drone.doneT = 0; drone.pinged = false; }
 function finish() { run = null; done = true; [0, 4, 7, 12].forEach((k, i) => beep(523 * Math.pow(2, k / 12), .14, .05, i * .09)); }
 function play() {
   reset();
@@ -752,7 +900,8 @@ function update(dt) {
   drone.door = Math.max(0, Math.min(1, drone.door + (want ? dt : -dt) / .13));
   const dr = snap ? 1 : Math.min(1, dt * 16); drone.x += (tx - drone.x) * dr; drone.v += (tv - drone.v) * dr; drone.dir += (td - drone.dir) * Math.min(1, dt * 12); drone.ang = ta;
   if (drone.on && !flying && drone.home && Math.abs(drone.x - hx) < 1.5 && Math.abs(drone.v - hv) * U < 1.5) drone.on = false;
-  const f = pos >= 9.5 ? 'rocket' : pos > .3 ? 'heli' : pos <= -9.5 ? 'abyss' : pos < -.3 ? 'sub' : 'boat';
+  const f = pos >= SPACE - .5 ? 'rocket' : pos > .3 ? 'heli' : pos <= GROUND - .01 ? 'drill' : pos < -.3 ? 'sub' : 'boat';
+  if (pos < digMin) digMin = pos;
   if (f !== form) { form = f; puff = .3; beep(990, .05, .03); beep(1320, .07, .03, .05); }
   if (puff > 0) puff -= dt;
   // caméra : si tout le trajet tient à l'écran on le cadre en entier, sinon on suit le véhicule
@@ -765,16 +914,23 @@ function update(dt) {
     if (e.v < 0) { const v = entV(e), hw = e.frames[0].w / 2; lo = Math.max(lo, wallL(v) + hw + 2); hi = Math.min(hi, wallR(v) - hw - 2); e.hid = hi < lo; }   // les animaux marins restent dans l'eau, pas dans la roche
     e.x += e.vx * dt; if (e.x < lo) { e.x = lo; e.vx = Math.abs(e.vx); } if (e.x > hi) { e.x = hi; e.vx = -Math.abs(e.vx); }
   }
+  for (let i = smoke.length - 1; i >= 0; i--) { const q = smoke[i]; q.v += dt * 1.3; q.life -= dt; if (q.life <= 0 || smoke.length > 120) smoke.splice(i, 1); }
+  // séismes quand on creuse sous le fond
+  if (quakeT > 0) quakeT -= dt;
+  if (pos < GROUND - .5) { quakeNext -= dt; if (quakeNext <= 0) { quakeT = .8; quakeNext = rnd(6, 11); for (let i = 0; i < 8; i++) beep(45 + Math.random() * 25, .13, .07, i * .09, 'sawtooth'); } }
   // bulles
   if (Math.random() < dt * 1.5) { const v = cam + rnd(-9, 8); if (v < -1) bubbles.push({ x: Math.random() < .5 ? rnd(0, ZL) : rnd(ZR, W), v, sp: rnd(1, 2.5), ph: rnd(0, 6), big: true }); }
-  if ((form === 'sub' || form === 'abyss') && Math.random() < dt * 9) bubbles.push({ x: VX - 13, v: pos + rnd(-.2, .2), sp: rnd(1.5, 3), ph: rnd(0, 6), big: Math.random() < .5 });
+  if (form === 'sub' && Math.random() < dt * 9) bubbles.push({ x: VX - 13, v: pos + rnd(-.2, .2), sp: rnd(1.5, 3), ph: rnd(0, 6), big: Math.random() < .5 });
   for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; b.v += b.sp * dt; if (b.v > -.15 || bubbles.length > 90) bubbles.splice(i, 1); }
 }
 function draw() {
+  const q = quakeT > 0;
+  if (q) { ctx.save(); ctx.translate(Math.round((Math.random() - .5) * 4), Math.round((Math.random() - .5) * 3)); }
   drawBackground();
-  drawEnts(true); drawRock(); drawIsland(); drawEnts(false);
+  drawEnts(true); drawRock(); drawGround(); drawLand(); drawEnts(false);
   drawBubbles();
   drawWaves();
+  if (q) ctx.restore();
   drawVehicle();
   // premier plan : la droite graduée et les flèches
   drawAxis();
@@ -789,7 +945,7 @@ function draw() {
     ctx.globalAlpha = 1;
   }
   segs.forEach((q, i) => { if (ends[i] !== null && ends[i] !== undefined) arrow(q.x, q.from, ends[i], q.col); });
-  if (drone.on) { const d = drone.v >= 9.5 ? DRONE.space : drone.v > .2 ? DRONE.air : drone.v <= -9.5 ? DRONE.abyss : DRONE.sea, g = drone.ang || 0;
+  if (drone.on) { const d = drone.v >= SPACE - .5 ? DRONE.space : drone.v > .2 ? DRONE.air : drone.v <= GROUND - .01 ? DRONE.dig : drone.v <= -9.5 ? DRONE.abyss : DRONE.sea, g = drone.ang || 0;
     spr(d, drone.x - 5 + drone.dir * 7 * Math.sin(g), CY - (drone.v - cam) * U - 3 - drone.dir * 7 * Math.cos(g)); }
   if (drone.on && drone.pinged && ((T * 4) | 0) % 2 === 0) {    // petit pointeur clignotant vers le résultat
     const px = Math.round(drone.x) + 7, py = Math.round(CY - (drone.v - cam) * U);
