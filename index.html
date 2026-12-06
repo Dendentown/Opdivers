@@ -23,7 +23,7 @@
             radial-gradient(circle at 11px 50%, #E8E8E8 0 2px, #4A4F58 3px 5px, transparent 6px),
             radial-gradient(circle at calc(100% - 11px) 50%, #E8E8E8 0 2px, #4A4F58 3px 5px, transparent 6px);
           box-shadow: inset 5px 5px 0 #C4C8D0, inset -5px -5px 0 #5A5F68; }
-  #c { height: 100%; width: auto; aspect-ratio: 8 / 9; max-width: 54vw; background: #5C94FC;
+  #c { height: 100%; width: auto; aspect-ratio: 16 / 15; max-width: 60vw; background: #5C94FC;
        border: 4px solid #000; border-radius: 14px; box-shadow: 0 0 0 4px #4A4F58; box-sizing: border-box; }
 
   /* console rétro : un écran pour le calcul, un clavier pour piloter */
@@ -77,7 +77,7 @@
 </style>
 </head>
 <body>
-<div id="port"><canvas id="c" width="240" height="270"></canvas></div>
+<div id="port"><canvas id="c" width="288" height="270"></canvas></div>
 <div id="side">
   <div class="plate"><span>OPDIVERS</span><span class="led"></span></div>
   <div class="crt"><canvas id="calc" width="84" height="38"></canvas></div>
@@ -101,7 +101,7 @@
 <script>
 "use strict";
 /* ============ OPDIVERS — somme de nombres relatifs ============ */
-const W = 240, H = 270, AX = 104, VX = 160, HUD = 0, CY = 135;
+const W = 288, H = 270, AX = 104, VX = 160, HUD = 0, CY = 135;
 let mode = 'sum';                      // 'sum', 'diff' ou 'prod'
 const SPACE = 20, GROUND = -20;         // l'espace commence à +20, le fond de la mer est à -20 (en dessous : on creuse)
 const MAXP = 12;                       // facteurs du produit entre -12 et +12
@@ -279,32 +279,18 @@ const CORALROWS = [
   "...ppp...",
   "....p...."];
 const CORAL = [S(CORALROWS), S(CORALROWS, {p:'o'}), S(CORALROWS, {p:'r'})];
-const LIZ = [S([
-  "k.kkk.k.",
-  "gkgwgkg.",
-  ".kgggk..",
-  "..kgk...",
-  ".kgggk..",
-  ".kgggkg.",
-  ".kgkgk.g",
-  ".kk.kk.."]), S([
-  "........",
-  "........",
-  ".kkk....",
-  "kgwgkk..",
-  "kggggkk.",
-  ".kkgggkg",
-  "..kgkgkg",
-  "..kk.kk."])];
-const IDOL = S([
-  "..kkkk..",
-  ".kyyyyk.",
-  ".ykyyky.",
-  ".kyyyyk.",
-  "..kyyk..",
-  ".kyyyyk.",
-  "kyyyyyyk",
-  "kkkkkkkk"]);
+const BIGFISH = S([
+  ".........kkkkkkk........",
+  "......kkkbbbbbbbkk......",
+  "....kkbbbbbbbbbbbbkk...k",
+  "..kkbbwwbbbbbbbbbbbbk.kk",
+  ".kbbbbwkbbbbbbbbbbbbbkbk",
+  "kbbbbbbbbbbbbbbbbbbbbbbk",
+  "kwkwkbbbbbbbccbbbbbbbkbk",
+  ".kwkwbbbbbbcbbbbbbbbk.kk",
+  "..kkbbbbbbbbbbbbbbkk...k",
+  "....kkkbbbbbbbbkkk......",
+  ".......kkkkkkkk........."]);
 const FISHROWS = [
   "...kkkkk....",
   ".kkoooookk.k",
@@ -479,7 +465,7 @@ const ents = [], stars = [], plankton = [], bubbles = [], smoke = [];
 let side = 0;
 // relief sous-marin : le flanc de l'îlot descend à gauche, un plateau à droite, et entre les deux une faille sans fond
 const hsh = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
-const LEDGES = [{ L: true, v: -11, w: 28 }, { L: false, v: -13, w: 20 }];      // corniches qui portent les cheminées
+const LEDGES = [{ L: true, v: -11, w: 28 }, { L: false, v: -16.5, w: 32, two: true }, { L: false, v: -18.6, w: 14 }];      // corniches qui portent les cheminées
 function wallL(v) {            // bord droit de la roche de gauche (rien au-dessus de l'eau, tout est roche sous le fond)
   if (v > 0) return -1; if (v <= GROUND) return W;
   let x = v >= -4 ? 58 - 2 * v : v >= -9 ? 66 - (-4 - v) / 5 * 22 : v >= -10 ? 44 : 44 + (-10 - v) / 10 * 96;   // à partir de -10 la faille se resserre
@@ -489,7 +475,7 @@ function wallL(v) {            // bord droit de la roche de gauche (rien au-dess
 }
 function wallR(v) {            // bord gauche de la roche de droite (le plateau sableux commence à -5)
   if (v > -5) return W + 1; if (v <= GROUND) return 0;
-  let x = v >= -9 ? 196 + (-5 - v) / 4 * 18 : 214 - (-9 - v) / 11 * 34;
+  let x = v >= -9 ? W - 44 + (-5 - v) / 4 * 18 : v >= -15 ? W - 26 - (-9 - v) / 6 * 12 : W - 38 - (-15 - v) / 5 * (W - 38 - 180);   // grande cavité à droite, puis la faille se referme
   if (v < -5.4) x += (hsh(Math.floor(v * 1.5) + 99) - .5) * 6;
   for (const l of LEDGES) if (!l.L && v <= l.v && v > l.v - .9) x -= l.w;
   return Math.round(x);
@@ -516,13 +502,14 @@ function drawRock() {
   const k = Math.min(1, U / 10); if (k < .5) return;
   const put = (sp, x, yb) => { const w = Math.round(sp.w * k), h = Math.round(sp.h * k); ctx.drawImage(sp.c, Math.round(x), yb - h, w, h); };
   // petits coraux sur le plateau sableux
-  const yp = sy(-5); if (yp > HUD && yp < H + 10) [204, 216, 229].forEach((x, i) => put(CORAL[i], x, yp + 1));
+  const yp = sy(-5); if (yp > HUD && yp < H + 10) [W - 36, W - 24, W - 11].forEach((x, i) => put(CORAL[i], x, yp + 1));
   // cheminées d'eau chaude et crustacés sur les corniches
   for (const l of LEDGES) { const yl = sy(l.v); if (yl < HUD - 5 || yl > H + 12) continue;
-    const xw = l.L ? wallL(l.v - .1) : wallR(l.v - .1), vx = l.L ? xw - 26 : xw + 10, cx0 = l.L ? xw - 13 : xw + 1;
-    put(VENT, vx, yl + 1);
-    put(CRAB[((T * 3) | 0) % 2], cx0 + Math.round(Math.sin(T * .9 + l.v) * (l.L ? 4 : 1)), yl + 1);
-    if (Math.random() < .25) smoke.push({ x: vx + 3 + Math.random() * 2, v: l.v + 9 / U, life: 2.4, ph: Math.random() * 6 }); }
+    const xw = l.L ? wallL(l.v - .1) : wallR(l.v - .1), vx = l.L ? xw - 26 : l.w < 20 ? xw + 3 : xw + 9, cx0 = l.L ? xw - 13 : xw - 1;
+    const vents = l.two ? [vx, vx + 12] : [vx];
+    vents.forEach(x => { put(VENT, x, yl + 1); if (Math.random() < .25) smoke.push({ x: x + 3 + Math.random() * 2, v: l.v + 9 / U, life: 2.4, ph: Math.random() * 6 }); });
+    if (l.w >= 20) put(CRAB[((T * 3) | 0) % 2], cx0 + Math.round(Math.sin(T * .9 + l.v) * (l.L ? 4 : 1)), yl + 1);
+  }
   for (const q of smoke) { const y = sy(q.v); if (y < HUD || y >= H) continue;
     ctx.globalAlpha = Math.min(.7, q.life * .4); ctx.fillStyle = q.life > 1.6 ? '#FCE0A8' : '#BCBCBC';
     ctx.fillRect(Math.round(q.x + Math.sin(q.ph + q.life * 3) * 2), y, 2, 2); }
@@ -535,21 +522,77 @@ function mkPat(base, specks, n) {
   for (let i = 0; i < n; i++) { g.fillStyle = specks[i % specks.length]; g.fillRect((hsh(i * 1.7) * 32) | 0, (hsh(i * 2.9 + 5) * 32) | 0, 1 + ((hsh(i * 4.1) * 3) | 0), 1); }
   return ctx.createPattern(c, 'repeat');
 }
-const PAT = [[-35, mkPat('#4A3020', ['#3A2418', '#5C4030', '#3A2418', '#7C7C7C'], 90)],
-             [-60, mkPat('#3A1410', ['#541C10', '#2A0C08', '#541C10', '#C84C0C'], 90)],
-             [-1e9, mkPat('#1C1024', ['#2C1838', '#100818', '#2C1838', '#6844FC'], 80)]];
-// salle secrète : des hommes-lézards qui vénèrent une idole dorée (deux images d'animation)
-const CULT = [0, 1].map(f => {
-  const c = document.createElement('canvas'); c.width = 56; c.height = 28; const g = c.getContext('2d');
-  for (let y = 0; y < 28; y++) { const w = Math.round(28 * Math.sqrt(Math.max(0, 1 - Math.pow((y - 16) / 16, 2)))); if (y > 24) continue;
-    g.fillStyle = BLACK; g.fillRect(28 - w - 1, y, 2 * w + 2, 1); g.fillStyle = '#0C0610'; g.fillRect(28 - w, y, 2 * w, 1); }
-  g.fillStyle = '#3A1410'; g.fillRect(6, 24, 44, 1);
-  g.drawImage(IDOL.c, 24, 12);
-  g.fillStyle = f ? '#F8B800' : '#F83800'; g.fillRect(27, 20 - f, 2, 2 + f); g.fillStyle = '#FCA044'; g.fillRect(26 + f, 22, 3, 2);
-  [[7, 0], [15, 1]].forEach(([x, o]) => g.drawImage(LIZ[(f + o) % 2].f, x, 16));
-  [[34, 1], [42, 0]].forEach(([x, o]) => g.drawImage(LIZ[(f + o) % 2].c, x, 16));
+const PAT = [[-33, mkPat('#4A3020', ['#3A2418', '#5C4030', '#3A2418', '#7C7C7C'], 90)],       // croûte, avec des ossements
+             [-45, mkPat('#3A1410', ['#541C10', '#2A0C08', '#541C10', '#C84C0C'], 90)],       // roche brûlante
+             [-1e9, mkPat('#D83000', ['#F8B800', '#A81000', '#FCA044', '#A81000', '#F83800'], 150)]];   // presque plus que de la lave
+// ossements de dinosaures pris dans la croûte
+const SKULL = S([
+  "...kkkkkkk....",
+  "..ksssssssk...",
+  ".ksskssssssk..",
+  "kssssssssssskk",
+  "kskskskssssssk",
+  ".kkkkkkkssskk.",
+  ".......kkkk..."]);
+const RIBS = S([
+  "kkkkkkkkkkkkkk",
+  "kssssssssssssk",
+  ".kkskkskkskksk",
+  "..ks.ks.ks.ks.",
+  "..ks.ks.ks.ks.",
+  "...k..k..k..k."]);
+const BONE = S([
+  "kk......kk",
+  "kskkkkkksk",
+  "kssssssssk",
+  "kskkkkkksk",
+  "kk......kk"]);
+const BONES = [[SKULL, 30, -23, 0], [BONE, W - 70, -22, 0], [RIBS, W - 52, -25.5, 0], [BONE, 20, -27.5, 0], [RIBS, 42, -30.5, 0], [SKULL, W - 40, -29.5, 1], [BONE, W - 78, -31.5, 0]];
+const dino = t => S([
+  "......................kkk...",
+  ".....................kgggk..",
+  ".....................kgwgkk.",
+  ".....................kggggk.",
+  "....................kggkkk..",
+  "...................kggk.....",
+  "..................kggk......",
+  ".......kkkkkkkkkkkgggk......",
+  ".....kkGgGgGgGgGgggggk......",
+  "...kkgggggggggggggggk.......",
+  "..kggggggggggggggggk........"].concat(t ? [
+  ".kggkkgggggggggggggk........",
+  "kgkk.kgggkkkkkgggkk.........",
+  "kk...kggk....kggk..........."] : [
+  "..kgkkgggggggggggggk........",
+  ".kgk.kgggkkkkkgggkk.........",
+  ".kk..kggk....kggk..........."], [
+  ".....kggk....kggk...........",
+  ".....kkkk....kkkk..........."]));
+const DINO = [dino(0), dino(1)];
+// à -35 : une grotte avec un dinosaure vivant et des champignons géants (deux images d'animation)
+const CAVE = [0, 1].map(f => {
+  const Wc = 96, Hc = 46, c = document.createElement('canvas'); c.width = Wc; c.height = Hc; const g = c.getContext('2d');
+  for (let y = 0; y < 42; y++) { const w = Math.round(48 * Math.sqrt(Math.max(0, 1 - Math.pow((y - 28) / 28, 2))));
+    g.fillStyle = BLACK; g.fillRect(48 - w - 1, y, 2 * w + 2, 1); g.fillStyle = '#0C0A18'; g.fillRect(48 - w, y, 2 * w, 1); }
+  g.fillStyle = '#541C10'; g.fillRect(4, 41, 88, 1);
+  const shroom = (cx, base, capW, capH, stemH, stemW) => {      // chapeau en dôme, lamelles, pied clair
+    const top = base - stemH - capH;
+    for (let y = 0; y < capH; y++) { const w = Math.round(capW / 2 * Math.sqrt(1 - Math.pow((capH - 1 - y) / capH, 2)));
+      g.fillStyle = BLACK; g.fillRect(cx - w - 1, top + y, 2 * w + 2, 1);
+      g.fillStyle = y < capH * .35 ? '#FCFCFC' : '#FCE0A8'; g.fillRect(cx - w, top + y, 2 * w, 1); }
+    g.fillStyle = BLACK; g.fillRect(cx - capW / 2 - 1, top + capH, capW + 2, 1);
+    g.fillStyle = '#C84C0C'; g.fillRect(cx - capW / 2 + 1, top + capH - 1, capW - 2, 1);
+    g.fillStyle = BLACK; g.fillRect(cx - stemW / 2 - 1, top + capH, stemW + 2, stemH);
+    g.fillStyle = '#FCFCFC'; g.fillRect(cx - stemW / 2, top + capH, stemW, stemH); g.fillStyle = '#BCBCBC'; g.fillRect(cx + stemW / 2 - 1, top + capH, 1, stemH);
+  };
+  shroom(24, 41, 30, 11, 19, 6);        // le gros champignon
+  shroom(84, 41, 12, 5, 7, 2); shroom(72, 41, 6, 3, 4, 2); shroom(8, 41, 8, 4, 5, 2);
+  g.drawImage(DINO[f].f, 40, 41 - DINO[f].h + 1);     // le dinosaure, tête tournée vers le gros champignon
+  g.fillStyle = '#3CBCFC';              // spores luisantes
+  for (let i = 0; i < 12; i++) g.fillRect(8 + ((hsh(i * 3.3 + f) * 80) | 0), 10 + ((hsh(i * 5.1 + f * 2) * 24) | 0), 1, 1);
   return c;
 });
+const CAVE_V = -35.5, CAVE_X = Math.round((ZR + W) / 2) + 2;
 let digMin = 0, quakeT = 0, quakeNext = 5;
 function drawGround() {
   if (sy(GROUND) >= H) return;
@@ -561,19 +604,29 @@ function drawGround() {
   }
   const k = Math.min(1, U / 10), vTop = Math.min(GROUND, vAt(HUD)), vBot = vAt(H);
   if (k >= .25) {
-    // poches de lave
-    for (let n = Math.floor(vTop / 5); n >= Math.floor(vBot / 5) - 1; n--) {
-      const v = n * 5 + 1 + hsh(n + .3) * 3; if (v > -37 || hsh(n) > .65) continue;
-      const left = hsh(n + .7) < .5, x = Math.round(left ? 12 + hsh(n + .9) * 44 : 196 + hsh(n + .9) * 34), y = sy(v), r = (5 + hsh(n + .2) * 6) * k;
-      disc(x, y, Math.round(r + 2), '#A81000'); disc(x, y, Math.round(r), '#F83800');
-      disc(x, y, Math.max(1, Math.round(r * (.55 + .15 * Math.sin(T * 3 + n)))), '#F8B800');
+    const ell = (x, y, rx, ry, c) => { ctx.fillStyle = c; for (let d = -ry; d <= ry; d++) { const w = Math.round(rx * Math.sqrt(1 - d * d / (ry * ry + .01))); ctx.fillRect(x - w, y + d, 2 * w + 1, 1); } };
+    // la lave bouillonne tout en bas
+    const yl = Math.max(HUD, sy(-45));
+    if (yl < H) { ctx.fillStyle = '#F8F878'; for (let i = 0; i < 26; i++) { const y = yl + ((hsh(i * 2.3 + Math.floor(T * 3 + i * .37)) * (H - yl)) | 0); ctx.fillRect((hsh(i * 7.1 + Math.floor(T * 3 + i * .37) * 1.9) * W) | 0, y, 2, 1); } }
+    // poches : très peu et petites avant le dinosaure, nombreuses après ; dans la lave ce sont des blocs de roche
+    for (let n = Math.floor(vTop / 4); n >= Math.floor(vBot / 4) - 1; n--) {
+      const v = n * 4 + .5 + hsh(n + .3) * 3; if (v > -25.5) continue;
+      const early = v > -33, lava = v < -45.5;
+      if (hsh(n) > (early ? .3 : lava ? .75 : .95)) continue;
+      const left = hsh(n + .7) < .45; if (!left && v < -32 && v > -39.5) continue;          // on laisse la place à la grotte
+      const x = Math.round(left ? 12 + hsh(n + .9) * 44 : ZR + 14 + hsh(n + .9) * (W - ZR - 28)), y = sy(v);
+      const r = (early ? 2 + hsh(n + .2) * 2 : 5 + hsh(n + .2) * 7) * k, sh = Math.floor(hsh(n + .5) * 4), p = .55 + .15 * Math.sin(T * 3 + n);
+      const rx = Math.round(sh === 1 ? r * 2 : sh === 2 ? r * .7 : r) + 1, ry = Math.round(sh === 1 ? r * .6 : sh === 2 ? r * 1.7 : r) + 1;
+      const blob = (g, c) => { ell(x, y, Math.max(1, Math.round(rx * g)), Math.max(1, Math.round(ry * g)), c); if (sh === 3) ell(x + rx, y + Math.round(ry * .6), Math.max(1, Math.round(rx * .7 * g)), Math.max(1, Math.round(ry * .7 * g)), c); };
+      if (lava) { blob(1.2, BLACK); blob(1, '#3A1410'); blob(.5, '#541C10'); }
+      else { blob(1.25, '#A81000'); blob(1, '#F83800'); blob(p, '#F8B800'); }
     }
-    // salles des hommes-lézards, très profond
-    for (let m = Math.floor(vTop / 26); m >= Math.floor(vBot / 26) - 1; m--) {
-      const v = m * 26 + 13; if (v > -62) continue;
-      const x = mod(m, 2) ? 35 : 211, w = Math.round(56 * k), h = Math.round(28 * k);
-      ctx.drawImage(CULT[((T * 2) | 0) % 2], Math.round(x - w / 2), sy(v) - (h >> 1), w, h);
-    }
+  }
+  if (k >= .4) {
+    for (const [sp, x, v, fl] of BONES) { const w = Math.round(sp.w * k), h = Math.round(sp.h * k), y = sy(v); if (y < HUD - 12 || y > H + 12) continue;
+      ctx.drawImage(fl ? sp.f : sp.c, Math.round(x - w / 2), y - (h >> 1), w, h); }
+    const w = Math.round(96 * k), h = Math.round(46 * k), y = sy(CAVE_V);
+    if (y > HUD - 30 && y < H + 30) ctx.drawImage(CAVE[((T * 1.5) | 0) % 2], Math.round(CAVE_X - w / 2), y - (h >> 1), w, h);
   }
   // galerie creusée par le véhicule
   if (digMin < GROUND) { const y0 = Math.max(HUD, sy(GROUND)), y1 = Math.min(H, sy(digMin) + 10);
@@ -608,7 +661,9 @@ E(UFO, 27, 24, { amp: .6, freq: 2.2, fps: 6, tile: 1, noflip: true });
 E(SAT, 33.5, 8, { amp: .15, freq: .5, tile: 1, noflip: true });
 for (let i = 0; i < 3; i++) E(FISH[i], -1.8 - i * 2.4, rnd(10, 20), { amp: .2, freq: 2 });
 for (let i = 0; i < 2; i++) E(JELLY, -4 - i * 4, rnd(1, 3), { amp: .5, freq: .9, fps: 2, noflip: true });
-E(OCTO, -6.5, 5, { amp: .4, freq: 1.3, fps: 2, noflip: true });
+E(OCTO, -6.5, 9, { amp: .5, freq: 1.3, fps: 2, noflip: true });
+E(OCTO, -11, 7, { amp: .5, freq: 1.1, fps: 2, noflip: true });
+E(BIGFISH, -13.5, 11, { amp: .3, freq: .8 });
 E(MONSTER, -9.3, 9, { amp: .2, freq: 1.5 });
 E(GJELLY, -10.9, 2, { amp: .3, freq: .9, fps: 2, noflip: true });
 for (let i = 0; i < 70; i++) stars.push({ x: (Math.random() * W) | 0, y: Math.random() * H, ph: Math.random() });
@@ -671,7 +726,7 @@ function drawBackground() {
   const k = Math.min(2, U / 10); if (k < .15) return;
   const R = r => Math.max(1, Math.round(r * k));
   let y = sy(6.3); if (y > HUD - 20 && y < H + 20) { disc(36, y, R(10), BLACK); disc(36, y, R(9), '#F8B800'); if (k >= 1) disc(34, y - 2, 4, '#FCE0A8'); }
-  y = sy(25.5); if (y > HUD - 20 && y < H + 20) { disc(212, y, R(9), '#BCBCBC'); if (k >= 1) { disc(209, y - 3, 2, '#7C7C7C'); disc(216, y + 2, 3, '#7C7C7C'); disc(210, y + 5, 1, '#7C7C7C'); } }
+  y = sy(25.5); if (y > HUD - 20 && y < H + 20) { disc(W - 28, y, R(9), '#BCBCBC'); if (k >= 1) { disc(W - 31, y - 3, 2, '#7C7C7C'); disc(W - 24, y + 2, 3, '#7C7C7C'); disc(W - 30, y + 5, 1, '#7C7C7C'); } }
   y = sy(32); if (y > HUD - 20 && y < H + 20) { disc(52, y, R(8), '#FCA044'); if (k >= 1) { ctx.fillStyle = '#C84C0C'; ctx.fillRect(46, y - 3, 13, 1); ctx.fillRect(45, y + 2, 15, 1);
     ctx.fillStyle = '#FCE0A8'; ctx.fillRect(38, y, 29, 1); ctx.fillStyle = '#FCA044'; ctx.fillRect(46, y, 13, 1); } }
 }
