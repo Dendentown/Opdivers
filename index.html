@@ -44,7 +44,7 @@
   .grp { display: flex; align-items: center; gap: 8px; }
   .row { display: flex; gap: 10px; align-items: center; justify-content: center; }
   #steps { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-  #pad { display: none; grid-template-columns: repeat(4, 54px); gap: 8px; }
+  #pad { display: none; grid-template-columns: repeat(5, 54px); gap: 8px; }
   body.calc #steps { display: none; } body.calc #pad { display: grid; }
   .kop { background: #F8B800; box-shadow: inset 0 -8px 0 #C84C0C; } .kop:active { box-shadow: inset 0 -2px 0 #C84C0C; }
   .keq { background: #00A800; color: #FCFCFC; box-shadow: inset 0 -8px 0 #006800; } .keq:active { box-shadow: inset 0 -2px 0 #006800; }
@@ -95,10 +95,10 @@
       <div class="row"><button id="go" title="Lancer">▶</button><button id="rnd" title="Au hasard">?</button></div>
     </div>
     <div id="pad">
-      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="x" class="kop">×</button>
-      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="-" class="kop">−</button>
-      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="+" class="kop">+</button>
-      <button data-k="s" title="Changer le signe">±</button><button data-k="0">0</button><button data-k="c" class="kc" title="Effacer">C</button><button data-k="=" class="keq">=</button>
+      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="/" class="kop">÷</button><button data-k="x" class="kop">×</button>
+      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="-" class="kop">−</button><button data-k="+" class="kop">+</button>
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="s" title="Changer le signe">±</button><button data-k="c" class="kc" title="Effacer">C</button>
+      <button data-k="0">0</button><button data-k="=" class="keq" style="grid-column: span 4; width: auto;">=</button>
     </div>
     <div class="sep"></div>
     <div class="row">
@@ -111,13 +111,14 @@
   <button class="wide" id="m-sum">Somme  a + b</button>
   <button class="wide" id="m-diff">Différence  a − b</button>
   <button class="wide" id="m-prod">Produit  a × b</button>
+  <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
 </div>
 <script>
 "use strict";
 /* ============ OPDIVERS — somme de nombres relatifs ============ */
 const W = 288, H = 270, AX = 104, VX = 160, HUD = 0, CY = 135;
-let mode = 'sum';                      // 'sum', 'diff' ou 'prod'
+let mode = 'sum';                      // 'sum', 'diff', 'prod' ou 'quot'
 const SPACE = 20, GROUND = -20;         // l'espace commence à +20, le fond de la mer est à -20 (en dessous : on creuse)
 const MAXP = 12;                       // facteurs du produit entre -12 et +12
 let U = 10, zi = 0;                     // pixels par unité, niveau de zoom
@@ -423,7 +424,9 @@ const FONT = {
  '8':".###.#...##...#.###.#...##...#.###.", '9':".###.#...##...#.####....#....#.###.",
  '+':".......#....#..#####..#....#.......", '-':"...............#####...............",
  '=':"..........#####.....#####..........", '(':"...#...#...#....#....#.....#.....#.",
- ')':".#.....#.....#....#....#...#...#...", 'x':".....#...#.#.#...#...#.#.#...#.....", '_':"..............................#####", ' ':"..................................." };
+ ')':".#.....#.....#....#....#...#...#...", 'x':".....#...#.#.#...#...#.#.#...#.....", '_':"..............................#####",
+ ',':"..........................#...#....", '.':"................................#..",
+ '?':".###.#...#....#...#...#.........#..", '/':".......#.......#####.......#.......", ' ':"..................................." };
 function glyphs(str, x, y, col, sc, c = ctx) {
   c.fillStyle = col;
   for (const ch of str) {
@@ -455,7 +458,19 @@ const note = v => 392 * Math.pow(2, Math.max(-24, Math.min(24, v)) / 12);
 
 /* ---------- état ---------- */
 let a = 5, b = -7, pos = 0, cam = 0, T = 0;
-const res = () => mode === 'prod' ? a * b : mode === 'diff' ? a - b : a + b;
+const res = () => mode === 'prod' ? a * b : mode === 'quot' ? (b === 0 ? NaN : a / b) : mode === 'diff' ? a - b : a + b;
+const endPos = () => mode === 'quot' ? (b === 0 ? 0 : a) : res();          // là où le véhicule s'arrête (pour le quotient : sur le dividende)
+const jumpy = () => mode === 'prod' || mode === 'quot';
+function fmtD(q) {            // nombre relatif, éventuellement décimal (virgule, « ... » si la division ne tombe pas juste)
+  if (!isFinite(q)) return '?'; if (q === 0) return '0';
+  const m = Math.abs(q), exact = Math.abs(m * 100 - Math.round(m * 100)) < 1e-7;
+  const t = String(exact ? Math.round(m * 100) / 100 : Math.floor(m * 100) / 100).replace('.', ',') + (exact ? '' : '...');
+  return '(' + (q > 0 ? '+' : '-') + t + ')';
+}
+// quotient : nombre de sauts déjà faits (négatif si la chaîne a dû être retournée)
+function jumps() { const q = res(); if (done) return q; if (!run || !isFinite(q)) return null;
+  const n = run.stage === 'flip' ? 0 : Math.min(segs.length, run.stage === 'post' ? run.i + 1 : run.i);
+  return (q < 0 ? -1 : 1) * (n >= segs.length ? Math.abs(q) : n); }
 const SPEEDS = [.45, .75, 1.2]; let spd = 1;   // vitesse de l'animation : lente, normale, rapide
 let calc = false; const ce = { stage: 0, sa: '', na: false, sb: '', nb: false };   // mode calculatrice et saisie en cours
 let run = null, done = false, segs = [], ends = [], ext = [0, 0];
@@ -777,7 +792,8 @@ function drawAxis() {
   // nombres toujours bien visibles : 0, position en cours (en dézoom), résultat
   const big = [{ v: 0, col: '#F8B800' }];
   if (run && sc === 2 && Math.round(pos) !== 0) big.push({ v: Math.round(pos), col: WHITE });
-  if (done) { if (res() === 0) big.length = 0; big.push({ v: res(), col: blinkR ? CR : WHITE }); }
+  if (mode === 'quot' && run && b !== 0 && a !== 0) big.push({ v: a, col: C1 });      // la cible à atteindre
+  if (done) { if (endPos() === 0) big.length = 0; big.push({ v: endPos(), col: blinkR ? CR : WHITE }); }
   const near = y => big.some(g => Math.abs(sy(g.v) - y) < (sc === 2 ? 14 : 1));
   for (let v = Math.ceil(vBot / step) * step; v <= vTop; v += step) {
     const y = sy(v);
@@ -836,6 +852,7 @@ function drawVehicle() {
   // compteur : unités parcourues (somme, différence) ou numéro du saut (produit)
   if (run && run.stage !== 'flip' && run.i < segs.length) { const s = segs[run.i], d = Math.sign(s.to - s.from);
     if (mode === 'prod') { const k = run.stage === 'pre' ? run.i : run.i + 1; if (k > 0) { const str = 'x' + k; text(str, VX - (tw(str) >> 1), top - 11, C1); } }
+    else if (mode === 'quot') { const k = jumps(); if (k) { const str = 'x' + fmtD(Math.abs(k)).replace(/[()+]/g, ''); text(str, VX - (tw(str) >> 1), top - 11, CR); } }
     else if (run.stage !== 'pre' && d && run.k > 0) { const str = (d > 0 ? '+' : '-') + run.k; text(str, VX - (tw(str) >> 1), top - 11, s.col); } }
 }
 
@@ -861,16 +878,16 @@ function drawHUD() {
   if (calc && !run && !done) {            // calculatrice : le calcul s'écrit au fur et à mesure de la saisie
     const cur = ((T * 3) | 0) % 2 ? '_' : ' ', ent = (st, neg, act) => st === '' ? (neg ? '(-' + (act ? cur : ' ') + ')' : (act ? cur : ' ')) : fmt((neg ? -1 : 1) * parseInt(st, 10));
     const parts = [[ent(ce.sa, ce.na, ce.stage === 0), C1]];
-    if (ce.stage === 1) parts.push([' ' + (mode === 'diff' ? '-' : mode === 'prod' ? 'x' : '+') + ' ', WHITE], [ent(ce.sb, ce.nb, true), C2]);
+    if (ce.stage === 1) parts.push([' ' + (mode === 'diff' ? '-' : mode === 'prod' ? 'x' : mode === 'quot' ? '/' : '+') + ' ', WHITE], [ent(ce.sb, ce.nb, true), C2]);
     const n = parts.reduce((q, p) => q + p[0].length, 0), w = (2 + Math.max(9, n)) * 6 + 5, h = 26;
     if (cc.width !== w || cc.height !== h) { cc.width = w; cc.height = h; }
     cx.fillStyle = BLACK; cx.fillRect(0, 0, w, h);
     let x = 15; for (const [st, c] of parts) { glyphs(st, x, 3, c, 1, cx); x += st.length * 6; }
     return;
   }
-  const s1 = fmt(a), s2 = fmt(b), so = fmt(-b), s3 = fmt(res()), sa = fmt(-a);
-  const lines = diff || (prod && a < 0 && b !== 0) ? 3 : 2;
-  const chars = 2 + Math.max(9, s1.length + 3 + Math.max(s2.length, so.length), s3.length);
+  const quot = mode === 'quot', s1 = fmt(a), s2 = fmt(b), so = fmt(-b), s3 = fmtD(res()), sa = fmt(-a);
+  const lines = quot || diff || (prod && a < 0 && b !== 0) ? 3 : 2;
+  const chars = 2 + Math.max(9, s1.length + 3 + Math.max(s2.length, so.length), s3.length, quot ? s3.length + 3 + s2.length + 3 + s1.length - 2 : 0);
   const w = chars * 6 + 5, h = lines * 12 + 2;
   if (cc.width !== w || cc.height !== h) { cc.width = w; cc.height = h; }
   cx.fillStyle = BLACK; cx.fillRect(0, 0, w, h);
@@ -880,7 +897,11 @@ function drawHUD() {
   const bl = (cond, c) => cond && !on ? WHITE : c;
   const g = run && run.g, ft = run && run.stage === 'flip' ? run.t : -1, moving = run && run.stage !== 'flip';
   line(0); x += 12;
-  if (prod) {
+  if (quot) {                 // a : b, puis « combien de fois b pour faire a ? », puis le quotient
+    put(s1, C1); put(' / ', WHITE); put(s2, bl(moving, C2));
+    if (run || done) { const k = jumps(); line(1); x = 3; put(k === null || (k === 0 && !done) ? '?' : fmtD(k), !on || done ? CR : WHITE); put(' x ', WHITE); put(s2, C2); put(' = ', WHITE); put(s1, C1); }
+  }
+  else if (prod) {
     const neg = lines === 3, turned = done || (run && (moving || ft >= g.tr));
     put(s1, bl(neg && ft >= 0 && ft < g.te, C1)); put(' x ', WHITE); put(s2, bl(run && ((neg && ft >= 0 && ft < g.tr) || (!neg && moving)), C2));
     if (neg && turned) { line(1); put('= ', WHITE); put(sa, bl(g && ft >= g.tr, C1)); put(' x ', WHITE); put(so, bl(!!run, C2)); }
@@ -912,18 +933,24 @@ function play() {
     const n = Math.abs(a), st = a > 0 ? b : -b;
     for (let j = 0; j < n; j++) segs.push({ from: j * st, to: (j + 1) * st, col: C2, x: cp });
     if (a < 0 && b !== 0) g = mkGhost(segs.map((q, j) => ({ from: j * b, to: (j + 1) * b, x: cp })), 0, cp, Math.min(2.4, .6 * n));
+  } else if (mode === 'quot') {
+    // combien de sauts de b pour atteindre a ? Si b part du mauvais côté, la chaîne est tracée en transparent puis retournée autour de 0
+    if (b !== 0 && a !== 0) { const B = Math.abs(b), A = Math.abs(a), n = Math.floor(A / B), d = Math.sign(a);
+      for (let j = 0; j < n; j++) segs.push({ from: d * j * B, to: d * (j + 1) * B, col: C2, x: cp });
+      if (A > n * B) segs.push({ from: d * n * B, to: a, col: C2, x: cp });                 // dernier saut incomplet : le quotient n'est pas entier
+      if (Math.sign(b) !== d) g = mkGhost(segs.map(q => ({ from: -q.from, to: -q.to, x: cp })), 0, cp, Math.min(2.4, .6 * segs.length)); }
   } else segs = [{ from: 0, to: a, col: C1, x: c1 }, { from: a, to: res(), col: C2, x: c2 }];
   ends = segs.map(() => null);
-  const vals = [0, res()].concat(...segs.map(q => [q.from, q.to]), g ? [-res()] : []);
+  const vals = [0, endPos()].concat(...segs.map(q => [q.from, q.to]), g ? [-endPos()] : []);
   ext = [Math.min(...vals), Math.max(...vals)];
-  if (mode === 'prod') while ((ext[1] - ext[0]) * U > H - 44 && zi < 8) zoom(1);   // la vue dézoome seule si le produit sort de l'écran
-  run = { i: 0, t: 0, k: 0, q: 0, stage: g ? 'flip' : 'pre', g, ghost: !!g };
+  if (jumpy()) while ((ext[1] - ext[0]) * U > H - 44 && zi < 8) zoom(1);   // la vue dézoome seule si le trajet sort de l'écran
+  run = { i: 0, t: 0, k: 0, q: 0, stage: g ? 'flip' : 'pre', g, ghost: !!g, units: Math.max(1, segs.reduce((q, p) => q + Math.abs(p.to - p.from), 0)), ps: Math.max(.15, Math.min(1, 8 / Math.max(1, segs.length))) };
   beep(660, .06); beep(880, .08, .05, .07);
 }
 function update(dt) {
   T += dt;
   if (run) {
-    const prod = mode === 'prod', rdt = dt * SPEEDS[spd];
+    const prod = jumpy(), rdt = dt * SPEEDS[spd];
     run.t += rdt;
     if (run.stage === 'flip') {          // les flèches transparentes apparaissent puis font demi-tour : « moins » = opposé
       if (run.t >= run.g.leave && !run.sw) { run.sw = true; beep(1500, .06, .04, 0, 'triangle'); beep(1100, .08, .04, .07, 'triangle'); }
@@ -932,9 +959,9 @@ function update(dt) {
     else if (run.i >= segs.length) { if (run.t >= .8) finish(); }
     else {
       const s = segs[run.i], n = Math.abs(s.to - s.from), d = Math.sign(s.to - s.from);
-      if (run.stage === 'pre') { if (run.t >= (prod ? (run.i ? .3 : .6) : .7)) { run.stage = n ? 'move' : 'post'; run.t = 0; run.k = 0; run.q = 0; ends[run.i] = s.from; } }
+      if (run.stage === 'pre') { if (run.t >= (prod ? (run.i ? .3 * run.ps : .6) : .7)) { run.stage = n ? 'move' : 'post'; run.t = 0; run.k = 0; run.q = 0; ends[run.i] = s.from; } }
       else if (run.stage === 'move') {
-        const sd = prod ? Math.max(.04, Math.min(.5, 20 / Math.abs(a * b))) : Math.max(.01, Math.min(.5, 6 / n));
+        const sd = prod ? Math.max(.04, Math.min(.5, 20 / run.units)) : Math.max(.01, Math.min(.5, 6 / n));
         run.q += rdt / sd;
         const k = Math.min(n, Math.floor(run.q + .36));     // unité atteinte (0,64 du pas = trajet, le reste = pause)
         if (k > run.k) { run.k = k; if (T - (run.lastBeep || 0) > .07) { run.lastBeep = T; beep(note(((s.from + d * k) % 24 + 24) % 24 - 6), .1); } }
@@ -942,7 +969,7 @@ function update(dt) {
         pos = run.q >= n ? s.to : s.from + d * (fq + ease(u));
         ends[run.i] = pos;
         if (run.q >= n) { run.stage = 'post'; run.t = 0; run.q = 0; if (prod) { beep(880, .07, .05); beep(1175, .09, .05, .07); } }
-      } else if (run.t >= (prod ? .45 : .5)) {
+      } else if (run.t >= (prod ? .45 * run.ps : .5)) {
         run.i++; run.t = 0; run.stage = 'pre'; run.k = 0;
         if (run.i === 1 && mode === 'diff') { run.stage = 'flip'; run.ghost = true; run.g = mkGhost([{ from: a, to: a + b, x: AX + 24 }], a, AX + 24, 1); beep(440, .08); }
         if (run.i >= segs.length) finish();
@@ -970,7 +997,7 @@ function update(dt) {
     if (!drone.on && drone.doneT >= .13) { drone.on = true; drone.home = false; drone.x = hx; drone.v = hv; drone.dir = 0;
       beep(1300, .05, .04, 0, 'triangle'); beep(1750, .07, .04, .06, 'triangle'); }
     if (drone.doneT < .3) tx = wx;
-    else { const sc = U < 10 ? 2 : 1; tx = AX - 9 - tw(String(res()), sc) - 3 - sc - 13; tv = res() + Math.sin(T * 5) * 1.5 / U;
+    else { const sc = U < 10 ? 2 : 1; tx = AX - 9 - tw(String(endPos()), sc) - 3 - sc - 13; tv = endPos() + Math.sin(T * 5) * 1.5 / U;
       if (!drone.pinged && Math.abs(drone.x - tx) < 3) { drone.pinged = true; beep(1760, .08, .04, 0, 'triangle'); beep(2093, .08, .04, .1, 'triangle'); beep(2637, .14, .04, .2, 'triangle'); } }
   } else if (drone.on && !drone.home) {                     // retour : il se présente à droite, puis rentre
     tx = wx; if (Math.abs(drone.x - wx) < 3 && Math.abs(drone.v - hv) * U < 3) drone.home = true;
@@ -987,7 +1014,7 @@ function update(dt) {
   if (puff > 0) puff -= dt;
   // caméra : si tout le trajet tient à l'écran on le cadre en entier, sinon on suit le véhicule
   let tgt = pos;
-  if (run || done) { let lo = ext[0], hi = ext[1]; if (!(run && run.stage === 'flip') && mode === 'prod') { lo = Math.min(0, res()); hi = Math.max(0, res()); }
+  if (run || done) { let lo = ext[0], hi = ext[1]; if (!(run && run.stage === 'flip') && jumpy()) { lo = Math.min(0, endPos()); hi = Math.max(0, endPos()); }
     if ((hi - lo) * U <= H - 44) tgt = (lo + hi) / 2; }
   cam += (tgt - cam) * Math.min(1, dt * 4);
   for (const e of ents) {
@@ -1041,8 +1068,9 @@ function frame(ts) { const dt = Math.min(.05, (ts - last) / 1000 || 0); last = t
 const $ = id => document.getElementById(id);
 const sgn = n => n > 0 ? '(+' + n + ')' : n < 0 ? '(−' + (-n) + ')' : '0';
 function refresh() { $('v1').textContent = sgn(a); $('v2').textContent = sgn(b); }
-const clamp = n => { const m = mode === 'prod' ? MAXP : MAXT; return Math.max(-m, Math.min(m, n)); };
-function setAB(na, nb) { a = clamp(na); b = clamp(nb); reset(); refresh(); }
+const lim = first => mode === 'prod' ? MAXP : mode === 'quot' ? (first ? MAXP * MAXP : MAXP) : MAXT;      // produit : ±12 ; quotient : ±144 divisé par ±12
+const clampA = n => Math.max(-lim(true), Math.min(lim(true), n)), clampB = n => Math.max(-lim(false), Math.min(lim(false), n));
+function setAB(na, nb) { a = clampA(na); b = clampB(nb); reset(); refresh(); }
 function hold(id, fn) {
   const el = $(id); let t1, t2;
   const stop = () => { clearTimeout(t1); clearInterval(t2); };
@@ -1059,10 +1087,10 @@ $('z-').onclick = () => zoom(1); $('z+').onclick = () => zoom(-1);
 $('go').onclick = play;
 function setMode(m) {
   mode = m;
-  $('op').textContent = m === 'diff' ? '−' : m === 'prod' ? '×' : '+';
-  for (const k of ['sum', 'diff', 'prod']) $('m-' + k).classList.toggle('sel', !calc && m === k);
+  $('op').textContent = m === 'diff' ? '−' : m === 'prod' ? '×' : m === 'quot' ? '÷' : '+';
+  for (const k of ['sum', 'diff', 'prod', 'quot']) $('m-' + k).classList.toggle('sel', !calc && m === k);
   $('m-calc').classList.toggle('sel', calc); document.body.classList.toggle('calc', calc);
-  a = clamp(a); b = clamp(b); refresh();
+  a = clampA(a); b = clampB(b); refresh();
   $('menu').classList.remove('open'); reset();
 }
 // ---- calculatrice : on tape un nombre, une opération, un nombre, puis « = »
@@ -1073,15 +1101,15 @@ function calcKey(k) {
   beep(k === '=' ? 880 : 620, .04, .03);
   if (k === 'c') return calcClear();
   if (run) return;
-  const isOp = k === '+' || k === '-' || k === 'x';
+  const isOp = k === '+' || k === '-' || k === 'x' || k === '/';
   if (done) {                               // après un résultat : une opération repart du résultat, un chiffre recommence
-    const r = res(); calcClear();
+    const r = isFinite(res()) ? Math.round(res()) : 0; calcClear();
     if (isOp) { ce.sa = String(Math.abs(Math.max(-MAXT, Math.min(MAXT, r)))); ce.na = r < 0; } else if (k === '=') return;
   }
-  if (isOp) { mode = k === '+' ? 'sum' : k === '-' ? 'diff' : 'prod'; if (ce.sa === '') ce.sa = '0'; ce.stage = 1; return; }
+  if (isOp) { mode = k === '+' ? 'sum' : k === '-' ? 'diff' : k === '/' ? 'quot' : 'prod'; if (ce.sa === '') ce.sa = '0'; ce.stage = 1; return; }
   if (k === '=') {
     if (ce.stage !== 1 || ce.sb === '') return;
-    a = clamp(cval(ce.sa, ce.na)); b = clamp(cval(ce.sb, ce.nb)); refresh(); play(); return;
+    a = clampA(cval(ce.sa, ce.na)); b = clampB(cval(ce.sb, ce.nb)); refresh(); play(); return;
   }
   const f = ce.stage === 0 ? 'a' : 'b';
   if (k === 's') { ce['n' + f] = !ce['n' + f]; return; }
@@ -1090,13 +1118,14 @@ function calcKey(k) {
 for (const el of document.querySelectorAll('#pad button')) el.onclick = () => calcKey(el.dataset.k);
 $('m-calc').onclick = () => { calc = true; setMode('sum'); calcClear(); };
 $('mb').onclick = () => $('menu').classList.toggle('open');
-for (const k of ['sum', 'diff', 'prod']) $('m-' + k).onclick = () => { calc = false; setMode(k); };
+for (const k of ['sum', 'diff', 'prod', 'quot']) $('m-' + k).onclick = () => { calc = false; setMode(k); };
 cv.addEventListener('pointerdown', () => $('menu').classList.remove('open'));
-$('rnd').onclick = () => { const r = () => { let n = 0; const m = mode === 'prod' ? 6 : 10; while (!n) n = Math.round(rnd(-m, m)); return n; }; setAB(r(), r()); play(); };
+$('rnd').onclick = () => { if (mode === 'quot') { const r6 = () => { let n = 0; while (!n) n = Math.round(rnd(-6, 6)); return n; }; const d = r6(); setAB(d * r6(), d); play(); return; }
+  const r = () => { let n = 0; const m = mode === 'prod' ? 6 : 10; while (!n) n = Math.round(rnd(-m, m)); return n; }; setAB(r(), r()); play(); };
 $('spd').onclick = () => { spd = (spd + 1) % 3; $('spd').textContent = ['›', '››', '›››'][spd]; };
 $('snd').onclick = () => { mute = !mute; $('snd').style.opacity = mute ? .4 : 1; };
 addEventListener('keydown', e => {
-  if (calc) { const k = /^[0-9]$/.test(e.key) ? e.key : { '+': '+', '-': '-', '*': 'x', 'x': 'x', 'Enter': '=', '=': '=', 'Backspace': 'c', 'Escape': 'c' }[e.key]; if (k) { e.preventDefault(); calcKey(k); } return; }
+  if (calc) { const k = /^[0-9]$/.test(e.key) ? e.key : { '+': '+', '-': '-', '*': 'x', 'x': 'x', '/': '/', ':': '/', 'Enter': '=', '=': '=', 'Backspace': 'c', 'Escape': 'c' }[e.key]; if (k) { e.preventDefault(); calcKey(k); } return; }
   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(); } });
 setMode('sum'); refresh(); requestAnimationFrame(frame);
 // accès pour les tests
