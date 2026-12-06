@@ -627,7 +627,7 @@ function drawHUD() {
 }
 
 /* ---------- logique ---------- */
-function reset() { run = null; done = false; pos = 0; ends = [null, null]; drone.on = false; }
+function reset() { run = null; done = false; pos = 0; ends = [null, null]; drone.on = false; drone.doneT = 0; drone.pinged = false; }
 function play() {
   reset();
   run = { segs: [{ from: 0, to: a }, { from: a, to: res() }], i: 0, t: 0, k: 0, stage: 'pre', hit: false };
@@ -673,10 +673,17 @@ function update(dt) {
     const tr = run.t >= .5 && run.t < 1.5, ro = run.t >= 2.1 && run.t < 3.1;
     if ((tr || ro) && T - drone.snd > .07) { drone.snd = T;
       beep(tr ? 1500 + 700 * (run.t - .5) + (((T * 14) | 0) % 2) * 120 : 1300 + 900 * Math.sin(Math.PI * (run.t - 2.1)), .06, .03, 0, tr ? 'triangle' : 'sine'); }
+  } else if (done) {                                        // à l'arrivée, il ressort et va montrer le résultat sur la droite graduée
+    drone.doneT = (drone.doneT || 0) + dt;
+    if (!drone.on && drone.doneT >= .13) { drone.on = true; drone.home = false; drone.x = hx; drone.v = hv; drone.dir = 0;
+      beep(1300, .05, .04, 0, 'triangle'); beep(1750, .07, .04, .06, 'triangle'); }
+    if (drone.doneT < .3) tx = wx;
+    else { const sc = U < 10 ? 2 : 1; tx = AX - 9 - tw(String(res()), sc) - 3 - sc - 13; tv = res() + Math.sin(T * 5) * 1.5 / U;
+      if (!drone.pinged && Math.abs(drone.x - tx) < 3) { drone.pinged = true; beep(1760, .08, .04, 0, 'triangle'); beep(2093, .08, .04, .1, 'triangle'); beep(2637, .14, .04, .2, 'triangle'); } }
   } else if (drone.on && !drone.home) {                     // retour : il se présente à droite, puis rentre
     tx = wx; if (Math.abs(drone.x - wx) < 3 && Math.abs(drone.v - hv) * U < 3) drone.home = true;
   }
-  const want = flying || drone.on;                          // la trappe s'ouvre avant sa sortie et se referme après son retour
+  const want = flying || drone.on || (done && drone.doneT < .3);                          // la trappe s'ouvre avant sa sortie et se referme après son retour
   if (want && drone.door === 0) beep(200, .04, .05);
   if (!want && drone.door === 1) beep(160, .05, .05);
   drone.door = Math.max(0, Math.min(1, drone.door + (want ? dt : -dt) / .13));
@@ -715,6 +722,10 @@ function draw() {
   if (ends[1] !== null) arrow(AX + 24, a, ends[1], C2);
   if (drone.on) { const d = drone.v >= 9.5 ? DRONE.space : drone.v > .2 ? DRONE.air : drone.v <= -9.5 ? DRONE.abyss : DRONE.sea, g = drone.ang || 0;
     spr(d, drone.x - 5 + drone.dir * 7 * Math.sin(g), CY - (drone.v - cam) * U - 3 - drone.dir * 7 * Math.cos(g)); }
+  if (drone.on && drone.pinged && ((T * 4) | 0) % 2 === 0) {    // petit pointeur clignotant vers le résultat
+    const px = Math.round(drone.x) + 7, py = Math.round(CY - (drone.v - cam) * U);
+    ctx.fillStyle = BLACK; ctx.fillRect(px - 1, py - 3, 3, 7); ctx.fillRect(px + 1, py - 2, 2, 5); ctx.fillRect(px + 2, py - 1, 2, 3);
+    ctx.fillStyle = CR; ctx.fillRect(px, py - 2, 1, 5); ctx.fillRect(px + 1, py - 1, 1, 3); ctx.fillRect(px + 2, py, 1, 1); }
   drawHUD();
 }
 let last = 0;
