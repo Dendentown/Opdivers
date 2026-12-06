@@ -5,57 +5,85 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Opdivers</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  html, body { margin: 0; height: 100%; background: #20242C; overflow: hidden; }
   body { display: flex; flex-direction: row; align-items: stretch; justify-content: center;
          font-family: "Courier New", monospace; user-select: none; -webkit-user-select: none; }
   canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
-  #c { height: 100vh; width: auto; aspect-ratio: 8 / 9; max-width: 58vw; background: #5C94FC; flex: none; }
-  #side { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-          padding: 2vh 2vw; box-sizing: border-box; gap: 2vh; }
-  #calc { width: 100%; max-height: 38vh; object-fit: contain; flex: none; }
-  /* petite console de navigation */
-  #bar { background: #BCBCBC; border: 4px solid #FCFCFC; border-radius: 10px 10px 34px 10px;
-         box-shadow: inset -6px -6px 0 #7C7C7C, inset 6px 6px 0 #E8E8E8; padding: 18px 22px 22px;
+
+  /* hublot rectangulaire : cadre de métal riveté */
+  #port { flex: none; height: 100vh; box-sizing: border-box; padding: 22px; border-radius: 30px;
+          background-color: #8C929C; border: 4px solid #000;
+          background-image:
+            radial-gradient(circle at 11px 11px, #E8E8E8 0 2px, #4A4F58 3px 5px, transparent 6px),
+            radial-gradient(circle at calc(100% - 11px) 11px, #E8E8E8 0 2px, #4A4F58 3px 5px, transparent 6px),
+            radial-gradient(circle at 11px calc(100% - 11px), #E8E8E8 0 2px, #4A4F58 3px 5px, transparent 6px),
+            radial-gradient(circle at calc(100% - 11px) calc(100% - 11px), #E8E8E8 0 2px, #4A4F58 3px 5px, transparent 6px),
+            radial-gradient(circle at 50% 11px, #E8E8E8 0 2px, #4A4F58 3px 5px, transparent 6px),
+            radial-gradient(circle at 50% calc(100% - 11px), #E8E8E8 0 2px, #4A4F58 3px 5px, transparent 6px),
+            radial-gradient(circle at 11px 50%, #E8E8E8 0 2px, #4A4F58 3px 5px, transparent 6px),
+            radial-gradient(circle at calc(100% - 11px) 50%, #E8E8E8 0 2px, #4A4F58 3px 5px, transparent 6px);
+          box-shadow: inset 5px 5px 0 #C4C8D0, inset -5px -5px 0 #5A5F68; }
+  #c { height: 100%; width: auto; aspect-ratio: 8 / 9; max-width: 54vw; background: #5C94FC;
+       border: 4px solid #000; border-radius: 14px; box-shadow: 0 0 0 4px #4A4F58; box-sizing: border-box; }
+
+  /* console rétro : un écran pour le calcul, un clavier pour piloter */
+  #side { flex: 1; min-width: 0; max-width: 720px; display: flex; flex-direction: column; align-items: stretch; justify-content: space-between;
+          margin: 0 0 0 10px; padding: 22px 26px 26px; box-sizing: border-box; gap: 18px;
+          background: #C8C4B4; border: 4px solid #000; border-radius: 14px 14px 46px 14px;
+          box-shadow: inset 6px 6px 0 #E8E4D4, inset -6px -6px 0 #8C8878; }
+  .crt { position: relative; flex: 1; min-height: 0; background: #000; border: 6px solid #2C2C2C; border-radius: 22px;
+         box-shadow: 0 0 0 4px #6C6858, inset 0 0 28px #0A2A12; padding: 16px 18px; display: flex; align-items: flex-start; justify-content: center; overflow: hidden; }
+  .crt::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+                background: repeating-linear-gradient(to bottom, transparent 0 3px, rgba(0, 0, 0, .28) 3px 4px); }
+  #calc { width: 100%; height: 100%; object-fit: contain; object-position: center top; }
+  .plate { display: flex; align-items: center; justify-content: space-between; color: #5C5848; font: bold 15px "Courier New", monospace; letter-spacing: 4px; }
+  .led { width: 10px; height: 10px; background: #F83800; border: 2px solid #000; border-radius: 50%; box-shadow: 0 0 6px #F83800; }
+  #bar { flex: none; background: #A8A494; border: 4px solid #000; border-radius: 8px; padding: 14px;
+         box-shadow: inset 4px 4px 0 #8C8878, inset -4px -4px 0 #D8D4C4;
          display: flex; flex-direction: column; align-items: center; gap: 10px; }
-  .screen { background: #000; border: 4px solid #000; border-radius: 6px; padding: 8px 10px;
-            display: flex; flex-direction: column; align-items: center; gap: 4px; box-shadow: 0 0 0 3px #7C7C7C; }
-  .grp { display: flex; align-items: center; gap: 6px; }
+  .grp { display: flex; align-items: center; gap: 8px; }
   .row { display: flex; gap: 10px; align-items: center; justify-content: center; }
-  .sep { width: 100%; height: 4px; background: #7C7C7C; margin: 4px 0; }
-  button { font: bold 24px "Courier New", monospace; width: 52px; height: 52px; cursor: pointer;
-           color: #000; background: #FCFCFC; border: 4px solid #000;
-           box-shadow: inset -4px -4px 0 #BCBCBC; padding: 0; }
-  button:active { box-shadow: inset 4px 4px 0 #BCBCBC; }
-  .val { cursor: pointer; font: bold 28px "Courier New", monospace; min-width: 108px; text-align: center; }
+  .sep { width: 100%; height: 4px; background: #8C8878; margin: 2px 0; }
+  /* touches */
+  button { font: bold 24px "Courier New", monospace; width: 54px; height: 50px; cursor: pointer; padding: 0 0 6px;
+           color: #000; background: #F4F0E0; border: 4px solid #000; border-radius: 6px;
+           box-shadow: inset 0 -8px 0 #B8B4A4; }
+  button:active { box-shadow: inset 0 -2px 0 #B8B4A4; padding-bottom: 0; transform: translateY(3px); }
+  /* petits afficheurs des deux nombres */
+  .val { cursor: pointer; font: bold 26px "Courier New", monospace; min-width: 112px; text-align: center; background: #000;
+         border: 4px solid #2C2C2C; border-radius: 4px; padding: 6px 4px; }
   #v1 { color: #F83800; } #v2 { color: #F8B800; }
-  .op { color: #FCFCFC; font: bold 28px "Courier New", monospace; }
+  .op { color: #000; font: bold 28px "Courier New", monospace; line-height: 20px; }
   #menu { display: none; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5;
-          flex-direction: column; gap: 12px; padding: 16px; background: #000; border: 4px solid #FCFCFC; }
+          flex-direction: column; gap: 12px; padding: 16px; background: #C8C4B4; border: 4px solid #000; border-radius: 8px; }
   #menu.open { display: flex; }
-  button.wide { width: 260px; font-size: 20px; white-space: pre; }
-  button.sel { background: #F8B800; box-shadow: inset -4px -4px 0 #C84C0C; }
-  #go { background: #00A800; color: #FCFCFC; box-shadow: inset -4px -4px 0 #006800; width: 116px; }
-  #go:active { box-shadow: inset 4px 4px 0 #006800; }
-  #rnd { background: #F8B800; box-shadow: inset -4px -4px 0 #C84C0C; }
+  button.wide { width: 270px; font-size: 20px; white-space: pre; }
+  button.sel { background: #F8B800; box-shadow: inset 0 -8px 0 #C84C0C; }
+  #go { background: #00A800; color: #FCFCFC; box-shadow: inset 0 -8px 0 #006800; width: 128px; }
+  #go:active { box-shadow: inset 0 -2px 0 #006800; }
+  #rnd { background: #F8B800; box-shadow: inset 0 -8px 0 #C84C0C; }
+  #rnd:active { box-shadow: inset 0 -2px 0 #C84C0C; }
+  @media (max-height: 640px) { #bar { transform: scale(.82); transform-origin: bottom center; margin-top: -40px; } }
   @media (max-aspect-ratio: 1/1) {
     body { flex-direction: column; align-items: center; }
-    #c { height: 55vh; max-width: 100vw; }
-    #side { flex-direction: row; width: 100%; padding: 1vh 2vw; }
-    #calc { width: 45%; max-height: 40vh; }
-    #bar { transform: scale(.8); }
+    #port { height: 56vh; padding: 12px; }
+    #c { max-width: 92vw; }
+    #side { flex-direction: row; width: 100%; max-width: none; margin: 6px 0 0; padding: 10px; gap: 10px; align-items: center; }
+    .plate { display: none; }
+    .crt { align-self: stretch; }
+    #bar { transform: scale(.85); }
   }
 </style>
 </head>
 <body>
-<canvas id="c" width="240" height="270"></canvas>
+<div id="port"><canvas id="c" width="240" height="270"></canvas></div>
 <div id="side">
-  <canvas id="calc" width="84" height="38"></canvas>
+  <div class="plate"><span>OPDIVERS</span><span class="led"></span></div>
+  <div class="crt"><canvas id="calc" width="84" height="38"></canvas></div>
   <div id="bar">
-    <div class="screen">
-      <div class="grp"><button id="a-">−</button><span class="val" id="v1"></span><button id="a+">+</button></div>
-      <span class="op" id="op">+</span>
-      <div class="grp"><button id="b-">−</button><span class="val" id="v2"></span><button id="b+">+</button></div>
-    </div>
+    <div class="grp"><button id="a-">−</button><span class="val" id="v1"></span><button id="a+">+</button></div>
+    <span class="op" id="op">+</span>
+    <div class="grp"><button id="b-">−</button><span class="val" id="v2"></span><button id="b+">+</button></div>
     <div class="row"><button id="go" title="Lancer">▶</button><button id="rnd" title="Au hasard">?</button></div>
     <div class="sep"></div>
     <div class="row">
