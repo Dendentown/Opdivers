@@ -595,7 +595,7 @@ function drawHUD() {
 }
 
 /* ---------- logique ---------- */
-function reset() { run = null; done = false; pos = 0; ends = [null, null]; drone.on = false; }
+function reset() { run = null; done = false; pos = 0; ends = [null, null]; if (drone.on) drone.on = false; }
 function play() {
   reset();
   run = { segs: [{ from: 0, to: a }, { from: a, to: res() }], i: 0, t: 0, k: 0, stage: 'pre', hit: false };
@@ -607,7 +607,7 @@ function update(dt) {
     const s = run.segs[run.i], n = Math.abs(s.to - s.from), d = Math.sign(s.to - s.from);
     run.t += dt;
     if (run.stage === 'flip') {          // la flèche du 2e nombre apparaît puis se retourne : soustraire = ajouter l'opposé
-      if (run.t >= 2.1 && !run.sw) { run.sw = true; [0, 1, 2, 3, 4].forEach(i => beep(700 - i * 90, .07, .04, i * .06)); }
+      if (run.t >= 3.15 && !run.sw) { run.sw = true; beep(1500, .06, .04, 0, 'triangle'); beep(1100, .08, .04, .07, 'triangle'); }
       if (run.t >= FLIP_END) { run.stage = 'pre'; run.t = 0; }
     }
     else if (run.stage === 'pre') { if (run.t >= .7) { run.stage = n ? 'move' : 'post'; run.t = 0; run.k = 0; run.q = 0; ends[run.i] = s.from; } }
@@ -632,10 +632,15 @@ function update(dt) {
   if (run && run.stage === 'flip' && run.t < 3.15) {       // il reste à la pointe, y compris pendant le demi-tour
     const len = ghostLen(run.t); ta = ghostAng(run.t);
     tx = AX + 24 + len * U * Math.sin(ta); tv = a + len * Math.cos(ta); td = Math.sign(b); snap = run.t >= .5;
-    if (!drone.on) { drone.on = true; drone.x = hx; drone.v = hv; drone.dir = 0; beep(1200, .05, .03); }
+    if (!drone.on) { drone.on = true; drone.x = hx; drone.v = hv; drone.dir = 0; drone.snd = 0;
+      beep(200, .04, .05); beep(1300, .05, .04, .06, 'triangle'); beep(1750, .07, .04, .12, 'triangle'); }      // trappe + « bip-bip »
+    // bourdonnement léger du drone : il monte en traçant, il fait un « wouip » pendant le demi-tour
+    const tr = run.t >= .5 && run.t < 1.5, ro = run.t >= 2.1 && run.t < 3.1;
+    if ((tr || ro) && T - drone.snd > .07) { drone.snd = T;
+      beep(tr ? 1500 + 700 * (run.t - .5) + (((T * 14) | 0) % 2) * 120 : 1300 + 900 * Math.sin(Math.PI * (run.t - 2.1)), .06, .03, 0, tr ? 'triangle' : 'sine'); }
   }
   const dr = snap ? 1 : Math.min(1, dt * 12); drone.x += (tx - drone.x) * dr; drone.v += (tv - drone.v) * dr; drone.dir += (td - drone.dir) * Math.min(1, dt * 12); drone.ang = ta;
-  if (drone.on && tx === hx && Math.abs(drone.x - hx) < 1.5 && Math.abs(drone.v - hv) * U < 1.5) drone.on = false;
+  if (drone.on && tx === hx && Math.abs(drone.x - hx) < 1.5 && Math.abs(drone.v - hv) * U < 1.5) { drone.on = false; beep(160, .05, .05); }
   const f = pos >= 9.5 ? 'rocket' : pos > .3 ? 'heli' : pos <= -9.5 ? 'abyss' : pos < -.3 ? 'sub' : 'boat';
   if (f !== form) { form = f; puff = .3; beep(990, .05, .03); beep(1320, .07, .03, .05); }
   if (puff > 0) puff -= dt;
