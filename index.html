@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opdivers</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center;
+         font-family: "Courier New", monospace; user-select: none; -webkit-user-select: none; }
+  canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; background: #5C94FC; }
+  #bar { display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap;
+         padding: 10px 6px; box-sizing: border-box; }
+  .grp { display: flex; align-items: center; gap: 4px; }
+  button { font: bold 22px "Courier New", monospace; width: 46px; height: 46px; cursor: pointer;
+           color: #000; background: #FCFCFC; border: 4px solid #000;
+           box-shadow: inset -4px -4px 0 #BCBCBC, 0 0 0 2px #FCFCFC; padding: 0; }
+  button:active { box-shadow: inset 4px 4px 0 #BCBCBC, 0 0 0 2px #FCFCFC; }
+  .val { font: bold 26px "Courier New", monospace; min-width: 84px; text-align: center; }
+  #v1 { color: #F83800; } #v2 { color: #F8B800; }
+  .op { color: #FCFCFC; font: bold 26px "Courier New", monospace; }
+  #go { background: #00A800; color: #FCFCFC; box-shadow: inset -4px -4px 0 #006800, 0 0 0 2px #FCFCFC; width: 64px; }
+  #go:active { box-shadow: inset 4px 4px 0 #006800, 0 0 0 2px #FCFCFC; }
+</style>
+</head>
+<body>
+<canvas id="c" width="320" height="180"></canvas>
+<div id="bar">
+  <div class="grp"><button id="a-">−</button><span class="val" id="v1"></span><button id="a+">+</button></div>
+  <span class="op">+</span>
+  <div class="grp"><button id="b-">−</button><span class="val" id="v2"></span><button id="b+">+</button></div>
+  <button id="go" title="Lancer">▶</button>
+  <button id="rnd" title="Au hasard">?</button>
+  <button id="snd" title="Son">♪</button>
+</div>
+<script>
+"use strict";
+/* ============ OPDIVERS — somme de nombres relatifs ============ */
+const W = 320, H = 180, HUD = 24, U = 10, CY = 104, AX = 132, VX = 188;
+const MAXT = 10;                       // termes entre -10 et +10
+const C1 = '#F83800', C2 = '#F8B800', CR = '#B8F818', WHITE = '#FCFCFC', BLACK = '#000000';
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+/* ---------- palette & sprites ---------- */
+const PAL = { k:'#000000', w:'#FCFCFC', r:'#F83800', R:'#A81000', y:'#F8B800', o:'#FCA044',
+  b:'#0058F8', c:'#3CBCFC', g:'#00A800', G:'#B8F818', n:'#C84C0C', s:'#FCE0A8',
+  p:'#F878F8', v:'#6844FC', d:'#7C7C7C', l:'#BCBCBC' };
+
+function S(rows, swap) {
+  const w = Math.max(...rows.map(r => r.length)), h = rows.length;
+  const mk = flip => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d');
+    rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) {
+      let ch = row[i]; if (ch === '.' || ch === ' ') continue;
+      if (swap && swap[ch]) ch = swap[ch];
+      x.fillStyle = PAL[ch] || '#F0F'; x.fillRect(flip ? w - 1 - i : i, j, 1, 1);
+    }});
+    return c;
+  };
+  return { c: mk(false), f: mk(true), w, h };
+}
+function spr(s, x, y, flip) { ctx.drawImage(flip ? s.f : s.c, Math.round(x), Math.round(y)); }
+
+const HULL = [
+  ".......kkkrrrrrkkk......",
+  ".....kkrrrrrrrrrrrkk....",
+  ".k..krrrrwwrrrrwwrrrk...",
+  "kyk.krrrkcckrrkcckrrrk..",
+  "kyykkrrrkcckrrkcckrrrk..",
+  "kyk.krrrrkkrrrrkkrrrrk..",
+  ".k..kyyyyyyyyyyyyyyyk...",
+  ".....kkRRRRRRRRRRRkk....",
+  ".......kkkkkkkkkkk......"];
+const SUB = S([
+  "............kkk.........",
+  "............kyk.........",
+  "...........kkyk.........",
+  "..........kkrrkk........"].concat(HULL));
+const heliTop = r => [r,
+  "...........kk...........",
+  "..........kkkk.........."];
+const heliBot = [
+  "........k......k........",
+  "......kkkkkkkkkkkkk....."];
+const HELI = [
+  S(heliTop("..kkkkkkkkkkkkkkkkkkkk..").concat(HULL, heliBot)),
+  S(heliTop(".......kkkkkkkkkk.......").concat(HULL, heliBot))];
+const BOAT = S([
+  "..............kk........",
+  ".............kyyk.......",
+  ".............kyyk.......",
+  "......kkkkkkkkkkkk......",
+  "......kwwwwwwwwwwk......",
+  "......kwccwwccwwwk......",
+  "......kwccwwccwwwk......",
+  "......kwwwwwwwwwwk......",
+  "kkkkkkkkkkkkkkkkkkkkkkkk",
+  "kyyyyyyyyyyyyyyyyyyyyyyk",
+  ".krrrrrrrrrrrrrrrrrrrrk.",
+  "..krrrrrrrrrrrrrrrrrrk..",
+  "...kRRRRRRRRRRRRRRRRk...",
+  "....kkkkkkkkkkkkkkkk...."]);
+const ROCKET = S([
+  ".......kk.......",
+  "......krrk......",
+  ".....krrrrk.....",
+  ".....krrrrk.....",
+  "....krrrrrrk....",
+  "....kyyyyyyk....",
+  "....krrrrrrk....",
+  "....krrkkrrk....",
+  "....krkcwkrk....",
+  "....krkcckrk....",
+  "....krrkkrrk....",
+  "....krrrrrrk....",
+  "....krrrrrrk....",
+  "...kkyyyyyykk...",
+  "..kRkrrrrrrkRk..",
+  ".kRRkrrrrrrkRRk.",
+  ".kRRkkkkkkkkRRk.",
+  ".kkk.kkkkkk.kkk."]);
+
+const FISHROWS = [
+  "...kkkkk....",
+  ".kkoooookk.k",
+  "kowkoooooykk",
+  "kooooooooyyk",
+  "kowwoooooykk",
+  ".kkoooookk.k",
+  "...kkkkk...."];
+const FISH = [S(FISHROWS), S(FISHROWS, {o:'p', y:'v'}), S(FISHROWS, {o:'G', y:'g'}), S(FISHROWS, {o:'c', y:'w'})];
+const jelly = (a, b) => [
+  "..kkkkkk..",
+  ".kppppppk.",
+  "kpwppppppk",
+  "kpwppppppk",
+  "kppppppppk",
+  "kkkkkkkkkk", a, b, a];
+const JELLY = [S(jelly(".p.p..p.p.", "..p.p..p.p")), S(jelly("..p.p..p.p", ".p.p..p.p."))];
+const octo = (a, b) => [
+  "....kkkkkkkk....",
+  "..kkvvvvvvvvkk..",
+  ".kvvvvvvvvvvvvk.",
+  ".kvvwwvvvvwwvvk.",
+  ".kvvwkvvvvwkvvk.",
+  ".kvvvvvvvvvvvvk.",
+  "..kvvvkkkkvvvk..",
+  ".kvkvvvvvvvvkvk.", a, b,
+  ".k..kvk..kvk..k.",
+  ".....k....k....."];
+const OCTO = [
+  S(octo("kvk.kvkvvkvk.kvk", "kvk.kvk..kvk.kvk")),
+  S(octo(".kvkkvkvvkvkkvk.", "..k.kvk..kvk.k..")) ];
+const MONSTER = S([
+  "..yy.............",
+  ".k..k............",
+  ".k...kkkkkkk.....",
+  "....kkgggggggkk.k",
+  "..kkggggggggggkkk",
+  ".kgwwggggggggggyk",
+  "kggwkgggggggggyyk",
+  "kgggggggggggggyyk",
+  "kwkwkwkggggggggyk",
+  "kkwkwkwgggggggkkk",
+  ".kgggggggggggkk.k",
+  "..kkkkkkkkkkk...."]);
+const BIRD = [S([
+  "....kk......",
+  "...kwwk..kk.",
+  ".kkwwwwkkwwk",
+  "ykwkwwwwwwk.",
+  ".kkwwwwwwk..",
+  "...kkkkkk..."]), S([
+  "............",
+  "....kkkk....",
+  ".kkkwwwwkkk.",
+  "ykwkwwwwwwwk",
+  ".kkwwkwwkkk.",
+  "...kwwkk....",
+  "....kk......"])];
+const plane = p => [
+  "..........kk........",
+  ".........kggk.....kk",
+  "..kkkkkkkgggkkkkkkgk",
+  p + "kgggccggggggggggggk",
+  p + "kgggccgggkkkkggggk.",
+  "..kkggggggkggkkkkk..",
+  "....kkkkkkkggk......",
+  "...........kk......."];
+const PLANE = [S(plane("k")), S(plane("."))];
+const CLOUD = S([
+  ".......kkkk.............",
+  ".....kkwwwwkk..kkk......",
+  "....kwwwwwwwwkkwwwk.....",
+  "..kkwwwwwwwwwwwwwwwkk...",
+  ".kwwwwwwwwwwwwwwwwwwwk..",
+  "kwwwwwwwwwwwwwwwwwwwwwk.",
+  "kwwcwwwwwcwwwwwwcwwwwwk.",
+  ".kccwwwcccwwwwcccwwwck..",
+  "..kkkkkkkkkkkkkkkkkkk..."]);
+const SAT = S([
+  "lllllll......lllllll",
+  "lbcbcbl.llll.lbcbcbl",
+  "lbcbcblllddlllbcbcbl",
+  "lbcbcbllldrlllbcbcbl",
+  "lbcbcbl.llll.lbcbcbl",
+  "lllllll..ll..lllllll",
+  ".........ll.........",
+  "........lyyl........"]);
+const ufo = a => [
+  ".....llllll.....",
+  "....lccwcccl....",
+  "...lccwcccccl...",
+  ".llllllllllllll.", a,
+  ".lldddddddddddl.",
+  "...llllllllll..."];
+const UFO = [S(ufo("ldydddyddydddydl")), S(ufo("ldddyddyddyddddl"))];
+const PALM = S([
+  "..ggg...ggg..",
+  ".gGGGg.gGGGg.",
+  "gGggGGgGGggGg",
+  "gg..gGnGg..gg",
+  "g....knk....g",
+  ".....knk.....",
+  ".....knk.....",
+  "....knk......",
+  "....knk......",
+  "....knk......"]);
+
+/* ---------- police bitmap 5x7 ---------- */
+const FONT = {
+ '0':".###.#...##..###.#.###..##...#.###.", '1':"..#...##....#....#....#....#...###.",
+ '2':".###.#...#....#...#...#...#...#####", '3':".###.#...#....#..##.....##...#.###.",
+ '4':"...#...##..#.#.#..#.#####...#....#.", '5':"######....####.....#....##...#.###.",
+ '6':".###.#....#....####.#...##...#.###.", '7':"#####....#...#...#....#....#....#..",
+ '8':".###.#...##...#.###.#...##...#.###.", '9':".###.#...##...#.####....#....#.###.",
+ '+':".......#....#..#####..#....#.......", '-':"...............#####...............",
+ '=':"..........#####.....#####..........", '(':"...#...#...#....#....#.....#.....#.",
+ ')':".#.....#.....#....#....#...#...#...", ' ':"..................................." };
+function glyphs(str, x, y, col, sc) {
+  ctx.fillStyle = col;
+  for (const ch of str) {
+    const g = FONT[ch];
+    if (g) for (let i = 0; i < 35; i++) if (g[i] === '#') ctx.fillRect(x + (i % 5) * sc, y + ((i / 5) | 0) * sc, sc, sc);
+    x += 6 * sc;
+  }
+}
+function text(str, x, y, col, sc = 1, outline = true) {
+  if (outline) for (const [dx, dy] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,1],[-1,1],[1,-1]]) glyphs(str, x + dx, y + dy, BLACK, sc);
+  glyphs(str, x, y, col, sc);
+}
+const tw = (s, sc = 1) => s.length * 6 * sc - sc;
+const fmt = n => n > 0 ? '(+' + n + ')' : n < 0 ? '(-' + (-n) + ')' : '0';
+
+/* ---------- son ---------- */
+let ac = null, mute = false;
+function beep(f, d = 0.09, vol = 0.05, when = 0, type = 'square') {
+  if (mute) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + when;
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0005, t0 + d);
+    o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + d + 0.02);
+  } catch (e) {}
+}
+const note = v => 392 * Math.pow(2, Math.max(-24, Math.min(24, v)) / 12);
+
+/* ---------- état ---------- */
+let a = 5, b = -7, pos = 0, cam = 0, T = 0;
+let run = null, done = false, ends = [null, null];
+let form = 'boat', puff = 0;
+const rnd = (lo, hi) => lo + Math.random() * (hi - lo);
+const sy = v => Math.round(CY - (v - cam) * U);
+
+/* ---------- décor ---------- */
+const ents = [], stars = [], bubbles = [];
+function E(frames, v, vx, o = {}) {
+  ents.push(Object.assign({ frames: [].concat(frames), x: rnd(-20, W + 20), v, vx,
+    amp: 0, freq: 1, ph: rnd(0, 6.28), fps: 4 }, o));
+}
+for (let i = 0; i < 6; i++) E(CLOUD, rnd(2.5, 8.5), rnd(-4, -1.5), { back: true });
+for (let i = 0; i < 5; i++) E(BIRD, rnd(1.5, 7.5), rnd(14, 26) * (i % 2 ? 1 : -1), { amp: .3, fps: 6 });
+for (let i = 0; i < 2; i++) E(PLANE, rnd(4.5, 8.5), i ? 38 : -46, { fps: 14 });
+for (let i = 0; i < 4; i++) E(SAT, 11.5 + i * 3.4, rnd(5, 10) * (i % 2 ? 1 : -1), { amp: .15, freq: .5 });
+for (let i = 0; i < 3; i++) E(UFO, 13 + i * 3.6, 30 * (i % 2 ? 1 : -1), { amp: .7, freq: 2.2, fps: 6 });
+for (let i = 0; i < 12; i++) E(FISH[i % 4], rnd(-11, -1.2), rnd(10, 24) * (i % 2 ? 1 : -1), { amp: .2, freq: 2 });
+for (let i = 0; i < 6; i++) E(JELLY, rnd(-16, -4), rnd(-3, 3), { amp: .8, freq: .9, fps: 2, noflip: true });
+for (let i = 0; i < 4; i++) E(OCTO, rnd(-22, -9), rnd(4, 8) * (i % 2 ? 1 : -1), { amp: .5, freq: 1.3, fps: 2, noflip: true });
+for (let i = 0; i < 5; i++) E(MONSTER, rnd(-28, -13), rnd(8, 14) * (i % 2 ? 1 : -1), { amp: .25, freq: 1.5 });
+for (let i = 0; i < 130; i++) stars.push({ x: (Math.random() * W) | 0, v: rnd(9.2, 34), ph: Math.random() });
+
+const BANDS = [ [10, '#000008'], [9, '#181878'], [8, '#3050C8'], [0, '#5C94FC'],
+  [-5, '#0058F8'], [-10, '#0040C0'], [-15, '#002890'], [-20, '#001058'], [-1e9, '#000828'] ];
+const band = v => { for (let i = 0; i < BANDS.length; i++) if (v >= BANDS[i][0]) return i; return BANDS.length - 1; };
+
+function disc(cx, cy, r, col) {
+  ctx.fillStyle = col;
+  for (let dy = -r; dy <= r; dy++) { const w = Math.round(Math.sqrt(r * r - dy * dy)); ctx.fillRect(cx - w, cy + dy, 2 * w + 1, 1); }
+}
+
+function drawBackground() {
+  let prev = -1, y0 = HUD;
+  for (let y = HUD; y <= H; y++) {
+    const bi = y < H ? band(cam + (CY - y - 0.5) / U) : -2;
+    if (bi !== prev) {
+      if (prev >= 0) { ctx.fillStyle = BANDS[prev][1]; ctx.fillRect(0, y0, W, y - y0); }
+      prev = bi; y0 = y;
+    }
+  }
+  // tramage entre les bandes (sauf à la surface)
+  for (let i = 0; i < BANDS.length - 1; i++) {
+    if (BANDS[i][0] === 0) continue;
+    const y = sy(BANDS[i][0]);
+    if (y < HUD || y >= H) continue;
+    ctx.fillStyle = BANDS[i + 1][1]; for (let x = 0; x < W; x += 2) ctx.fillRect(x + (i & 1), y - 1, 1, 1);
+    ctx.fillStyle = BANDS[i][1];     for (let x = 1; x < W; x += 2) ctx.fillRect(x, y, 1, 1);
+  }
+  // étoiles
+  for (const s of stars) {
+    const y = sy(s.v); if (y < HUD || y >= H) continue;
+    if ((T * .7 + s.ph) % 1 < .85) { ctx.fillStyle = s.ph < .2 ? '#F8B800' : WHITE; ctx.fillRect(s.x, y, 1, 1); }
+  }
+  // soleil, lune, planète
+  let y = sy(6.3); if (y > HUD - 12 && y < H + 12) { disc(36, y, 10, BLACK); disc(36, y, 9, '#F8B800'); disc(34, y - 2, 4, '#FCE0A8'); }
+  y = sy(15.5); if (y > HUD - 12 && y < H + 12) { disc(272, y, 9, '#BCBCBC'); disc(269, y - 3, 2, '#7C7C7C'); disc(276, y + 2, 3, '#7C7C7C'); disc(270, y + 5, 1, '#7C7C7C'); }
+  y = sy(22); if (y > HUD - 12 && y < H + 12) { disc(52, y, 8, '#FCA044'); ctx.fillStyle = '#C84C0C'; ctx.fillRect(46, y - 3, 13, 1); ctx.fillRect(45, y + 2, 15, 1);
+    ctx.fillStyle = '#FCE0A8'; ctx.fillRect(38, y, 29, 1); ctx.fillStyle = '#FCA044'; ctx.fillRect(46, y, 13, 1); }
+}
+
+function drawIsland() {
+  const y = sy(0); if (y < HUD - 30 || y > H + 20) return;
+  for (let i = 0; i < 6; i++) { const w = 14 + i * 5; ctx.fillStyle = BLACK; ctx.fillRect(44 - w / 2 - 1, y - 6 + i, w + 2, 1);
+    ctx.fillStyle = '#FCE0A8'; ctx.fillRect(44 - w / 2, y - 6 + i, w, 1); }
+  ctx.fillStyle = BLACK; ctx.fillRect(44 - 8, y - 7, 16, 1);
+  for (let i = 0; i < 14; i++) { const w = 40 - i * 3; if (w <= 0) break; ctx.fillStyle = i % 4 === 3 ? '#A81000' : '#C84C0C'; ctx.fillRect(44 - w / 2, y + i, w, 1); }
+  spr(PALM, 38, y - 16);
+}
+
+function drawEnts(back) {
+  for (const e of ents) {
+    if (!!e.back !== back) continue;
+    const f = e.frames[((T * e.fps + e.ph) | 0) % e.frames.length];
+    const y = sy(e.v + Math.sin(T * e.freq + e.ph) * e.amp) - (f.h >> 1);
+    if (y < HUD - f.h || y > H) continue;
+    spr(f, e.x - f.w / 2, y, !e.noflip && e.vx > 0);
+  }
+}
+
+function drawAxis() {
+  ctx.fillStyle = BLACK; ctx.fillRect(AX - 1, HUD, 4, H - HUD);
+  ctx.fillStyle = WHITE; ctx.fillRect(AX, HUD, 2, H - HUD);
+  const vTop = Math.ceil(cam + (CY - HUD) / U), vBot = Math.floor(cam - (H - CY) / U);
+  const blinkR = done && ((T * 4) | 0) % 2 === 0;
+  for (let v = vBot; v <= vTop; v++) {
+    const y = sy(v), big = v === 0, len = big ? 7 : 4;
+    ctx.fillStyle = BLACK; ctx.fillRect(AX - len - 1, y - 1, len + 6, 3);
+    ctx.fillStyle = WHITE; ctx.fillRect(AX - len, y, len + 4, 1);
+    const s = String(v), x = AX - len - 4 - tw(s);
+    if (done && v === a + b) {
+      ctx.fillStyle = BLACK; ctx.fillRect(x - 4, y - 7, tw(s) + 8, 14);
+      ctx.fillStyle = blinkR ? CR : WHITE; ctx.fillRect(x - 3, y - 6, tw(s) + 6, 12);
+      glyphs(s, x, y - 3, BLACK, 1);
+      disc(AX + 1, y, 3, BLACK); disc(AX + 1, y, 2, blinkR ? CR : WHITE);
+    } else text(s, x, y - 3, big ? '#F8B800' : WHITE);
+  }
+}
+
+function arrow(x, v0, v1, col) {
+  const y0 = CY - (v0 - cam) * U, y1 = CY - (v1 - cam) * U, len = Math.abs(y1 - y0);
+  if (len < 1) return;
+  const d = Math.sign(y1 - y0), h = Math.min(6, Math.floor(len)), tip = Math.round(y1), base = Math.round(y0);
+  const sh = tip - d * h, top = Math.min(base, sh), ht = Math.abs(sh - base);
+  const pass = (c, o) => {
+    ctx.fillStyle = c;
+    if (ht > 0) ctx.fillRect(x - 1 - o, top - o, 3 + 2 * o, ht + 2 * o);
+    for (let i = 0; i < h; i++) ctx.fillRect(x - i - o, tip - d * i - (d > 0 ? 1 : 0) - o, 2 * i + 1 + 2 * o, 1 + 2 * o);
+  };
+  pass(BLACK, 1); pass(col, 0);
+}
+
+function drawVehicle() {
+  const bob = Math.round(Math.sin(T * 3) * 1);
+  const y = Math.round(CY - (pos - cam) * U);
+  // repère pointillé jusqu'à la droite graduée
+  ctx.fillStyle = WHITE; for (let x = AX + 6; x < VX - 14; x += 4) ctx.fillRect(x, y, 2, 1);
+  let top;
+  if (form === 'boat') { top = y - 11 + bob; spr(BOAT, VX - 12, top);
+    const k = (T * 2) % 1; ctx.fillStyle = '#BCBCBC'; ctx.fillRect(VX + 2 + ((k * 4) | 0), top - 2 - ((k * 6) | 0), 2, 2); }
+  else if (form === 'sub') { top = y - 8 + bob; spr(SUB, VX - 12, top); }
+  else if (form === 'heli') { top = y - 7 + bob; spr(HELI[((T * 16) | 0) % 2], VX - 12, top); }
+  else { top = y - 10; spr(ROCKET, VX - 8, top);
+    const f = ((T * 14) | 0) % 2; ctx.fillStyle = '#FCA044'; ctx.fillRect(VX - 3, top + 18, 6, 3 + f * 2);
+    ctx.fillStyle = '#F8B800'; ctx.fillRect(VX - 2, top + 18, 4, 2 + f); ctx.fillStyle = WHITE; ctx.fillRect(VX - 1, top + 18, 2, 1 + f); }
+  if (puff > 0) { const r = Math.round(4 + (0.3 - puff) * 40);
+    for (let i = 0; i < 6; i++) { const an = i * 1.047 + 0.4; disc(Math.round(VX + Math.cos(an) * r), Math.round(y + Math.sin(an) * r * .7), puff > .15 ? 3 : 2, WHITE); } }
+  // compteur de pas
+  if (run && run.stage !== 'pre') { const s = run.segs[run.i], d = Math.sign(s.to - s.from);
+    if (d && run.k > 0) { const str = (d > 0 ? '+' : '-') + run.k; text(str, VX - (tw(str) >> 1), top - 11, run.i ? C2 : C1); } }
+}
+
+function drawWaves() {
+  const y = sy(0); if (y < HUD || y >= H) return;
+  ctx.fillStyle = '#3CBCFC'; ctx.fillRect(0, y, W, 1);
+  ctx.fillStyle = WHITE;
+  for (let x = 0; x < W; x++) { const s = Math.sin((x + T * 22) / 6); if (s > .55) ctx.fillRect(x, y - 1, 1, 1); else if (s < -.6) ctx.fillRect(x, y + 1, 1, 1); }
+}
+
+function drawBubbles() {
+  for (const b of bubbles) { const y = sy(b.v); if (y < HUD || y >= H) continue;
+    ctx.fillStyle = WHITE; const x = Math.round(b.x + Math.sin(T * 4 + b.ph) * 1.5);
+    if (b.big) { ctx.fillRect(x, y - 1, 2, 1); ctx.fillRect(x, y + 2, 2, 1); ctx.fillRect(x - 1, y, 1, 2); ctx.fillRect(x + 2, y, 1, 2); }
+    else ctx.fillRect(x, y, 1, 1); }
+}
+
+function drawHUD() {
+  ctx.fillStyle = BLACK; ctx.fillRect(0, 0, W, HUD);
+  ctx.fillStyle = WHITE; ctx.fillRect(0, HUD - 1, W, 1);
+  const s1 = fmt(a), s2 = fmt(b), s3 = fmt(a + b), full = s1 + ' + ' + s2 + ' = ' + s3;
+  let x = Math.round((W - tw(full, 2)) / 2); const y = 4, on = ((T * 5) | 0) % 2 === 0;
+  const put = (s, c) => { glyphs(s, x, y, c, 2); x += s.length * 12; };
+  put(s1, run && run.i === 0 && !on ? WHITE : C1);
+  put(' + ', WHITE);
+  put(s2, run && run.i === 1 && !on ? WHITE : C2);
+  if (done) { put(' = ', WHITE); put(s3, ((T * 4) | 0) % 2 === 0 ? CR : WHITE); }
+}
+
+/* ---------- logique ---------- */
+function reset() { run = null; done = false; pos = 0; ends = [null, null]; }
+function play() {
+  reset();
+  run = { segs: [{ from: 0, to: a }, { from: a, to: a + b }], i: 0, t: 0, k: 0, stage: 'pre', hit: false };
+  beep(660, .06); beep(880, .08, .05, .07);
+}
+const ease = u => u * u * (3 - 2 * u);
+function update(dt) {
+  T += dt;
+  if (run) {
+    const s = run.segs[run.i], n = Math.abs(s.to - s.from), d = Math.sign(s.to - s.from);
+    run.t += dt;
+    if (run.stage === 'pre') { if (run.t >= .7) { run.stage = n ? 'move' : 'post'; run.t = 0; run.k = 0; run.hit = false; ends[run.i] = s.from; } }
+    else if (run.stage === 'move') {
+      const u = Math.min(1, run.t / .32);
+      pos = s.from + d * (run.k + ease(u)); ends[run.i] = pos;
+      if (u >= 1 && !run.hit) { run.hit = true; run.k++; pos = s.from + d * run.k; beep(note(pos), .1); }
+      else if (run.hit) pos = s.from + d * run.k;
+      ends[run.i] = pos;
+      if (run.t >= .5) { run.t = 0; run.hit = false; if (run.k >= n) run.stage = 'post'; }
+    } else if (run.t >= .5) {
+      run.i++; run.t = 0; run.stage = 'pre';
+      if (run.i >= 2) { run = null; done = true; [0, 4, 7, 12].forEach((k, i) => beep(523 * Math.pow(2, k / 12), .14, .05, i * .09)); }
+    }
+  }
+  const f = pos >= 9.5 ? 'rocket' : pos > .3 ? 'heli' : pos < -.3 ? 'sub' : 'boat';
+  if (f !== form) { form = f; puff = .3; beep(990, .05, .03); beep(1320, .07, .03, .05); }
+  if (puff > 0) puff -= dt;
+  cam += (pos - cam) * Math.min(1, dt * 4);
+  for (const e of ents) { e.x += e.vx * dt; if (e.x < -30) e.x = W + 30; if (e.x > W + 30) e.x = -30; }
+  // bulles
+  if (Math.random() < dt * 5) { const v = cam + rnd(-9, 8); if (v < -1) bubbles.push({ x: rnd(0, W), v, sp: rnd(1, 2.5), ph: rnd(0, 6), big: Math.random() < .4 }); }
+  if (form === 'sub' && Math.random() < dt * 9) bubbles.push({ x: VX - 13, v: pos + rnd(-.2, .2), sp: rnd(1.5, 3), ph: rnd(0, 6), big: Math.random() < .5 });
+  for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; b.v += b.sp * dt; if (b.v > -.15 || bubbles.length > 90) bubbles.splice(i, 1); }
+}
+function draw() {
+  drawBackground();
+  drawEnts(true); drawIsland(); drawEnts(false);
+  drawBubbles();
+  drawAxis();
+  if (ends[0] !== null) arrow(AX + 13, 0, ends[0], C1);
+  if (ends[1] !== null) arrow(AX + 24, a, ends[1], C2);
+  drawVehicle();
+  drawWaves();
+  drawHUD();
+}
+let last = 0;
+function frame(ts) { const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; update(dt); draw(); requestAnimationFrame(frame); }
+
+/* ---------- interface ---------- */
+const $ = id => document.getElementById(id);
+const sgn = n => n > 0 ? '(+' + n + ')' : n < 0 ? '(−' + (-n) + ')' : '0';
+function refresh() { $('v1').textContent = sgn(a); $('v2').textContent = sgn(b); }
+const clamp = n => Math.max(-MAXT, Math.min(MAXT, n));
+function setAB(na, nb) { a = clamp(na); b = clamp(nb); reset(); refresh(); }
+$('a-').onclick = () => setAB(a - 1, b); $('a+').onclick = () => setAB(a + 1, b);
+$('b-').onclick = () => setAB(a, b - 1); $('b+').onclick = () => setAB(a, b + 1);
+$('go').onclick = play;
+$('rnd').onclick = () => { const r = () => { let n = 0; while (!n) n = Math.round(rnd(-MAXT, MAXT)); return n; }; setAB(r(), r()); play(); };
+$('snd').onclick = () => { mute = !mute; $('snd').style.opacity = mute ? .4 : 1; };
+addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(); } });
+function fit() {
+  const bh = $('bar').offsetHeight, s = Math.max(1, Math.min(innerWidth / W, (innerHeight - bh) / H));
+  const k = s >= 2 ? Math.floor(s * 2) / 2 : s;
+  cv.style.width = Math.floor(W * k) + 'px'; cv.style.height = Math.floor(H * k) + 'px';
+}
+addEventListener('resize', fit);
+refresh(); fit(); requestAnimationFrame(frame);
+// accès pour les tests
+window.__op = { get state() { return { a, b, pos, done, form, running: !!run }; }, setAB, play };
+</script>
+</body>
+</html>
