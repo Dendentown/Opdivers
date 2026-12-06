@@ -176,22 +176,31 @@ const ABYSS = S([
   ".....kk.kkkkkkkk.kk.....",
   "....kdk..........kdk....",
   "....kk.k........k.kk...."]);
-// petit drone traceur de flèches : aérien, sous-marin, spatial
+// petit drone traceur : une forme par milieu (air, mer, espace, abysses)
 const DRONE = { air: S([
-  "kkk...kkk",
-  ".k.kkk.k.",
-  ".kkwwwkk.",
-  "..kwckk..",
-  "...kkk..."]), sea: S([
-  "...kk....",
-  "k.kwwwk..",
-  "kkwwcwwk.",
-  "k.kwwwk..",
-  "...kkk..."]), space: S([
-  "c..kkk..c",
-  "ckkwwwkkc",
-  "c.kwcwk.c",
-  "...kkk..."]) };
+  "kkkk...kkkk",
+  ".kk.....kk.",
+  ".kkkkkkkkk.",
+  "..kwwcwwk..",
+  "...kkkkk..."]), sea: S([
+  ".....kk....",
+  "....kkk....",
+  "y.kkwwwkk..",
+  "ykwwwcwwwk.",
+  "y.kkwwwkk..",
+  "....kkk...."]), space: S([
+  "cc..kkk..cc",
+  "cckkwwwkkcc",
+  "cc.kwcwk.cc",
+  "....kkk....",
+  ".....y....."]), abyss: S([
+  "..G........",
+  "...k.kkkk..",
+  "....kvvvvk.",
+  "...kvvGvvvk",
+  "....kvvvvk.",
+  "...G.kkkk.G",
+  "..G......G."]) };
 const FISHROWS = [
   "...kkkkk....",
   ".kkoooookk.k",
@@ -619,12 +628,13 @@ function update(dt) {
   }
   // drone : sort par la trappe, trace la flèche transparente du mode différence, puis rentre
   const hp = hatch(), hx = VX + hp[0], hv = pos - hp[1] / U;
-  let tx = hx, tv = hv, td = 0;
-  if (run && run.stage === 'flip' && run.t < 1.6) {
-    tx = AX + 24; tv = a + ghostLen(run.t); td = Math.sign(b);
+  let tx = hx, tv = hv, td = 0, ta = 0, snap = false;
+  if (run && run.stage === 'flip' && run.t < 3.15) {       // il reste à la pointe, y compris pendant le demi-tour
+    const len = ghostLen(run.t); ta = ghostAng(run.t);
+    tx = AX + 24 + len * U * Math.sin(ta); tv = a + len * Math.cos(ta); td = Math.sign(b); snap = run.t >= .5;
     if (!drone.on) { drone.on = true; drone.x = hx; drone.v = hv; drone.dir = 0; beep(1200, .05, .03); }
   }
-  const dr = Math.min(1, dt * 12); drone.x += (tx - drone.x) * dr; drone.v += (tv - drone.v) * dr; drone.dir += (td - drone.dir) * dr;
+  const dr = snap ? 1 : Math.min(1, dt * 12); drone.x += (tx - drone.x) * dr; drone.v += (tv - drone.v) * dr; drone.dir += (td - drone.dir) * Math.min(1, dt * 12); drone.ang = ta;
   if (drone.on && tx === hx && Math.abs(drone.x - hx) < 1.5 && Math.abs(drone.v - hv) * U < 1.5) drone.on = false;
   const f = pos >= 9.5 ? 'rocket' : pos > .3 ? 'heli' : pos <= -9.5 ? 'abyss' : pos < -.3 ? 'sub' : 'boat';
   if (f !== form) { form = f; puff = .3; beep(990, .05, .03); beep(1320, .07, .03, .05); }
@@ -657,8 +667,8 @@ function draw() {
     ctx.globalAlpha = 1;
   }
   if (ends[1] !== null) arrow(AX + 24, a, ends[1], C2);
-  if (drone.on) { const d = drone.v >= 9.5 ? DRONE.space : drone.v > .2 ? DRONE.air : DRONE.sea;
-    spr(d, drone.x - 4, CY - (drone.v - cam) * U - 2 - drone.dir * 6); }
+  if (drone.on) { const d = drone.v >= 9.5 ? DRONE.space : drone.v > .2 ? DRONE.air : drone.v <= -9.5 ? DRONE.abyss : DRONE.sea, g = drone.ang || 0;
+    spr(d, drone.x - 5 + drone.dir * 7 * Math.sin(g), CY - (drone.v - cam) * U - 3 - drone.dir * 7 * Math.cos(g)); }
   drawHUD();
 }
 let last = 0;
