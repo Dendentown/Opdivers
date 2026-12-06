@@ -1092,12 +1092,12 @@ function play(keep, comb) {      // keep : dans une suite de calculs, le véhicu
   const cp = jumpy() ? col() : -1;
   if (comb && comb.move) { segs.push({ from: p0, to: a, afrom: 0, col: C1, ci: col() }); offEnd = a; }
   else if (comb && comb.parts) {   // le drone trace toutes les flèches du terme à partir du véhicule, retourne le paquet s'il est retranché, puis le véhicule suit
-    const c = col(), P = comb.parts, pts = [p0]; for (const d of P) pts.push(pts[pts.length - 1] + d);
-    const sgn = comb.flip ? -1 : 1, mono = P.every(d => d > 0) || P.every(d => d < 0);
-    if (comb.ghost) g = mkGhost(P.map((d, j) => ({ from: pts[j], to: pts[j + 1] })), p0, c, Math.min(3, .5 + .6 * P.length));
-    if (mono) P.forEach((d, j) => segs.push({ from: p0 + sgn * (pts[j] - p0), to: p0 + sgn * (pts[j + 1] - p0), col: C2, ci: c }));
-    else segs.push({ from: p0, to: p0 + sgn * (pts[pts.length - 1] - p0), col: C2, ci: c });
-    offEnd = p0 + sgn * (pts[pts.length - 1] - p0);
+    const c = col(), P = comb.parts, o = comb.zero ? 0 : p0, pts = [o]; for (const d of P) pts.push(pts[pts.length - 1] + d);     // o : point de départ du tracé
+    const sgn = comb.flip ? -1 : 1, mono = P.every(d => d > 0) || P.every(d => d < 0), end = o + sgn * (pts[pts.length - 1] - o);
+    if (comb.ghost) g = mkGhost(P.map((d, j) => ({ from: pts[j], to: pts[j + 1] })), o, c, Math.min(3, .5 + .6 * P.length));
+    if (mono && p0 === o) P.forEach((d, j) => segs.push({ from: o + sgn * (pts[j] - o), to: o + sgn * (pts[j + 1] - o), col: C2, ci: c }));
+    else segs.push({ from: p0, to: end, afrom: o, quiet: p0 !== o, col: C2, ci: c });
+    offEnd = end;
   }
   else if (comb && comb.opp) {      // « moins » = opposé : la flèche jusqu'à la position courante fait demi-tour autour de 0, et le véhicule la suit
     const c = col(); g = mkGhost([{ from: 0, to: p0 }], 0, c, Math.min(2, Math.max(1, Math.abs(p0) * .12)));
@@ -1381,14 +1381,17 @@ function calcStep() {
         play(true, cs.comb); return;
       }
     }
-  } else if (isN(0) && isO(1, '+-')) {                                                           // on commence par aller sur le premier nombre
-    cs.comb = { move: true }; cs.cur = null; cs.hot = [0, 0]; mode = 'sum'; a = K[0].v; b = 0; play(false, cs.comb); cs.started = true; return;
-  }
+  } else if (legal(1)) return go(1, false);                                                      // deux nombres simples pour commencer : on les traite directement
+  // un terme (produit, crochet) précédé d'un « − » : le drone le trace à partir de 0, retourne tout le paquet, puis le véhicule le suit
+  const droneFirst = (i0, e) => { const T = K.slice(i0, e + 1), v = evalToks(T); if (!isFinite(v)) return false;
+    cs.cur = null; cs.hot = [i0, e]; cs.comb = { s: -1, zero: true, i0, e, v, parts: termParts(T, 1), flip: true, ghost: true };
+    mode = 'sum'; a = 0; b = v; play(!!cs.started, cs.comb); cs.started = true; return true; };
   // sinon : première opération du premier terme qui en contient une (crochets les plus intérieurs, puis × et ÷, puis + et −)
   let lo = 0, hi = K.length;
-  for (let i = 0; i < K.length;) { const e = termEnd(K, i); if (e > i) { lo = i; hi = e + 1; break; } i = e + 2; }
+  for (let i = 0; i < K.length;) { const e = termEnd(K, i); if (e > i) { if (i >= 2 && isO(i - 1, '-') && droneFirst(i, e)) return; lo = i; hi = e + 1; break; } i = e + 2; }
   for (let i = lo, h = hi; i < h; i++) { if (K[i].t === '(') lo = i + 1; if (K[i].t === ')') { hi = i; break; } }
   let k = -1; for (let i = lo; i < hi; i++) if (K[i].t === 'o' && (K[i].o === 'x' || K[i].o === '/')) { k = i; break; }
+  if (k >= 0 && k - 2 >= lo && isO(k - 2, '-') && droneFirst(k - 1, Math.min(hi - 1, termEnd(K, k - 1)))) return;      // même chose à l'intérieur d'un crochet
   if (k < 0) for (let i = lo; i < hi; i++) if (K[i].t === 'o') { k = i; break; }
   if (k < 0) for (let i = 0; i < K.length; i++) if (K[i].t === 'o' && isN(i - 1) && isN(i + 1)) { k = i; break; }
   go(k, !!cs.started);
@@ -1403,7 +1406,7 @@ function termLines(upto) {
 }
 function calcDone() {            // l'étape est finie : le calcul partiel est remplacé par son résultat, sur une nouvelle ligne
   const K = cs.toks, k = cs.cur, r = res(), c = cs.comb;
-  if (c && c.move) { cs.last = K[0]; cs.comb = null; cs.hot = null; cs.wait = .5; return; }
+  if (c && c.zero) { termLines(1); cs.last = c.tok; cs.comb = null; cs.cur = null; cs.hot = null; cs.wait = 1.4; return; }      // n − terme est devenu n + (opposé), le véhicule est sur l'opposé
   if (c && c.opp) {              // a − L est réécrit a + (−L)
     K[k].o = '+'; cs.last = { t: 'n', v: -K[k + 1].v }; K[k + 1] = cs.last;
     cs.cur = null; cs.hot = null; cs.comb = null; cs.hist.push(cloneK(K)); cs.wait = 1.2; return;
