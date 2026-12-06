@@ -681,10 +681,13 @@ function drawMagma() {
   const k = Math.min(1, U / 10), ell = (x, y, rx, ry, c) => { ctx.fillStyle = c; for (let d = -ry; d <= ry; d++) { const w = Math.round(rx * Math.sqrt(1 - d * d / (ry * ry + .01))); ctx.fillRect(x - w, y + d, 2 * w + 1, 1); } };
   const glow = .5 + .5 * Math.sin(T * .7);                         // respiration lente de la lumière
   // le volcan sur le continent (vu en coupe, comme le reste)
-  const yb = sy(landH(MAG.vx)), yt = sy(MAG.top), cone = k >= .3 && yb > HUD - 10 && yt < H + 10, hw = 13 * k;
-  const coneW = y => Math.round(3 * k + (hw - 3 * k) * (y - yt) / Math.max(1, yb - yt));
-  if (cone) for (let y = yt; y <= yb + 2; y++) { const w = coneW(y);
-    ctx.fillStyle = BLACK; ctx.fillRect(MAG.vx - w - 1, y, 2 * w + 3, 1); ctx.fillStyle = (y & 3) === 0 ? '#401400' : '#582004'; ctx.fillRect(MAG.vx - w, y, 2 * w + 1, 1); }
+  // le cône fait corps avec la montagne : chaque colonne descend jusqu'au sol du continent
+  const yt = sy(MAG.top), hw = Math.max(4, Math.round(17 * k)), cone = k >= .3 && sy(0) > HUD - 10 && yt < H + 10;
+  const coneV = x => { const d = Math.max(0, Math.abs(x - MAG.vx) - 2); return MAG.top - d / hw * (MAG.top - .9); };
+  if (cone) for (let x = Math.max(0, MAG.vx - hw - 2); x <= MAG.vx + hw + 2; x++) { const cv = coneV(x), lv = landH(x); if (cv <= lv) continue;
+    const y0 = sy(cv), y1 = sy(lv) + 2;
+    for (let y = y0; y < y1; y++) { ctx.fillStyle = (y & 3) === 0 ? '#401400' : '#582004'; ctx.fillRect(x, y, 1, 1); }
+    ctx.fillStyle = BLACK; ctx.fillRect(x, y0 - 1, 1, 1); }
   // la cheminée : la lave monte doucement (bandes claires qui remontent lentement), avec un léger halo
   const y0 = Math.max(HUD, yt), y1 = Math.min(H, sy(MAG.big[1])); let px = null;
   for (let y = y0; y < y1; y++) { const v = vAt(y), xf = magX(v); if (xf === null) { px = null; continue; }
@@ -699,9 +702,9 @@ function drawMagma() {
     ell(x, y, RX + 2, RY + 2, BLACK); ell(x, y, RX + 1, RY + 1, '#A81000'); ell(x, y, RX, RY, '#F83800'); ell(x, y, Math.max(1, Math.round(RX * p)), Math.max(1, Math.round(RY * p)), '#FCA044'); }
   if (!cone || k < .5) return;
   // une coulée lente sur le flanc droit, et un halo discret au-dessus du cratère
-  ctx.fillStyle = '#F83800'; ctx.fillRect(MAG.vx - Math.round(2 * k), yt, Math.round(4 * k) + 1, 2);
-  for (let y = yt + 1; y <= yb + 1; y++) { const w = coneW(y), v = vAt(y);
-    ctx.fillStyle = Math.sin((v + T * .3) * 4) > .6 ? '#FCA044' : '#F83800'; ctx.fillRect(MAG.vx + w - 2, y, 2, 1); }
+  ctx.fillStyle = '#F83800'; ctx.fillRect(MAG.vx - 2, yt, 5, 2);
+  for (let x = MAG.vx + 2; x <= MAG.vx + hw + 2; x++) { const cv = coneV(x); if (cv <= landH(x) + .15) break;
+    ctx.fillStyle = Math.sin((cv + T * .3) * 4) > .6 ? '#FCA044' : '#F83800'; ctx.fillRect(x, sy(cv), 1, 2); }
   ctx.globalAlpha = .14 + .1 * glow; disc(MAG.vx, yt - 1, Math.round(9 * k), '#FCE0A8'); ctx.globalAlpha = .16 + .12 * glow; disc(MAG.vx, yt, Math.round(5 * k), '#F8F878'); ctx.globalAlpha = 1;
 }
 const dino = t => S([
@@ -816,12 +819,11 @@ E(PLANE, 11.5, 36, { fps: 14 });
 E(SAT, 22.5, 6, { amp: .15, freq: .5, tile: 1, noflip: true });
 E(UFO, 27, 24, { amp: .6, freq: 2.2, fps: 6, tile: 1, noflip: true });
 E(SAT, 33.5, 8, { amp: .15, freq: .5, tile: 1, noflip: true });
-E(FISH[0], -1.6, 14, { amp: .2, freq: 2, side: 'R' });
-E(JELLY, -3.6, 2, { amp: .4, freq: .9, fps: 2, noflip: true, side: 'R' });
-E(FISH[2], -5.8, 12, { amp: .2, freq: 2, side: 'R' });
-E(MONSTER, -11, 9, { amp: .2, freq: 1.5, side: 'R' });
-E(OCTO, -8.3, 8, { amp: .5, freq: 1.2, fps: 2, noflip: true, side: 'R' });
-E(BIGFISH, -14, 11, { amp: .3, freq: .8, side: 'R' });
+E(FISH[0], -2, 14, { amp: .2, freq: 2, side: 'R' });
+E(JELLY, -5, 2, { amp: .4, freq: .9, fps: 2, noflip: true, side: 'R' });
+E(FISH[2], -8, 12, { amp: .2, freq: 2, side: 'R' });
+E(OCTO, -11, 8, { amp: .5, freq: 1.2, fps: 2, noflip: true, side: 'R' });
+E(MONSTER, -14.2, 9, { amp: .2, freq: 1.5, side: 'R' });
 for (let i = 0; i < 70; i++) stars.push({ x: (Math.random() * W) | 0, y: Math.random() * H, ph: Math.random() });
 for (let i = 0; i < 14; i++) plankton.push({ x: Math.round(i % 2 ? rnd(4, ZL - 6) : rnd(ZR + 4, W - 6)), y: Math.random() * H, ph: Math.random() });
 const PERIOD = 19;
@@ -1023,7 +1025,7 @@ function drawHUD() {
       : k.edit ? (k.s === '' ? (k.neg ? '(-' + (act ? cur : ' ') + ')' : (act ? cur : ' ')) : fmt((k.neg ? -1 : 1) * parseInt(k.s, 10))) : fmtD(k.v);
     const rows = cs.phase === 'edit' ? [cs.toks] : cs.hist;
     const lines = rows.map((r, li) => r.map((k, i) => {
-      const lastL = li === rows.length - 1, hot = lastL && cs.phase === 'run' && cs.cur !== null && Math.abs(i - cs.cur) <= 1;
+      const lastL = li === rows.length - 1, hot = lastL && cs.phase === 'run' && cs.cur !== null && Math.abs(i - cs.cur) <= 1 && !(cs.comb && cs.comb.opp && i < cs.cur);
       const col = hot ? (i < cs.cur ? C1 : i > cs.cur ? C2 : (on ? WHITE : '#F878F8')) : lastL && cs.phase === 'end' ? (onR ? CR : WHITE) : lastL || cs.phase === 'edit' ? WHITE : GREY;
       return [txt(k, cs.phase === 'edit' && i === r.length - 1), col]; }));
     if (cs.phase === 'edit') { const l = cs.toks[cs.toks.length - 1]; if (!l || !(l.t === 'n' && l.edit && l.s === '')) lines[0].push([cur, WHITE]); }
@@ -1087,7 +1089,11 @@ function play(keep, comb) {      // keep : dans une suite de calculs, le véhicu
   if (!keep) { traces = []; nextCi = 0; }
   let ci = nextCi, g = null, flipAt = 0; const col = () => ci++;      // chaque flèche (ou chaîne de sauts) prend une nouvelle colonne
   const cp = jumpy() ? col() : -1;
-  if (comb) {                  // les sauts partent de la position courante au lieu de repartir de 0
+  if (comb && comb.opp) {      // « moins » = opposé : la flèche jusqu'à la position courante fait demi-tour autour de 0, et le véhicule la suit
+    const c = col(); g = mkGhost([{ from: 0, to: p0 }], 0, c, Math.min(2, Math.max(1, Math.abs(p0) * .12)));
+    segs.push({ from: p0, to: -p0, afrom: 0, quiet: true, col: C2, ci: c }); offEnd = -p0;
+  }
+  else if (comb) {             // les sauts partent de la position courante au lieu de repartir de 0
     const sg = comb.sign, bad = v => !Number.isInteger(v) || Math.abs(v) > 30, t = res();
     if (mode === 'prod') { let ja = a, jb = b; if (bad(ja) && !bad(jb)) { ja = b; jb = a; }
       if (bad(ja)) segs.push({ from: p0, to: p0 + sg * a * b, col: C2, ci: cp, jn: 1 });
@@ -1325,6 +1331,10 @@ function calcStep() {            // choisit la prochaine opération : crochets l
   let k = -1; const li = K.indexOf(cs.last);
   if (li >= 0) k = legal(li - 1) ? li - 1 : legal(li + 1) ? li + 1 : -1;
   cs.comb = null;
+  // le dernier résultat est à droite d'un « − » (a − L, véhicule sur L) : on prend d'abord son opposé, puis ce sera a + (−L)
+  if (li >= 2 && isO(li - 1, '-') && legal(li - 1) && pos === K[li].v && pos !== 0 && pos !== K[li - 2].v) {
+    cs.comb = { opp: true }; cs.cur = li - 1; mode = 'sum'; a = K[li - 2].v; b = K[li].v; play(true, cs.comb); return;
+  }
   // dernier résultat suivi de « ± x × y » (ou ÷) : le produit se fait directement à partir de là où l'on est, sans repasser par 0
   if (k < 0 && li >= 0 && isO(li + 1, '+-') && isN(li + 2) && isO(li + 3, 'x/') && isN(li + 4) && !isO(li + 5, 'x/') && !isO(li - 1, 'x/-') && pos === K[li].v) {
     cs.comb = { sign: K[li + 1].o === '+' ? 1 : -1 }; cs.cur = li + 3;
@@ -1336,6 +1346,10 @@ function calcStep() {            // choisit la prochaine opération : crochets l
 }
 function calcDone() {            // l'étape est finie : le calcul partiel est remplacé par son résultat, sur une nouvelle ligne
   const K = cs.toks, k = cs.cur, r = res();
+  if (cs.comb && cs.comb.opp) {            // a − L est réécrit a + (−L)
+    K[k].o = '+'; cs.last = { t: 'n', v: -K[k + 1].v }; K[k + 1] = cs.last;
+    cs.cur = null; cs.comb = null; cs.hist.push(K.map(q => Object.assign({}, q))); cs.wait = 1.2; return;
+  }
   const strip = () => { for (let i = 0; i + 2 < K.length; i++) if (K[i].t === '(' && K[i + 1].t === 'n' && K[i + 2].t === ')') { K.splice(i, 3, K[i + 1]); i = -1; } };
   cs.last = { t: 'n', v: isFinite(r) ? r4(r) : NaN }; K.splice(k - 1, 3, cs.last);
   strip(); cs.cur = null; cs.hist.push(K.map(q => Object.assign({}, q)));
