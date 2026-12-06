@@ -1315,7 +1315,7 @@ function zoom(d) { zi = Math.max(-1, Math.min(8, zi + d)); U = 10 / Math.pow(2, 
 addEventListener('wheel', e => { if (e.target.closest && e.target.closest('.crt')) return;      // sur l'écran de calcul, la molette fait défiler
   e.preventDefault(); zoom(e.deltaY > 0 ? 1 : -1); }, { passive: false });
 $('z-').onclick = () => zoom(1); $('z+').onclick = () => zoom(-1);
-$('go').onclick = play;
+$('go').onclick = () => play();      // sans argument : sinon l'événement du clic était pris pour « continuer depuis la position actuelle »
 function setMode(m) {
   mode = m;
   $('op').textContent = m === 'diff' ? '−' : m === 'prod' ? '×' : m === 'quot' ? '÷' : '+';
