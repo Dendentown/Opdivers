@@ -43,6 +43,12 @@
          display: flex; flex-direction: column; align-items: center; gap: 10px; }
   .grp { display: flex; align-items: center; gap: 8px; }
   .row { display: flex; gap: 10px; align-items: center; justify-content: center; }
+  #steps { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  #pad { display: none; grid-template-columns: repeat(4, 54px); gap: 8px; }
+  body.calc #steps { display: none; } body.calc #pad { display: grid; }
+  .kop { background: #F8B800; box-shadow: inset 0 -8px 0 #C84C0C; } .kop:active { box-shadow: inset 0 -2px 0 #C84C0C; }
+  .keq { background: #00A800; color: #FCFCFC; box-shadow: inset 0 -8px 0 #006800; } .keq:active { box-shadow: inset 0 -2px 0 #006800; }
+  .kc { background: #F83800; color: #FCFCFC; box-shadow: inset 0 -8px 0 #A81000; } .kc:active { box-shadow: inset 0 -2px 0 #A81000; }
   .sep { width: 100%; height: 4px; background: #8C8878; margin: 2px 0; }
   /* touches */
   button { font: bold 24px "Courier New", monospace; width: 54px; height: 50px; cursor: pointer; padding: 0 0 6px;
@@ -82,10 +88,18 @@
   <div class="plate"><span>OPDIVERS</span><span class="led"></span></div>
   <div class="crt"><canvas id="calc" width="84" height="38"></canvas></div>
   <div id="bar">
-    <div class="grp"><button id="a-">−</button><span class="val" id="v1"></span><button id="a+">+</button></div>
-    <span class="op" id="op">+</span>
-    <div class="grp"><button id="b-">−</button><span class="val" id="v2"></span><button id="b+">+</button></div>
-    <div class="row"><button id="go" title="Lancer">▶</button><button id="rnd" title="Au hasard">?</button></div>
+    <div id="steps">
+      <div class="grp"><button id="a-">−</button><span class="val" id="v1"></span><button id="a+">+</button></div>
+      <span class="op" id="op">+</span>
+      <div class="grp"><button id="b-">−</button><span class="val" id="v2"></span><button id="b+">+</button></div>
+      <div class="row"><button id="go" title="Lancer">▶</button><button id="rnd" title="Au hasard">?</button></div>
+    </div>
+    <div id="pad">
+      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="x" class="kop">×</button>
+      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="-" class="kop">−</button>
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="+" class="kop">+</button>
+      <button data-k="s" title="Changer le signe">±</button><button data-k="0">0</button><button data-k="c" class="kc" title="Effacer">C</button><button data-k="=" class="keq">=</button>
+    </div>
     <div class="sep"></div>
     <div class="row">
       <button id="mb" title="Menu">☰</button><button id="snd" title="Son">♪</button><button id="spd" title="Vitesse">››</button>
@@ -97,6 +111,7 @@
   <button class="wide" id="m-sum">Somme  a + b</button>
   <button class="wide" id="m-diff">Différence  a − b</button>
   <button class="wide" id="m-prod">Produit  a × b</button>
+  <button class="wide" id="m-calc">Calculatrice</button>
 </div>
 <script>
 "use strict";
@@ -408,7 +423,7 @@ const FONT = {
  '8':".###.#...##...#.###.#...##...#.###.", '9':".###.#...##...#.####....#....#.###.",
  '+':".......#....#..#####..#....#.......", '-':"...............#####...............",
  '=':"..........#####.....#####..........", '(':"...#...#...#....#....#.....#.....#.",
- ')':".#.....#.....#....#....#...#...#...", 'x':".....#...#.#.#...#...#.#.#...#.....", ' ':"..................................." };
+ ')':".#.....#.....#....#....#...#...#...", 'x':".....#...#.#.#...#...#.#.#...#.....", '_':"..............................#####", ' ':"..................................." };
 function glyphs(str, x, y, col, sc, c = ctx) {
   c.fillStyle = col;
   for (const ch of str) {
@@ -442,6 +457,7 @@ const note = v => 392 * Math.pow(2, Math.max(-24, Math.min(24, v)) / 12);
 let a = 5, b = -7, pos = 0, cam = 0, T = 0;
 const res = () => mode === 'prod' ? a * b : mode === 'diff' ? a - b : a + b;
 const SPEEDS = [.45, .75, 1.2]; let spd = 1;   // vitesse de l'animation : lente, normale, rapide
+let calc = false; const ce = { stage: 0, sa: '', na: false, sb: '', nb: false };   // mode calculatrice et saisie en cours
 let run = null, done = false, segs = [], ends = [], ext = [0, 0];
 let form = 'boat', puff = 0;
 const drone = { x: VX, v: 0, on: false, dir: 0, door: 0, home: false, snd: 0 };
@@ -842,6 +858,16 @@ function drawBubbles() {
 // le calcul s'écrit à part, en haut à droite, une ligne par étape comme dans le cahier
 function drawHUD() {
   const on = ((T * 5) | 0) % 2 === 0, onR = ((T * 4) | 0) % 2 === 0, diff = mode === 'diff', prod = mode === 'prod';
+  if (calc && !run && !done) {            // calculatrice : le calcul s'écrit au fur et à mesure de la saisie
+    const cur = ((T * 3) | 0) % 2 ? '_' : ' ', ent = (st, neg, act) => st === '' ? (neg ? '(-' + (act ? cur : ' ') + ')' : (act ? cur : ' ')) : fmt((neg ? -1 : 1) * parseInt(st, 10));
+    const parts = [[ent(ce.sa, ce.na, ce.stage === 0), C1]];
+    if (ce.stage === 1) parts.push([' ' + (mode === 'diff' ? '-' : mode === 'prod' ? 'x' : '+') + ' ', WHITE], [ent(ce.sb, ce.nb, true), C2]);
+    const n = parts.reduce((q, p) => q + p[0].length, 0), w = (2 + Math.max(9, n)) * 6 + 5, h = 26;
+    if (cc.width !== w || cc.height !== h) { cc.width = w; cc.height = h; }
+    cx.fillStyle = BLACK; cx.fillRect(0, 0, w, h);
+    let x = 15; for (const [st, c] of parts) { glyphs(st, x, 3, c, 1, cx); x += st.length * 6; }
+    return;
+  }
   const s1 = fmt(a), s2 = fmt(b), so = fmt(-b), s3 = fmt(res()), sa = fmt(-a);
   const lines = diff || (prod && a < 0 && b !== 0) ? 3 : 2;
   const chars = 2 + Math.max(9, s1.length + 3 + Math.max(s2.length, so.length), s3.length);
@@ -1034,20 +1060,47 @@ $('go').onclick = play;
 function setMode(m) {
   mode = m;
   $('op').textContent = m === 'diff' ? '−' : m === 'prod' ? '×' : '+';
-  for (const k of ['sum', 'diff', 'prod']) $('m-' + k).classList.toggle('sel', m === k);
+  for (const k of ['sum', 'diff', 'prod']) $('m-' + k).classList.toggle('sel', !calc && m === k);
+  $('m-calc').classList.toggle('sel', calc); document.body.classList.toggle('calc', calc);
   a = clamp(a); b = clamp(b); refresh();
   $('menu').classList.remove('open'); reset();
 }
+// ---- calculatrice : on tape un nombre, une opération, un nombre, puis « = »
+function calcClear() { ce.stage = 0; ce.sa = ce.sb = ''; ce.na = ce.nb = false; reset(); }
+const cval = (st, neg) => (neg ? -1 : 1) * (st === '' ? 0 : parseInt(st, 10));
+function calcKey(k) {
+  if (!calc) return;
+  beep(k === '=' ? 880 : 620, .04, .03);
+  if (k === 'c') return calcClear();
+  if (run) return;
+  const isOp = k === '+' || k === '-' || k === 'x';
+  if (done) {                               // après un résultat : une opération repart du résultat, un chiffre recommence
+    const r = res(); calcClear();
+    if (isOp) { ce.sa = String(Math.abs(Math.max(-MAXT, Math.min(MAXT, r)))); ce.na = r < 0; } else if (k === '=') return;
+  }
+  if (isOp) { mode = k === '+' ? 'sum' : k === '-' ? 'diff' : 'prod'; if (ce.sa === '') ce.sa = '0'; ce.stage = 1; return; }
+  if (k === '=') {
+    if (ce.stage !== 1 || ce.sb === '') return;
+    a = clamp(cval(ce.sa, ce.na)); b = clamp(cval(ce.sb, ce.nb)); refresh(); play(); return;
+  }
+  const f = ce.stage === 0 ? 'a' : 'b';
+  if (k === 's') { ce['n' + f] = !ce['n' + f]; return; }
+  if (ce['s' + f].length < 3) ce['s' + f] = String(parseInt(ce['s' + f] + k, 10));
+}
+for (const el of document.querySelectorAll('#pad button')) el.onclick = () => calcKey(el.dataset.k);
+$('m-calc').onclick = () => { calc = true; setMode('sum'); calcClear(); };
 $('mb').onclick = () => $('menu').classList.toggle('open');
-$('m-sum').onclick = () => setMode('sum'); $('m-diff').onclick = () => setMode('diff'); $('m-prod').onclick = () => setMode('prod');
+for (const k of ['sum', 'diff', 'prod']) $('m-' + k).onclick = () => { calc = false; setMode(k); };
 cv.addEventListener('pointerdown', () => $('menu').classList.remove('open'));
 $('rnd').onclick = () => { const r = () => { let n = 0; const m = mode === 'prod' ? 6 : 10; while (!n) n = Math.round(rnd(-m, m)); return n; }; setAB(r(), r()); play(); };
 $('spd').onclick = () => { spd = (spd + 1) % 3; $('spd').textContent = ['›', '››', '›››'][spd]; };
 $('snd').onclick = () => { mute = !mute; $('snd').style.opacity = mute ? .4 : 1; };
-addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(); } });
+addEventListener('keydown', e => {
+  if (calc) { const k = /^[0-9]$/.test(e.key) ? e.key : { '+': '+', '-': '-', '*': 'x', 'x': 'x', 'Enter': '=', '=': '=', 'Backspace': 'c', 'Escape': 'c' }[e.key]; if (k) { e.preventDefault(); calcKey(k); } return; }
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(); } });
 setMode('sum'); refresh(); requestAnimationFrame(frame);
 // accès pour les tests
-window.__op = { get state() { return { a, b, pos, done, form, U, running: !!run }; }, setAB, play, zoom, setMode };
+window.__op = { get state() { return { a, b, pos, done, form, U, running: !!run }; }, setAB, play, zoom, setMode, calcKey };
 </script>
 </body>
 </html>
