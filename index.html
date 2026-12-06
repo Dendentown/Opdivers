@@ -477,7 +477,8 @@ const note = v => 392 * Math.pow(2, Math.max(-24, Math.min(24, v)) / 12);
 /* ---------- état ---------- */
 let a = 5, b = -7, pos = 0, cam = 0, T = 0;
 const res = () => mode === 'prod' ? a * b : mode === 'quot' ? (b === 0 ? NaN : a / b) : mode === 'diff' ? a - b : a + b;
-const endPos = () => mode === 'quot' ? (b === 0 ? 0 : a) : res();          // là où le véhicule s'arrête (pour le quotient : sur le dividende)
+const endPos = () => mode === 'quot' ? (b === 0 ? 0 : a / b) : res();       // là où le véhicule s'arrête
+const lab = v => Number.isInteger(v) ? String(v) : (v < 0 ? '-' : '') + String(Math.round(Math.abs(v) * 100) / 100).replace('.', ',');   // étiquette sur la droite graduée
 const jumpy = () => mode === 'prod' || mode === 'quot';
 function fmtD(q) {            // nombre relatif, éventuellement décimal (virgule, « ... » si la division ne tombe pas juste)
   if (!isFinite(q)) return '?'; if (q === 0) return '0';
@@ -485,10 +486,6 @@ function fmtD(q) {            // nombre relatif, éventuellement décimal (virgu
   const t = String(exact ? Math.round(m * 100) / 100 : Math.floor(m * 100) / 100).replace('.', ',') + (exact ? '' : '...');
   return '(' + (q > 0 ? '+' : '-') + t + ')';
 }
-// quotient : nombre de sauts déjà faits (négatif si la chaîne a dû être retournée)
-function jumps() { const q = res(); if (done) return q; if (!run || !isFinite(q)) return null;
-  const n = run.stage === 'flip' ? 0 : Math.min(segs.length, run.stage === 'post' ? run.i + 1 : run.i);
-  return (q < 0 ? -1 : 1) * (n >= segs.length ? Math.abs(q) : n); }
 const SPEEDS = [.45, .75, 1.2]; let spd = 1;   // vitesse de l'animation : lente, normale, rapide
 let calc = false; const ce = { stage: 0, sa: '', na: false, sb: '', nb: false };   // mode calculatrice et saisie en cours
 let run = null, done = false, segs = [], ends = [], ext = [0, 0];
@@ -501,8 +498,16 @@ function mkGhost(parts, pv, px, tT) {
   return { parts, pv, px, total: parts.reduce((q, p) => q + p.to - p.from, 0), t0: .5, t1, tr, te: tr + 1, leave: tr + 1.05, end: tr + 1.6 };
 }
 const gFrac = (g, t) => t < g.t0 ? 0 : t < g.t1 ? ease((t - g.t0) / (g.t1 - g.t0)) : 1;
-const gAng = (g, t) => t < g.tr ? 0 : Math.PI * ease(Math.min(1, (t - g.tr) / (g.te - g.tr)));
-function gTip(g, t) { const f = gFrac(g, t), n = g.parts.length, j = Math.min(n - 1, Math.floor(f * n)); return { x: g.parts[j].x, v: g.parts[0].from + g.total * f, f }; }
+const gAng = (g, t) => g.noRot || t < g.tr ? 0 : Math.PI * ease(Math.min(1, (t - g.tr) / (g.te - g.tr)));
+// quotient : la flèche du dividende est tracée, coupée en |b| parts égales, on n'en garde qu'une (retournée si le diviseur est négatif)
+function mkQuot(cp) {
+  const nb = Math.abs(b), p1 = a / nb, tT = Math.min(2.4, Math.max(1, Math.abs(a) * .15));
+  const t1 = .5 + tT, tc0 = t1 + .5, tc1 = tc0 + Math.min(1.8, .4 * nb), td0 = tc1 + .5, td1 = td0 + .9, tr = td1 + .6, te = b < 0 ? tr + 1 : td1 + .4;
+  return { kind: 'quot', nb, p1, parts: [{ from: 0, to: p1, x: cp }], pv: 0, px: cp, total: a, t0: .5, t1, tc0, tc1, td0, td1, tr, te, noRot: b > 0, leave: te + .05, end: te + .6, cuts: 0 };
+}
+function gTip(g, t) {
+  if (g.kind === 'quot') return { x: g.px, v: t < g.t1 ? a * gFrac(g, t) : t < g.td0 ? a : t < g.td1 ? a + (g.p1 - a) * ease((t - g.td0) / (g.td1 - g.td0)) : g.p1 };
+  const f = gFrac(g, t), n = g.parts.length, j = Math.min(n - 1, Math.floor(f * n)); return { x: g.parts[j].x, v: g.parts[0].from + g.total * f, f }; }
 // trappe du véhicule, toujours sur son flanc droit : [dx, dy] en pixels par rapport au centre
 const hatch = () => form === 'boat' ? [6, -6] : form === 'rocket' ? [0, -8] : form === 'drill' ? [0, -12] : [10, 1];
 const ease = u => u * u * (3 - 2 * u);
@@ -773,9 +778,8 @@ E(SAT, 33.5, 8, { amp: .15, freq: .5, tile: 1, noflip: true });
 E(FISH[0], -1.6, 14, { amp: .2, freq: 2, side: 'R' });
 E(JELLY, -3.6, 2, { amp: .4, freq: .9, fps: 2, noflip: true, side: 'R' });
 E(FISH[2], -5.8, 12, { amp: .2, freq: 2, side: 'R' });
-E(MONSTER, -8.3, 9, { amp: .2, freq: 1.5, side: 'R' });
-E(GJELLY, -8.6, 2, { amp: .3, freq: .9, fps: 2, noflip: true, side: 'L' });
-E(OCTO, -11, 8, { amp: .5, freq: 1.2, fps: 2, noflip: true, side: 'R' });
+E(MONSTER, -11, 9, { amp: .2, freq: 1.5, side: 'R' });
+E(OCTO, -8.3, 8, { amp: .5, freq: 1.2, fps: 2, noflip: true, side: 'R' });
 E(BIGFISH, -14, 11, { amp: .3, freq: .8, side: 'R' });
 for (let i = 0; i < 70; i++) stars.push({ x: (Math.random() * W) | 0, y: Math.random() * H, ph: Math.random() });
 for (let i = 0; i < 14; i++) plankton.push({ x: Math.round(i % 2 ? rnd(4, ZL - 6) : rnd(ZR + 4, W - 6)), y: Math.random() * H, ph: Math.random() });
@@ -873,9 +877,8 @@ function drawAxis() {
   // nombres toujours bien visibles : 0, position en cours (en dézoom), résultat
   const big = [{ v: 0, col: '#F8B800' }];
   if (run && sc === 2 && Math.round(pos) !== 0) big.push({ v: Math.round(pos), col: WHITE });
-  if (mode === 'quot' && run && b !== 0 && a !== 0) big.push({ v: a, col: C1 });      // la cible à atteindre
   if (done) { if (endPos() === 0) big.length = 0; big.push({ v: endPos(), col: blinkR ? CR : WHITE }); }
-  const near = y => big.some(g => Math.abs(sy(g.v) - y) < (sc === 2 ? 14 : 1));
+  const near = y => big.some(g => Math.abs(sy(g.v) - y) < (sc === 2 ? 14 : Number.isInteger(g.v) ? 1 : 9));
   for (let v = Math.ceil(vBot / step) * step; v <= vTop; v += step) {
     const y = sy(v);
     ctx.fillStyle = BLACK; ctx.fillRect(AX - 5, y - 1, 10, 3);
@@ -883,7 +886,7 @@ function drawAxis() {
     if (near(y)) continue;
     const s = String(v); text(s, AX - 8 - tw(s), y - 3, WHITE);
   }
-  for (const g of big) { const y = sy(g.v); if (y > HUD - 10 && y < H + 10) box(String(g.v), y, g.col, sc); }
+  for (const g of big) { const y = sy(g.v); if (y > HUD - 10 && y < H + 10) box(lab(g.v), y, g.col, sc); }
 }
 
 function arrow(x, v0, v1, col) { arrowPx(x, CY - (v0 - cam) * U, CY - (v1 - cam) * U, col); }
@@ -942,7 +945,6 @@ function drawVehicle() {
   // compteur : unités parcourues (somme, différence) ou numéro du saut (produit)
   if (run && run.stage !== 'flip' && run.i < segs.length) { const s = segs[run.i], d = Math.sign(s.to - s.from);
     if (mode === 'prod') { const k = run.stage === 'pre' ? run.i : run.i + 1; if (k > 0) { const str = 'x' + k; text(str, VX - (tw(str) >> 1), top - 11, C1); } }
-    else if (mode === 'quot') { const k = jumps(); if (k) { const str = 'x' + fmtD(Math.abs(k)).replace(/[()+]/g, ''); text(str, VX - (tw(str) >> 1), top - 11, CR); } }
     else if (run.stage !== 'pre' && d && run.k > 0) { const str = (d > 0 ? '+' : '-') + run.k; text(str, VX - (tw(str) >> 1), top - 11, s.col); } }
 }
 
@@ -976,8 +978,8 @@ function drawHUD() {
     return;
   }
   const quot = mode === 'quot', s1 = fmt(a), s2 = fmt(b), so = fmt(-b), s3 = fmtD(res()), sa = fmt(-a);
-  const lines = quot || diff || (prod && a < 0 && b !== 0) ? 3 : 2;
-  const chars = 2 + Math.max(9, s1.length + 3 + Math.max(s2.length, so.length), s3.length, quot ? s3.length + 3 + s2.length + 3 + s1.length - 2 : 0);
+  const lines = diff || (prod && a < 0 && b !== 0) ? 3 : 2;
+  const chars = 2 + Math.max(9, s1.length + 3 + Math.max(s2.length, so.length), s3.length);
   const w = chars * 6 + 5, h = lines * 12 + 2;
   if (cc.width !== w || cc.height !== h) { cc.width = w; cc.height = h; }
   cx.fillStyle = BLACK; cx.fillRect(0, 0, w, h);
@@ -988,8 +990,7 @@ function drawHUD() {
   const g = run && run.g, ft = run && run.stage === 'flip' ? run.t : -1, moving = run && run.stage !== 'flip';
   line(0); x += 12;
   if (quot) {                 // a : b, puis « combien de fois b pour faire a ? », puis le quotient
-    put(s1, C1); put(' / ', WHITE); put(s2, bl(moving, C2));
-    if (run || done) { const k = jumps(); line(1); x = 3; put(k === null || (k === 0 && !done) ? '?' : fmtD(k), !on || done ? CR : WHITE); put(' x ', WHITE); put(s2, C2); put(' = ', WHITE); put(s1, C1); }
+    put(s1, bl(g && ft >= 0 && ft < g.t1, C1)); put(' / ', WHITE); put(s2, bl(g && ft >= g.tc0 && ft < g.te, C2));
   }
   else if (prod) {
     const neg = lines === 3, turned = done || (run && (moving || ft >= g.tr));
@@ -1024,14 +1025,11 @@ function play() {
     for (let j = 0; j < n; j++) segs.push({ from: j * st, to: (j + 1) * st, col: C2, x: cp });
     if (a < 0 && b !== 0) g = mkGhost(segs.map((q, j) => ({ from: j * b, to: (j + 1) * b, x: cp })), 0, cp, Math.min(2.4, .6 * n));
   } else if (mode === 'quot') {
-    // combien de sauts de b pour atteindre a ? Si b part du mauvais côté, la chaîne est tracée en transparent puis retournée autour de 0
-    if (b !== 0 && a !== 0) { const B = Math.abs(b), A = Math.abs(a), n = Math.floor(A / B), d = Math.sign(a);
-      for (let j = 0; j < n; j++) segs.push({ from: d * j * B, to: d * (j + 1) * B, col: C2, x: cp });
-      if (A > n * B) segs.push({ from: d * n * B, to: a, col: C2, x: cp });                 // dernier saut incomplet : le quotient n'est pas entier
-      if (Math.sign(b) !== d) g = mkGhost(segs.map(q => ({ from: -q.from, to: -q.to, x: cp })), 0, cp, Math.min(2.4, .6 * segs.length)); }
+    // partage : le drone trace la flèche de a, elle est coupée en |b| parts, et le véhicule parcourt une seule part
+    if (b !== 0 && a !== 0) { g = mkQuot(cp); segs.push({ from: 0, to: a / b, col: C2, x: cp }); }
   } else segs = [{ from: 0, to: a, col: C1, x: c1 }, { from: a, to: res(), col: C2, x: c2 }];
   ends = segs.map(() => null);
-  const vals = [0, endPos()].concat(...segs.map(q => [q.from, q.to]), g ? [-endPos()] : []);
+  const vals = [0, endPos()].concat(...segs.map(q => [q.from, q.to]), g ? [-endPos()] : [], g && g.kind === 'quot' ? [a] : []);
   ext = [Math.min(...vals), Math.max(...vals)];
   if (jumpy()) while ((ext[1] - ext[0]) * U > H - 44 && zi < 8) zoom(1);   // la vue dézoome seule si le trajet sort de l'écran
   run = { i: 0, t: 0, k: 0, q: 0, stage: g ? 'flip' : 'pre', g, ghost: !!g, units: Math.max(1, segs.reduce((q, p) => q + Math.abs(p.to - p.from), 0)), ps: Math.max(.15, Math.min(1, 8 / Math.max(1, segs.length))) };
@@ -1040,10 +1038,11 @@ function play() {
 function update(dt) {
   T += dt;
   if (run) {
-    const prod = jumpy(), rdt = dt * SPEEDS[spd];
+    const prod = mode === 'prod', rdt = dt * SPEEDS[spd];
     run.t += rdt;
     if (run.stage === 'flip') {          // les flèches transparentes apparaissent puis font demi-tour : « moins » = opposé
       if (run.t >= run.g.leave && !run.sw) { run.sw = true; beep(1500, .06, .04, 0, 'triangle'); beep(1100, .08, .04, .07, 'triangle'); }
+      if (run.g.kind === 'quot') { const c = Math.min(run.g.nb - 1, Math.max(0, Math.floor((run.t - run.g.tc0) / (run.g.tc1 - run.g.tc0) * run.g.nb))); if (c > run.g.cuts) { run.g.cuts = c; beep(1900, .03, .05); beep(900, .04, .04, .03); } }
       if (run.t >= run.g.end) { run.stage = 'pre'; run.t = 0; }
     }
     else if (run.i >= segs.length) { if (run.t >= .8) finish(); }
@@ -1053,10 +1052,10 @@ function update(dt) {
       else if (run.stage === 'move') {
         const sd = prod ? Math.max(.04, Math.min(.5, 20 / run.units)) : Math.max(.01, Math.min(.5, 6 / n));
         run.q += rdt / sd;
-        const k = Math.min(n, Math.floor(run.q + .36));     // unité atteinte (0,64 du pas = trajet, le reste = pause)
+        const k = Math.min(Math.floor(n), Math.floor(run.q + .36));     // unité atteinte (0,64 du pas = trajet, le reste = pause)
         if (k > run.k) { run.k = k; if (T - (run.lastBeep || 0) > .07) { run.lastBeep = T; beep(note(((s.from + d * k) % 24 + 24) % 24 - 6), .1); } }
         const fq = Math.floor(run.q), u = Math.min(1, (run.q - fq) / .64);
-        pos = run.q >= n ? s.to : s.from + d * (fq + ease(u));
+        pos = run.q >= n ? s.to : s.from + d * Math.min(n, fq + ease(u));
         ends[run.i] = pos;
         if (run.q >= n) { run.stage = 'post'; run.t = 0; run.q = 0; if (prod) { beep(880, .07, .05); beep(1175, .09, .05, .07); } }
       } else if (run.t >= (prod ? .45 * run.ps : .5)) {
@@ -1087,7 +1086,7 @@ function update(dt) {
     if (!drone.on && drone.doneT >= .13) { drone.on = true; drone.home = false; drone.x = hx; drone.v = hv; drone.dir = 0;
       beep(1300, .05, .04, 0, 'triangle'); beep(1750, .07, .04, .06, 'triangle'); }
     if (drone.doneT < .3) tx = wx;
-    else { const sc = U < 10 ? 2 : 1; tx = AX - 9 - tw(String(endPos()), sc) - 3 - sc - 13; tv = endPos() + Math.sin(T * 5) * 1.5 / U;
+    else { const sc = U < 10 ? 2 : 1; tx = AX - 9 - tw(lab(endPos()), sc) - 3 - sc - 13; tv = endPos() + Math.sin(T * 5) * 1.5 / U;
       if (!drone.pinged && Math.abs(drone.x - tx) < 3) { drone.pinged = true; beep(1760, .08, .04, 0, 'triangle'); beep(2093, .08, .04, .1, 'triangle'); beep(2637, .14, .04, .2, 'triangle'); } }
   } else if (drone.on && !drone.home) {                     // retour : il se présente à droite, puis rentre
     tx = wx; if (Math.abs(drone.x - wx) < 3 && Math.abs(drone.v - hv) * U < 3) drone.home = true;
@@ -1135,6 +1134,14 @@ function draw() {
   drawAxis();
   if (run && run.ghost && run.g) {
     const g = run.g, t = run.stage === 'flip' ? run.t : 1e9, f = gFrac(g, t) * g.parts.length, ang = gAng(g, t);
+    if (g.kind === 'quot' && t < g.td1) {          // flèche du dividende, traits de coupe, puis on ne garde que la première part
+      const fade = t < g.td0 ? 1 : 1 - (t - g.td0) / (g.td1 - g.td0), x = g.px;
+      if (t < g.td0) { ctx.globalAlpha = .45; arrow(x, 0, a * gFrac(g, t), C2); }
+      else { ctx.globalAlpha = .45 * fade; arrow(x, g.p1, a, C2); ctx.globalAlpha = .45; arrow(x, 0, g.p1, C2); }
+      ctx.globalAlpha = fade;
+      for (let j = 1; j <= g.cuts; j++) { const y = Math.round(CY - (g.p1 * j - cam) * U); ctx.fillStyle = BLACK; ctx.fillRect(x - 6, y - 1, 13, 3); ctx.fillStyle = WHITE; ctx.fillRect(x - 5, y, 11, 1); }
+      ctx.globalAlpha = 1;
+    } else {
     ctx.globalAlpha = .45;
     if (ang > 0 && ang < Math.PI) { ctx.save(); ctx.translate(g.px + .5, CY - (g.pv - cam) * U); ctx.rotate(ang); ctx.translate(-.5, 0);
       for (const q of g.parts) arrowPx(q.x - g.px, -(q.from - g.pv) * U, -(q.to - g.pv) * U, C2); ctx.restore(); }
@@ -1142,6 +1149,7 @@ function draw() {
       const v0 = q.from, v1 = q.from + (q.to - q.from) * k;
       if (ang <= 0) arrow(q.x, v0, v1, C2); else arrow(2 * g.px - q.x, 2 * g.pv - v0, 2 * g.pv - v1, C2); });
     ctx.globalAlpha = 1;
+    }
   }
   segs.forEach((q, i) => { if (ends[i] !== null && ends[i] !== undefined) arrow(q.x, q.from, ends[i], q.col); });
   if (drone.on) { const d = drone.v >= SPACE - .5 ? DRONE.space : drone.v > .2 ? DRONE.air : drone.v <= GROUND - .01 ? DRONE.dig : drone.v <= -9.5 ? DRONE.abyss : DRONE.sea, g = drone.ang || 0;
