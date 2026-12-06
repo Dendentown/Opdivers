@@ -35,7 +35,8 @@
          box-shadow: 0 0 0 4px #6C6858, inset 0 0 28px #0A2A12; padding: 16px 18px; display: flex; align-items: flex-start; justify-content: center; overflow: hidden; }
   .crt::after { content: ""; position: absolute; inset: 0; pointer-events: none;
                 background: repeating-linear-gradient(to bottom, transparent 0 3px, rgba(0, 0, 0, .28) 3px 4px); }
-  #calc { width: 100%; height: 100%; object-fit: contain; object-position: center top; }
+  .scr { width: 100%; height: 100%; overflow: auto; scrollbar-width: thin; scrollbar-color: #2C5C34 #000; }
+  #calc { margin: 0 auto; }
   .plate { display: flex; align-items: center; justify-content: space-between; color: #5C5848; font: bold 15px "Courier New", monospace; letter-spacing: 4px; }
   .led { width: 10px; height: 10px; background: #F83800; border: 2px solid #000; border-radius: 50%; box-shadow: 0 0 6px #F83800; }
   #bar { flex: none; background: #A8A494; border: 4px solid #000; border-radius: 8px; padding: 14px;
@@ -105,7 +106,7 @@
 <div id="port"><canvas id="c" width="288" height="270"></canvas></div>
 <div id="side">
   <div class="plate"><span>OPDIVERS</span><span class="led"></span></div>
-  <div class="crt"><canvas id="calc" width="84" height="38"></canvas></div>
+  <div class="crt"><div class="scr" id="scr"><canvas id="calc" width="84" height="38"></canvas></div></div>
   <div id="bar">
     <div id="steps">
       <div class="grp"><button id="a-">−</button><span class="val" id="v1"></span><button id="a+">+</button></div>
@@ -116,8 +117,8 @@
     <div id="pad">
       <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="/" class="kop">÷</button><button data-k="x" class="kop">×</button>
       <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="-" class="kop">−</button><button data-k="+" class="kop">+</button>
-      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="s" title="Changer le signe">±</button><button data-k="c" class="kc" title="Effacer">C</button>
-      <button data-k="0">0</button><button data-k="=" class="keq" style="grid-column: span 4; width: auto;">=</button>
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="(" title="Ouvrir un crochet">[</button><button data-k=")" title="Fermer le crochet">]</button>
+      <button data-k="s" title="Changer le signe">±</button><button data-k="0">0</button><button data-k="b" title="Effacer le dernier">←</button><button data-k="c" class="kc" title="Tout effacer">C</button><button data-k="=" class="keq">=</button>
     </div>
     <div class="sep"></div>
     <div class="row">
@@ -461,7 +462,7 @@ const FONT = {
  '8':".###.#...##...#.###.#...##...#.###.", '9':".###.#...##...#.####....#....#.###.",
  '+':".......#....#..#####..#....#.......", '-':"...............#####...............",
  '=':"..........#####.....#####..........", '(':"...#...#...#....#....#.....#.....#.",
- ')':".#.....#.....#....#....#...#...#...", 'x':".....#...#.#.#...#...#.#.#...#.....", '_':"..............................#####",
+ ')':".#.....#.....#....#....#...#...#...", 'x':".....#...#.#.#...#...#.#.#...#.....", '_':"..............................#####", '[':".###..#....#....#....#....#....###.", ']':".###....#....#....#....#....#..###.",
  ',':"..........................#...#....", '.':"................................#..",
  '?':".###.#...#....#...#...#.........#..", '/':".......#.......#####.......#.......", ' ':"..................................." };
 function glyphs(str, x, y, col, sc, c = ctx) {
@@ -506,7 +507,8 @@ function fmtD(q) {            // nombre relatif, éventuellement décimal (virgu
   return '(' + (q > 0 ? '+' : '-') + t + ')';
 }
 const SPEEDS = [.45, .75, 1.2]; let spd = 1;   // vitesse de l'animation : lente, normale, rapide
-let calc = false; const ce = { stage: 0, sa: '', na: false, sb: '', nb: false };   // mode calculatrice et saisie en cours
+let calc = false, autoZ = false;
+const cs = { toks: [], hist: [], phase: 'edit', cur: null, wait: 0 };   // calculatrice : expression saisie, lignes déjà écrites, étape en cours
 let run = null, done = false, segs = [], ends = [], ext = [0, 0];
 let form = 'boat', puff = 0;
 const drone = { x: VX, v: 0, on: false, dir: 0, door: 0, home: false, snd: 0 };
@@ -647,7 +649,7 @@ const TREX = (() => {
 })();
 const TREX_V = -26.3, TREX_X = Math.round((ZR + W) / 2) + 4;
 // magma : une grosse chambre en profondeur, une plus petite au-dessus, et une cheminée qui remonte jusqu'au volcan du continent
-const MAG = { big: [34, -41.5, 27, 19], small: [16, -29, 12, 8], vx: 14, top: 3.4, out: -25, back: -3.2 };
+const MAG = { big: [34, -41.5, 27, 19], small: [16, -29, 12, 8], vx: 9, top: 3.4, out: -25, back: -3.2 };
 // la cheminée : elle part de la grosse chambre, traverse la petite, sort du hublot par la gauche, et revient juste sous le volcan
 function magX(v) {
   if (v < -36) return MAG.big[0] + (MAG.small[0] - 2 - MAG.big[0]) * Math.min(1, (v + 42) / 6);
@@ -983,24 +985,37 @@ function drawBubbles() {
     else ctx.fillRect(x, y, 1, 1); }
 }
 
+// taille de l'écran de calcul : 16 caractères tiennent en largeur et 3 lignes en hauteur ; au-delà, on fait défiler
+function sizeCalc(toEnd) {
+  const sc = document.getElementById('scr'), k = Math.max(1, Math.min((sc.clientWidth - 2) / Math.min(cc.width, 101), (sc.clientHeight - 2) / 38));
+  cc.style.width = Math.floor(cc.width * k) + 'px'; cc.style.height = Math.floor(cc.height * k) + 'px';
+  if (toEnd) { sc.scrollTop = sc.scrollHeight; sc.scrollLeft = calc && cs.phase === 'edit' ? sc.scrollWidth : 0; }   // en saisie on suit le curseur, sinon on montre le début des lignes
+}
+addEventListener('resize', () => sizeCalc(false));
 // le calcul s'écrit à part, en haut à droite, une ligne par étape comme dans le cahier
 function drawHUD() {
   const on = ((T * 5) | 0) % 2 === 0, onR = ((T * 4) | 0) % 2 === 0, diff = mode === 'diff', prod = mode === 'prod';
-  if (calc && !run && !done) {            // calculatrice : le calcul s'écrit au fur et à mesure de la saisie
-    const cur = ((T * 3) | 0) % 2 ? '_' : ' ', ent = (st, neg, act) => st === '' ? (neg ? '(-' + (act ? cur : ' ') + ')' : (act ? cur : ' ')) : fmt((neg ? -1 : 1) * parseInt(st, 10));
-    const parts = [[ent(ce.sa, ce.na, ce.stage === 0), C1]];
-    if (ce.stage === 1) parts.push([' ' + (mode === 'diff' ? '-' : mode === 'prod' ? 'x' : mode === 'quot' ? '/' : '+') + ' ', WHITE], [ent(ce.sb, ce.nb, true), C2]);
-    const n = parts.reduce((q, p) => q + p[0].length, 0), w = (2 + Math.max(9, n)) * 6 + 5, h = 26;
-    if (cc.width !== w || cc.height !== h) { cc.width = w; cc.height = h; }
+  if (calc) {                 // calculatrice : une ligne par étape, chaque « = » revient à la ligne ; l'écran défile
+    const cur = ((T * 3) | 0) % 2 ? '_' : ' ', GREY = '#BCBCBC';
+    const txt = (k, act) => k.t === 'o' ? ' ' + (k.o === '/' ? '/' : k.o) + ' ' : k.t === '(' ? '[' : k.t === ')' ? ']'
+      : k.edit ? (k.s === '' ? (k.neg ? '(-' + (act ? cur : ' ') + ')' : (act ? cur : ' ')) : fmt((k.neg ? -1 : 1) * parseInt(k.s, 10))) : fmtD(k.v);
+    const rows = cs.phase === 'edit' ? [cs.toks] : cs.hist;
+    const lines = rows.map((r, li) => r.map((k, i) => {
+      const lastL = li === rows.length - 1, hot = lastL && cs.phase === 'run' && cs.cur !== null && Math.abs(i - cs.cur) <= 1;
+      const col = hot ? (i < cs.cur ? C1 : i > cs.cur ? C2 : (on ? WHITE : '#F878F8')) : lastL && cs.phase === 'end' ? (onR ? CR : WHITE) : lastL || cs.phase === 'edit' ? WHITE : GREY;
+      return [txt(k, cs.phase === 'edit' && i === r.length - 1), col]; }));
+    if (cs.phase === 'edit') { const l = cs.toks[cs.toks.length - 1]; if (!l || !(l.t === 'n' && l.edit && l.s === '')) lines[0].push([cur, WHITE]); }
+    const n = Math.max(11, ...lines.map(l => l.reduce((q, p) => q + p[0].length, 0))) + 2, w = n * 6 + 5, h = Math.max(2, lines.length) * 12 + 2;
+    if (cc.width !== w || cc.height !== h) { cc.width = w; cc.height = h; sizeCalc(true); }
     cx.fillStyle = BLACK; cx.fillRect(0, 0, w, h);
-    let x = 15; for (const [st, c] of parts) { glyphs(st, x, 3, c, 1, cx); x += st.length * 6; }
+    lines.forEach((l, li) => { let x = 3; if (li) glyphs('=', x, 3 + li * 12, GREY, 1, cx); x += 12; for (const [st, c] of l) { glyphs(st, x, 3 + li * 12, c, 1, cx); x += st.length * 6; } });
     return;
   }
   const quot = mode === 'quot', s1 = fmt(a), s2 = fmt(b), so = fmt(-b), s3 = fmtD(res()), sa = fmt(-a);
   const lines = diff || (prod && a < 0 && b !== 0) ? 3 : 2;
   const chars = 2 + Math.max(9, s1.length + 3 + Math.max(s2.length, so.length), s3.length);
   const w = chars * 6 + 5, h = lines * 12 + 2;
-  if (cc.width !== w || cc.height !== h) { cc.width = w; cc.height = h; }
+  if (cc.width !== w || cc.height !== h) { cc.width = w; cc.height = h; sizeCalc(false); }
   cx.fillStyle = BLACK; cx.fillRect(0, 0, w, h);
   let x, y = 3;
   const put = (s, c) => { glyphs(s, x, y, c, 1, cx); x += s.length * 6; };
@@ -1034,23 +1049,27 @@ function drawHUD() {
 
 /* ---------- logique ---------- */
 function reset() { digMin = 0; run = null; done = false; pos = 0; segs = []; ends = []; ext = [0, 0]; drone.on = false; drone.doneT = 0; drone.pinged = false; }
-function finish() { run = null; done = true; [0, 4, 7, 12].forEach((k, i) => beep(523 * Math.pow(2, k / 12), .14, .05, i * .09)); }
+function finish() { run = null; done = true; if (calc && cs.phase === 'run') calcDone(); [0, 4, 7, 12].forEach((k, i) => beep(523 * Math.pow(2, k / 12), .14, .05, i * .09)); }
 function play() {
   reset();
   const c1 = AX + 13, c2 = AX + 24, cp = AX + 18; let g = null;   // cp : colonne unique des sauts du produit
   if (mode === 'prod') {
     // |a| sauts de b ; si a est négatif, la chaîne est d'abord tracée en transparent puis retournée autour de 0
-    const n = Math.abs(a), st = a > 0 ? b : -b;
-    for (let j = 0; j < n; j++) segs.push({ from: j * st, to: (j + 1) * st, col: C2, x: cp });
-    if (a < 0 && b !== 0) g = mkGhost(segs.map((q, j) => ({ from: j * b, to: (j + 1) * b, x: cp })), 0, cp, Math.min(2.4, .6 * n));
+    let ja = a, jb = b; const bad = v => !Number.isInteger(v) || Math.abs(v) > 30;
+    if (bad(ja) && !bad(jb)) { ja = b; jb = a; }                                   // on saute avec le facteur qui s'y prête (le produit ne change pas)
+    if (bad(ja)) segs.push({ from: 0, to: a * b, col: C2, x: cp });                // trop grand ou décimal : un seul trajet
+    else { const n = Math.abs(ja), st = ja > 0 ? jb : -jb;
+      for (let j = 0; j < n; j++) segs.push({ from: j * st, to: (j + 1) * st, col: C2, x: cp });
+      if (ja < 0 && jb !== 0) g = mkGhost(segs.map((q, j) => ({ from: j * jb, to: (j + 1) * jb, x: cp })), 0, cp, Math.min(2.4, .6 * n)); }
   } else if (mode === 'quot') {
     // partage : le drone trace la flèche de a, elle est coupée en |b| parts, et le véhicule parcourt une seule part
-    if (b !== 0 && a !== 0) { g = mkQuot(cp); segs.push({ from: 0, to: a / b, col: C2, x: cp }); }
+    if (b !== 0 && a !== 0) { if (Number.isInteger(b) && Math.abs(b) <= 30) g = mkQuot(cp); segs.push({ from: 0, to: a / b, col: C2, x: cp }); }
   } else segs = [{ from: 0, to: a, col: C1, x: c1 }, { from: a, to: res(), col: C2, x: c2 }];
   ends = segs.map(() => null);
   const vals = [0, endPos()].concat(...segs.map(q => [q.from, q.to]), g ? [-endPos()] : [], g && g.kind === 'quot' ? [a] : []);
   ext = [Math.min(...vals), Math.max(...vals)];
-  if (jumpy()) while ((ext[1] - ext[0]) * U > H - 44 && zi < 8) zoom(1);   // la vue dézoome seule si le trajet sort de l'écran
+  if (autoZ) { zi = 0; U = 10; autoZ = false; }
+  if (jumpy()) while ((ext[1] - ext[0]) * U > H - 44 && zi < 8) { zoom(1); autoZ = true; }   // la vue dézoome seule si le trajet sort de l'écran
   run = { i: 0, t: 0, k: 0, q: 0, stage: g ? 'flip' : 'pre', g, ghost: !!g, units: Math.max(1, segs.reduce((q, p) => q + Math.abs(p.to - p.from), 0)), ps: Math.max(.15, Math.min(1, 8 / Math.max(1, segs.length))) };
   beep(660, .06); beep(880, .08, .05, .07);
 }
@@ -1084,6 +1103,7 @@ function update(dt) {
       }
     }
   }
+  if (calc && cs.wait > 0) { cs.wait -= dt * SPEEDS[spd]; if (cs.wait <= 0) { cs.wait = 0; calcStep(); sizeCalc(true); } }   // étape suivante du calcul
   // drone : sort par la trappe, trace la flèche transparente du mode différence, puis rentre
   const hp = hatch(), hx = VX + hp[0], hv = pos - hp[1] / U;
   const wx = hx + 13;                                       // point de passage : juste à droite de la trappe
@@ -1205,7 +1225,8 @@ hold('b-', () => setAB(a, b - 1)); hold('b+', () => setAB(a, b + 1));
 const ask = cur => { const s = prompt('Nombre', cur); if (s === null) return cur; const n = parseInt(s.replace('−', '-').replace(/[^0-9-]/g, ''), 10); return isNaN(n) ? cur : n; };
 $('v1').onclick = () => setAB(ask(a), b); $('v2').onclick = () => setAB(a, ask(b));
 function zoom(d) { zi = Math.max(-1, Math.min(8, zi + d)); U = 10 / Math.pow(2, zi); }
-addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY > 0 ? 1 : -1); }, { passive: false });
+addEventListener('wheel', e => { if (e.target.closest && e.target.closest('.crt')) return;      // sur l'écran de calcul, la molette fait défiler
+  e.preventDefault(); zoom(e.deltaY > 0 ? 1 : -1); }, { passive: false });
 $('z-').onclick = () => zoom(1); $('z+').onclick = () => zoom(-1);
 $('go').onclick = play;
 function setMode(m) {
@@ -1215,28 +1236,53 @@ function setMode(m) {
   $('m-calc').classList.toggle('sel', calc); document.body.classList.toggle('calc', calc);
   a = clampA(a); b = clampB(b); refresh();
   $('menu').classList.remove('open'); reset();
+  cs.toks = []; cs.hist = []; cs.phase = 'edit'; cs.cur = null; cs.wait = 0; setTimeout(() => sizeCalc(true), 0);
 }
-// ---- calculatrice : on tape un nombre, une opération, un nombre, puis « = »
-function calcClear() { ce.stage = 0; ce.sa = ce.sb = ''; ce.na = ce.nb = false; reset(); }
-const cval = (st, neg) => (neg ? -1 : 1) * (st === '' ? 0 : parseInt(st, 10));
+// ---- calculatrice : on tape toute l'expression (crochets permis), puis « = ». Chaque étape respecte les priorités et joue son animation.
+function calcClear() { cs.toks = []; cs.hist = []; cs.phase = 'edit'; cs.cur = null; cs.wait = 0; reset(); sizeCalc(true); }
+const numOK = k => k && k.t === 'n' && (!k.edit || k.s !== '');
+const depth = () => cs.toks.reduce((d, k) => d + (k.t === '(' ? 1 : k.t === ')' ? -1 : 0), 0);
+const r4 = v => Math.round(v * 1e4) / 1e4;
+function calcStep() {            // choisit la prochaine opération : crochets les plus intérieurs, puis × et ÷, puis + et −, de gauche à droite
+  const K = cs.toks;
+  for (let i = 0; i + 2 < K.length; i++) if (K[i].t === '(' && K[i + 1].t === 'n' && K[i + 2].t === ')') { K.splice(i, 3, K[i + 1]); i = -1; }
+  if (K.length <= 1 || !K.every(k => k.t !== 'n' || isFinite(k.v))) { cs.phase = 'end'; cs.cur = null; return; }
+  let lo = 0, hi = K.length; for (let i = 0; i < K.length; i++) { if (K[i].t === '(') lo = i + 1; if (K[i].t === ')') { hi = i; break; } }
+  let k = -1; for (let i = lo; i < hi; i++) if (K[i].t === 'o' && (K[i].o === 'x' || K[i].o === '/')) { k = i; break; }
+  if (k < 0) for (let i = lo; i < hi; i++) if (K[i].t === 'o') { k = i; break; }
+  cs.cur = k; mode = { '+': 'sum', '-': 'diff', 'x': 'prod', '/': 'quot' }[K[k].o]; a = K[k - 1].v; b = K[k + 1].v; play();
+}
+function calcDone() {            // l'étape est finie : le calcul partiel est remplacé par son résultat, sur une nouvelle ligne
+  const K = cs.toks, k = cs.cur, r = res();
+  K.splice(k - 1, 3, { t: 'n', v: isFinite(r) ? r4(r) : NaN });
+  for (let i = 0; i + 2 < K.length; i++) if (K[i].t === '(' && K[i + 1].t === 'n' && K[i + 2].t === ')') { K.splice(i, 3, K[i + 1]); i = -1; }
+  cs.cur = null; cs.hist.push(K.map(q => Object.assign({}, q)));
+  if (K.length <= 1 || !isFinite(r)) cs.phase = 'end'; else cs.wait = 1.8;
+}
 function calcKey(k) {
   if (!calc) return;
   beep(k === '=' ? 880 : 620, .04, .03);
   if (k === 'c') return calcClear();
-  if (run) return;
+  if (cs.phase === 'run') return;
   const isOp = k === '+' || k === '-' || k === 'x' || k === '/';
-  if (done) {                               // après un résultat : une opération repart du résultat, un chiffre recommence
-    const r = isFinite(res()) ? Math.round(res()) : 0; calcClear();
-    if (isOp) { ce.sa = String(Math.abs(Math.max(-MAXT, Math.min(MAXT, r)))); ce.na = r < 0; } else if (k === '=') return;
+  if (cs.phase === 'end') {                 // après un résultat : une opération repart du résultat, autre chose recommence
+    const r = cs.toks[0]; calcClear();
+    if (isOp && r && isFinite(r.v)) cs.toks.push({ t: 'n', v: r.v }); else if (k === '=' || k === 'b') return;
   }
-  if (isOp) { mode = k === '+' ? 'sum' : k === '-' ? 'diff' : k === '/' ? 'quot' : 'prod'; if (ce.sa === '') ce.sa = '0'; ce.stage = 1; return; }
-  if (k === '=') {
-    if (ce.stage !== 1 || ce.sb === '') return;
-    a = clampA(cval(ce.sa, ce.na)); b = clampB(cval(ce.sb, ce.nb)); refresh(); play(); return;
+  const K = cs.toks, l = K[K.length - 1], free = !l || l.t === 'o' || l.t === '(';
+  if (/^[0-9]$/.test(k)) { if (l && l.t === 'n' && l.edit) { if (l.s.length < 3) l.s = String(parseInt(l.s + k, 10)); } else if (free) K.push({ t: 'n', s: k, neg: false, edit: true }); }
+  else if (k === 's') { if (l && l.t === 'n' && l.edit) l.neg = !l.neg; else if (l && l.t === 'n') l.v = -l.v; else if (free) K.push({ t: 'n', s: '', neg: true, edit: true }); }
+  else if (isOp) { if (numOK(l) || (l && l.t === ')')) K.push({ t: 'o', o: k }); else if (l && l.t === 'o') l.o = k; }
+  else if (k === '(') { if (free) K.push({ t: '(' }); }
+  else if (k === ')') { if (depth() > 0 && (numOK(l) || l.t === ')')) K.push({ t: ')' }); }
+  else if (k === 'b') { if (l && l.t === 'n' && l.edit && l.s.length > 1) l.s = l.s.slice(0, -1); else K.pop(); }
+  else if (k === '=') {
+    if (!(numOK(l) || (l && l.t === ')'))) return;
+    while (depth() > 0) K.push({ t: ')' });
+    for (const q of K) if (q.t === 'n' && q.edit) { q.v = (q.neg ? -1 : 1) * parseInt(q.s, 10); delete q.edit; }
+    cs.hist = [K.map(q => Object.assign({}, q))]; cs.phase = 'run'; calcStep();
   }
-  const f = ce.stage === 0 ? 'a' : 'b';
-  if (k === 's') { ce['n' + f] = !ce['n' + f]; return; }
-  if (ce['s' + f].length < 3) ce['s' + f] = String(parseInt(ce['s' + f] + k, 10));
+  sizeCalc(true);
 }
 for (const el of document.querySelectorAll('#pad button')) el.onclick = () => calcKey(el.dataset.k);
 $('m-calc').onclick = () => { calc = true; setMode('sum'); calcClear(); };
@@ -1248,7 +1294,7 @@ $('rnd').onclick = () => { if (mode === 'quot') { const r6 = () => { let n = 0; 
 $('spd').onclick = () => { spd = (spd + 1) % 3; $('spd').textContent = ['›', '››', '›››'][spd]; };
 $('snd').onclick = () => { mute = !mute; $('snd').style.opacity = mute ? .4 : 1; };
 addEventListener('keydown', e => {
-  if (calc) { const k = /^[0-9]$/.test(e.key) ? e.key : { '+': '+', '-': '-', '*': 'x', 'x': 'x', '/': '/', ':': '/', 'Enter': '=', '=': '=', 'Backspace': 'c', 'Escape': 'c' }[e.key]; if (k) { e.preventDefault(); calcKey(k); } return; }
+  if (calc) { const k = /^[0-9]$/.test(e.key) ? e.key : { '+': '+', '-': '-', '*': 'x', 'x': 'x', '/': '/', ':': '/', '(': '(', '[': '(', ')': ')', ']': ')', 'Enter': '=', '=': '=', 'Backspace': 'b', 'Escape': 'c' }[e.key]; if (k) { e.preventDefault(); calcKey(k); } return; }
   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(); } });
 setMode('sum'); refresh(); requestAnimationFrame(frame);
 // accès pour les tests
