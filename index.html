@@ -548,11 +548,12 @@ const ents = [], stars = [], plankton = [], bubbles = [], smoke = [];
 let side = 0;
 // relief sous-marin : le flanc de l'îlot descend à gauche, un plateau à droite, et entre les deux une faille sans fond
 const hsh = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
-const LEDGES = [{ L: true, v: -11, w: 28 }];      // corniches qui portent les cheminées
+const LEDGES = [];      // corniches qui portent les cheminées
 function wallL(v) {            // bord droit de la roche de gauche (rien au-dessus de l'eau, tout est roche sous le fond)
   if (v > 0) return -1; if (v <= GROUND) return W;
-  let x = v >= -4 ? 58 - 2 * v : v >= -9 ? 66 - (-4 - v) / 5 * 22 : v >= -10 ? 44 : 44 + (-10 - v) / 10 * 66;   // à partir de -10 la faille se resserre
-  if (v < -4.4) x += (hsh(Math.floor(v * 1.5)) - .5) * 6;
+  // la plage se prolonge sous l'eau en pente douce jusqu'à -2,4, puis c'est le tombant
+  let x = v >= -2.4 ? 58 + 26 * (-v / 2.4) : v >= -5 ? 84 - (-2.4 - v) / 2.6 * 10 : v >= -10 ? 74 - (-5 - v) / 5 * 24 : 50 + (-10 - v) / 10 * 60;
+  if (v < -3) x += (hsh(Math.floor(v * 1.5)) - .5) * 6;
   for (const l of LEDGES) if (l.L && v <= l.v && v > l.v - .9) x += l.w;
   return Math.round(x);
 }
@@ -577,6 +578,7 @@ function drawRock() {
       if (h1 < .45 && xl > 6) ctx.fillRect(Math.floor(hsh(wp * 7.7) * (xl - 4)), y, 2, 1);
       if (h1 > .55 && xr < W - 6) ctx.fillRect(xr + 2 + Math.floor(hsh(wp * 5.3) * (W - xr - 4)), y, 2, 1);
     }
+    if (v >= -2.5 && xl > 8) { ctx.fillStyle = '#FCE0A8'; ctx.fillRect(xl - 7, y, 7, 1); }      // sable de la plage immergée
     ctx.fillStyle = BLACK;
     if (xl > 0) ctx.fillRect(xl, y, 1, 1);
     if (xr < W) { ctx.fillRect(xr - 1, y, 1, 1); if (v > -5.3) { ctx.fillStyle = '#FCE0A8'; ctx.fillRect(xr, y, W - xr, 1); } }
@@ -587,6 +589,8 @@ function drawRock() {
     ctx.fillStyle = '#0C1438'; ctx.fillRect(x, yt, 1, yg - yt); ctx.fillStyle = '#243070'; ctx.fillRect(x, yt, 1, 1); }
   const k = Math.min(1, U / 10); if (k < .5) return;
   const put = (sp, x, yb) => { const w = Math.round(sp.w * k), h = Math.round(sp.h * k); ctx.drawImage(sp.c, Math.round(x), yb - h, w, h); };
+  // petits coraux sur la plage immergée
+  [[-.8, 0], [-1.5, 1], [-2.15, 2]].forEach(([v, i]) => { const y = sy(v); if (y > HUD && y < H + 10) put(CORAL[i], wallL(v) - 7, y + 2); });
   // petites cheminées accrochées aux collines
   if (yg > HUD && sy(GROUND + 6) < H) for (const x of HVENTS) { const yb = sy(hillTop(x + 3)); put(VENT, x, yb + 2);
     if (Math.random() < .2) smoke.push({ x: x + 3 + Math.random() * 2, v: hillTop(x + 3) + 9 / U, life: 2.4, ph: Math.random() * 6 }); }
