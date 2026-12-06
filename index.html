@@ -578,7 +578,57 @@ const BONE = S([
   "kssssssssk",
   "kskkkkkksk",
   "kk......kk"]);
-const BONES = [[SKULL, 30, -23, 0], [BONE, W - 70, -22, 0], [RIBS, W - 52, -25.5, 0], [BONE, 20, -27.5, 0], [RIBS, 42, -30.5, 0], [SKULL, W - 40, -29.5, 1], [BONE, W - 78, -31.5, 0]];
+const BONES = [[SKULL, 34, -23, 0], [RIBS, 48, -31, 0], [BONE, W - 86, -22, 0], [BONE, W - 90, -31.5, 0]];
+// grand squelette de tyrannosaure fossilisé, le crâne à droite (dessiné trait par trait puis cerné de noir)
+const TREX = (() => {
+  const Wt = 66, Ht = 34, c = document.createElement('canvas'); c.width = Wt; c.height = Ht; const g = c.getContext('2d');
+  const m = new Uint8Array(Wt * Ht), set = (x, y, v = 1) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < Wt && y < Ht) m[y * Wt + x] = v; };
+  const line = (x0, y0, x1, y1, th = 1) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2 + 1;
+    for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; for (let a = 0; a < th; a++) for (let b = 0; b < th; b++) set(x + a, y + b); } };
+  line(2, 23, 10, 20); line(10, 20, 20, 17, 2); line(20, 17, 31, 15, 2); line(31, 15, 44, 12, 2); line(44, 12, 48, 8, 2);      // queue, dos, cou
+  for (let x = 5; x < 30; x += 3) set(x, 23 - (x - 2) * .29 - 2);                                                           // épines de la queue
+  [[33, 8], [35, 9], [37, 9], [39, 8], [41, 7], [43, 5]].forEach(([x, l]) => { line(x, 15 - (x - 31) * .23, x - 1, 15 + l - (x - 31) * .23); set(x - 2, 15 + l - (x - 31) * .23); });   // côtes
+  line(29, 16, 34, 23, 2); line(34, 23, 30, 30, 2); line(30, 31, 37, 31, 1);                                                // patte avant-plan
+  line(27, 16, 26, 23, 2); line(26, 23, 22, 30, 2); line(22, 31, 28, 31, 1);                                                // patte arrière-plan
+  line(44, 15, 47, 18); line(47, 18, 46, 20);                                                                              // petit bras
+  for (let y = 2; y <= 9; y++) for (let x = 47; x <= 62 - (y < 4 ? 4 - y : 0) - (y > 7 ? 1 : 0); x++) set(x, y);            // crâne
+  for (let x = 48; x <= 60; x++) { set(x, 12); if (x < 58) set(x, 13); }                                                    // mâchoire
+  for (let x = 50; x <= 60; x += 2) { set(x, 10); set(x + 1, 11); }                                                         // dents
+  for (const [x, y] of [[51, 4], [52, 4], [51, 5], [52, 5], [59, 5], [55, 7], [56, 7]]) set(x, y, 2);                       // orbite, narine, fenêtre
+  for (let y = 0; y < Ht; y++) for (let x = 0; x < Wt; x++) {
+    const v = m[y * Wt + x];
+    if (v) { g.fillStyle = v === 2 ? BLACK : '#FCE0A8'; g.fillRect(x, y, 1, 1); continue; }
+    let near = false; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < Wt && Y < Ht && m[Y * Wt + X]) near = true; }
+    if (near) { g.fillStyle = BLACK; g.fillRect(x, y, 1, 1); }
+  }
+  return c;
+})();
+const TREX_V = -26.3, TREX_X = Math.round((ZR + W) / 2) + 4;
+// magma : une grosse chambre en profondeur, une plus petite au-dessus, et une cheminée qui remonte jusqu'au volcan du continent
+const MAG = { big: [34, -41.5, 27, 19], small: [16, -29, 12, 8], vx: 14, top: 3.4 };
+const magX = v => v < -36 ? MAG.big[0] + (MAG.vx - MAG.big[0]) * Math.min(1, (v + 42) / 6) : MAG.vx + Math.round(Math.sin(v * .9) * 2);
+const fire = [];
+function drawMagma() {
+  const k = Math.min(1, U / 10), ell = (x, y, rx, ry, c) => { ctx.fillStyle = c; for (let d = -ry; d <= ry; d++) { const w = Math.round(rx * Math.sqrt(1 - d * d / (ry * ry + .01))); ctx.fillRect(x - w, y + d, 2 * w + 1, 1); } };
+  // la cheminée de lave
+  const y0 = Math.max(HUD, sy(MAG.top - 1.2)), y1 = Math.min(H, sy(MAG.big[1]));
+  for (let y = y0; y < y1; y++) { const v = vAt(y), x = Math.round(magX(v)), lit = (T * 3 + v) % 1 < .5;
+    ctx.fillStyle = '#A81000'; ctx.fillRect(x - 2, y, 5, 1); ctx.fillStyle = lit ? '#F8B800' : '#F83800'; ctx.fillRect(x - 1, y, 3, 1); }
+  if (k >= .2) for (const [x, v, rx, ry] of [MAG.small, MAG.big]) { const y = sy(v); if (y < HUD - 40 || y > H + 40) continue;
+    const p = .55 + .12 * Math.sin(T * 2.5 + v), X = Math.round(x * 1), RX = Math.max(1, Math.round(rx * k)), RY = Math.max(1, Math.round(ry * k));
+    ell(X, y, RX + 2, RY + 2, BLACK); ell(X, y, RX + 1, RY + 1, '#A81000'); ell(X, y, RX, RY, '#F83800'); ell(X, y, Math.max(1, Math.round(RX * p)), Math.max(1, Math.round(RY * p)), '#F8B800');
+    ell(X - Math.round(RX * .2), y - Math.round(RY * .2), Math.max(1, Math.round(RX * .2)), Math.max(1, Math.round(RY * .2)), '#FCE0A8'); }
+  // le volcan sur le continent
+  const yb = sy(landH(MAG.vx)), yt = sy(MAG.top); if (yb < HUD - 10 || yt > H + 10 || k < .3) return;
+  const hw = 13 * k;
+  for (let y = yt; y <= yb + 2; y++) { const f = (y - yt) / Math.max(1, yb - yt), w = Math.round(3 * k + (hw - 3 * k) * f);
+    ctx.fillStyle = BLACK; ctx.fillRect(MAG.vx - w - 1, y, 2 * w + 3, 1); ctx.fillStyle = (y & 3) === 0 ? '#401400' : '#582004'; ctx.fillRect(MAG.vx - w, y, 2 * w + 1, 1);
+    ctx.fillStyle = '#F83800'; ctx.fillRect(MAG.vx - (f < .25 ? Math.round(2 * k) : 0), y, f < .25 ? Math.round(4 * k) + 1 : 1, 1); }
+  if (k < .5) return;
+  if (Math.random() < .5) fire.push({ x: MAG.vx + (Math.random() - .5) * 3, v: MAG.top, vx: (Math.random() - .5) * 14, vv: 3 + Math.random() * 3.5, life: 1 + Math.random() * .6 });
+  for (const q of fire) { const y = sy(q.v); if (y < HUD || y >= H) continue;
+    ctx.fillStyle = q.life > .9 ? '#FCE0A8' : q.life > .5 ? '#F8B800' : q.life > .25 ? '#F83800' : '#7C7C7C'; ctx.fillRect(Math.round(q.x), y, 2, 2); }
+}
 const dino = t => S([
   "......................kkk...",
   ".....................kgggk..",
@@ -639,23 +689,20 @@ function drawGround() {
     // la lave bouillonne tout en bas
     const yl = Math.max(HUD, sy(-45));
     if (yl < H) { ctx.fillStyle = '#F8F878'; for (let i = 0; i < 26; i++) { const y = yl + ((hsh(i * 2.3 + Math.floor(T * 3 + i * .37)) * (H - yl)) | 0); ctx.fillRect((hsh(i * 7.1 + Math.floor(T * 3 + i * .37) * 1.9) * W) | 0, y, 2, 1); } }
-    // poches : très peu et petites avant le dinosaure, nombreuses après ; dans la lave ce sont des blocs de roche
-    for (let n = Math.floor(vTop / 4); n >= Math.floor(vBot / 4) - 1; n--) {
-      const v = n * 4 + .5 + hsh(n + .3) * 3; if (v > -25.5) continue;
-      const early = v > -33, lava = v < -45.5;
-      if (hsh(n) > (early ? .3 : lava ? .75 : .95)) continue;
-      const left = hsh(n + .7) < .45; if (!left && v < -32 && v > -39.5) continue;          // on laisse la place à la grotte
-      const x = Math.round(left ? 12 + hsh(n + .9) * 44 : ZR + 14 + hsh(n + .9) * (W - ZR - 28)), y = sy(v);
-      const r = (early ? 2 + hsh(n + .2) * 2 : 5 + hsh(n + .2) * 7) * k, sh = Math.floor(hsh(n + .5) * 4), p = .55 + .15 * Math.sin(T * 3 + n);
+    // blocs de roche qui flottent dans la lave
+    for (let n = Math.floor(Math.min(vTop, -45) / 4); n >= Math.floor(vBot / 4) - 1; n--) {
+      const v = n * 4 + .5 + hsh(n + .3) * 3; if (v > -46 || hsh(n) > .75) continue;
+      const left = hsh(n + .7) < .45, x = Math.round(left ? 12 + hsh(n + .9) * 44 : ZR + 14 + hsh(n + .9) * (W - ZR - 28)), y = sy(v);
+      const r = (5 + hsh(n + .2) * 7) * k, sh = Math.floor(hsh(n + .5) * 4);
       const rx = Math.round(sh === 1 ? r * 2 : sh === 2 ? r * .7 : r) + 1, ry = Math.round(sh === 1 ? r * .6 : sh === 2 ? r * 1.7 : r) + 1;
       const blob = (g, c) => { ell(x, y, Math.max(1, Math.round(rx * g)), Math.max(1, Math.round(ry * g)), c); if (sh === 3) ell(x + rx, y + Math.round(ry * .6), Math.max(1, Math.round(rx * .7 * g)), Math.max(1, Math.round(ry * .7 * g)), c); };
-      if (lava) { blob(1.2, BLACK); blob(1, '#3A1410'); blob(.5, '#541C10'); }
-      else { blob(1.25, '#A81000'); blob(1, '#F83800'); blob(p, '#F8B800'); }
+      blob(1.2, BLACK); blob(1, '#3A1410'); blob(.5, '#541C10');
     }
   }
   if (k >= .4) {
     for (const [sp, x, v, fl] of BONES) { const w = Math.round(sp.w * k), h = Math.round(sp.h * k), y = sy(v); if (y < HUD - 12 || y > H + 12) continue;
       ctx.drawImage(fl ? sp.f : sp.c, Math.round(x - w / 2), y - (h >> 1), w, h); }
+    { const w = Math.round(66 * k), h = Math.round(34 * k), y = sy(TREX_V); if (y > HUD - 20 && y < H + 20) ctx.drawImage(TREX, Math.round(TREX_X - w / 2), y - (h >> 1), w, h); }
     const w = Math.round(96 * k), h = Math.round(46 * k), y = sy(CAVE_V);
     if (y > HUD - 30 && y < H + 30) ctx.drawImage(CAVE[((T * 1.5) | 0) % 2], Math.round(CAVE_X - w / 2), y - (h >> 1), w, h);
   }
@@ -673,7 +720,7 @@ function drawLand() {
     else { ctx.fillStyle = '#C84C0C'; ctx.fillRect(x, yt, 1, yb - yt); ctx.fillStyle = '#00A800'; ctx.fillRect(x, yt, 1, Math.min(3, yb - yt)); ctx.fillStyle = '#B8F818'; ctx.fillRect(x, yt, 1, 1); }
     ctx.fillStyle = BLACK; ctx.fillRect(x, yt - 1, 1, 1); }
   const k = Math.min(1, U / 10); if (k < .4) return;
-  for (const x of [8, 24, 46]) { const w = Math.round(PALM.w * k), h = Math.round(PALM.h * k); ctx.drawImage(PALM.c, Math.round(x - w / 2), sy(landH(x)) - h + 1, w, h); }
+  for (const x of [31, 47]) { const w = Math.round(PALM.w * k), h = Math.round(PALM.h * k); ctx.drawImage(PALM.c, Math.round(x - w / 2), sy(landH(x)) - h + 1, w, h); }
 }
 function E(frames, v, sp, o = {}) {
   frames = [].concat(frames);
@@ -696,7 +743,7 @@ E(OCTO, -6.5, 9, { amp: .5, freq: 1.3, fps: 2, noflip: true });
 E(OCTO, -11, 7, { amp: .5, freq: 1.1, fps: 2, noflip: true });
 E(BIGFISH, -13.5, 11, { amp: .3, freq: .8 });
 E(MONSTER, -9.3, 9, { amp: .2, freq: 1.5 });
-E(GJELLY, -10.9, 2, { amp: .3, freq: .9, fps: 2, noflip: true });
+E(GJELLY, -8.6, 2, { amp: .3, freq: .9, fps: 2, noflip: true });
 for (let i = 0; i < 70; i++) stars.push({ x: (Math.random() * W) | 0, y: Math.random() * H, ph: Math.random() });
 for (let i = 0; i < 14; i++) plankton.push({ x: Math.round(i % 2 ? rnd(4, ZL - 6) : rnd(ZR + 4, W - 6)), y: Math.random() * H, ph: Math.random() });
 const PERIOD = 19;
@@ -1023,6 +1070,7 @@ function update(dt) {
     e.x += e.vx * dt; if (e.x < lo) { e.x = lo; e.vx = Math.abs(e.vx); } if (e.x > hi) { e.x = hi; e.vx = -Math.abs(e.vx); }
   }
   for (let i = smoke.length - 1; i >= 0; i--) { const q = smoke[i]; q.v += dt * 1.3; q.life -= dt; if (q.life <= 0 || smoke.length > 120) smoke.splice(i, 1); }
+  for (let i = fire.length - 1; i >= 0; i--) { const q = fire[i]; q.x += q.vx * dt; q.v += q.vv * dt; q.vv -= 6 * dt; q.life -= dt; if (q.life <= 0 || fire.length > 80) fire.splice(i, 1); }
   // séismes quand on creuse sous le fond
   if (quakeT > 0) quakeT -= dt;
   if (pos < GROUND - .5) { quakeNext -= dt; if (quakeNext <= 0) { quakeT = .8; quakeNext = rnd(6, 11); for (let i = 0; i < 8; i++) beep(45 + Math.random() * 25, .13, .07, i * .09, 'sawtooth'); } }
@@ -1035,7 +1083,7 @@ function draw() {
   const q = quakeT > 0;
   if (q) { ctx.save(); ctx.translate(Math.round((Math.random() - .5) * 4), Math.round((Math.random() - .5) * 3)); }
   drawBackground();
-  drawEnts(true); drawRock(); drawGround(); drawLand(); drawEnts(false);
+  drawEnts(true); drawRock(); drawGround(); drawLand(); drawMagma(); drawEnts(false);
   drawBubbles();
   drawWaves();
   if (q) ctx.restore();
