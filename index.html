@@ -19,15 +19,25 @@
   .val { cursor: pointer; font: bold 26px "Courier New", monospace; min-width: 84px; text-align: center; }
   #v1 { color: #F83800; } #v2 { color: #F8B800; }
   .op { color: #FCFCFC; font: bold 26px "Courier New", monospace; }
+  #menu { display: none; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5;
+          flex-direction: column; gap: 12px; padding: 16px; background: #000; border: 4px solid #FCFCFC; }
+  #menu.open { display: flex; }
+  button.wide { width: 260px; font-size: 20px; white-space: pre; }
+  button.sel { background: #F8B800; box-shadow: inset -4px -4px 0 #C84C0C, 0 0 0 2px #FCFCFC; }
   #go { background: #00A800; color: #FCFCFC; box-shadow: inset -4px -4px 0 #006800, 0 0 0 2px #FCFCFC; width: 64px; }
   #go:active { box-shadow: inset 4px 4px 0 #006800, 0 0 0 2px #FCFCFC; }
 </style>
 </head>
 <body>
 <canvas id="c" width="320" height="180"></canvas>
+<div id="menu">
+  <button class="wide" id="m-sum">Somme  a + b</button>
+  <button class="wide" id="m-diff">Différence  a − b</button>
+</div>
 <div id="bar">
+  <button id="mb" title="Menu">☰</button>
   <div class="grp"><button id="a-">−</button><span class="val" id="v1"></span><button id="a+">+</button></div>
-  <span class="op">+</span>
+  <span class="op" id="op">+</span>
   <div class="grp"><button id="b-">−</button><span class="val" id="v2"></span><button id="b+">+</button></div>
   <button id="go" title="Lancer">▶</button>
   <button id="rnd" title="Au hasard">?</button>
@@ -37,7 +47,9 @@
 <script>
 "use strict";
 /* ============ OPDIVERS — somme de nombres relatifs ============ */
-const W = 320, H = 180, HUD = 24, CY = 104, AX = 132, VX = 188;
+const W = 320, H = 180, AX = 132, VX = 188;
+let HUD = 24, CY = 104;                // changent selon le mode (2 lignes de calcul en mode différence)
+let mode = 'sum';                      // 'sum' ou 'diff'
 let U = 10, zi = 0;                     // pixels par unité, niveau de zoom
 const MAXT = 999;                      // termes entre -999 et +999
 const ZL = 98, ZR = 212;               // couloir réservé à la droite, aux flèches et au véhicule
@@ -140,6 +152,22 @@ const ABYSS = S([
   ".....kk.kkkkkkkk.kk.....",
   "....kdk..........kdk....",
   "....kk.k........k.kk...."]);
+// petit drone traceur de flèches : aérien, sous-marin, spatial
+const DRONE = { air: S([
+  "kkk...kkk",
+  ".k.kkk.k.",
+  ".kkwwwkk.",
+  "..kwckk..",
+  "...kkk..."]), sea: S([
+  "...kk....",
+  "k.kwwwk..",
+  "kkwwcwwk.",
+  "k.kwwwk..",
+  "...kkk..."]), space: S([
+  "c..kkk..c",
+  "ckkwwwkkc",
+  "c.kwcwk.c",
+  "...kkk..."]) };
 const FISHROWS = [
   "...kkkkk....",
   ".kkoooookk.k",
@@ -289,8 +317,19 @@ const note = v => 392 * Math.pow(2, Math.max(-24, Math.min(24, v)) / 12);
 
 /* ---------- état ---------- */
 let a = 5, b = -7, pos = 0, cam = 0, T = 0;
+const eff = () => mode === 'diff' ? -b : b;    // 2e terme réellement ajouté
+const res = () => a + eff();
 let run = null, done = false, ends = [null, null];
 let form = 'boat', puff = 0;
+const drone = { x: VX - 14, v: 0, on: false, dir: 0 };
+// pointe de la flèche « fantôme » du mode différence : tracée, puis retournée
+function ghostTip(t) {
+  if (t < .3) return a;
+  if (t < 1.3) return a + b * ease(t - .3);
+  if (t < 1.5) return a + b;
+  return a + b * Math.cos(Math.PI * ease(Math.min(1, t - 1.5)));
+}
+const ease = u => u * u * (3 - 2 * u);
 const rnd = (lo, hi) => lo + Math.random() * (hi - lo);
 const sy = v => Math.round(CY - (v - cam) * U);
 
@@ -315,8 +354,8 @@ for (let i = 0; i < 2; i++) E(JELLY, -4 - i * 4, rnd(1, 3), { amp: .5, freq: .9,
 E(OCTO, -6.5, 5, { amp: .4, freq: 1.3, fps: 2, noflip: true });
 for (let i = 0; i < 2; i++) E(MONSTER, -13 - i * 9, rnd(8, 12), { amp: .25, freq: 1.5, tile: -1 });
 for (let i = 0; i < 2; i++) E(GJELLY, -17.5 - i * 9, rnd(1, 3), { amp: .5, freq: .9, fps: 2, noflip: true, tile: -1 });
-for (let i = 0; i < 60; i++) stars.push({ x: (Math.random() * W) | 0, y: Math.random() * (H - HUD), ph: Math.random() });
-for (let i = 0; i < 14; i++) plankton.push({ x: Math.round(i % 2 ? rnd(4, ZL - 6) : rnd(ZR + 4, W - 6)), y: Math.random() * (H - HUD), ph: Math.random() });
+for (let i = 0; i < 60; i++) stars.push({ x: (Math.random() * W) | 0, y: Math.random() * H, ph: Math.random() });
+for (let i = 0; i < 14; i++) plankton.push({ x: Math.round(i % 2 ? rnd(4, ZL - 6) : rnd(ZR + 4, W - 6)), y: Math.random() * H, ph: Math.random() });
 const PERIOD = 19;
 // les créatures des abysses et les objets de l'espace se répètent à l'infini
 function entV(e) {
@@ -370,11 +409,13 @@ function drawBackground() {
     if (s.ph < .5) { ctx.fillRect(x, y - 1, 2, 1); ctx.fillRect(x, y + 2, 2, 1); ctx.fillRect(x - 1, y, 1, 2); ctx.fillRect(x + 2, y, 1, 2); }
     else { ctx.fillRect(x, y, 1, 1); ctx.fillRect(x + 1, y + 1, 1, 1); ctx.fillRect(x, y + 1, 1, 1); ctx.fillRect(x + 1, y, 1, 1); }
   }
-  // soleil, lune, planète
-  let y = sy(6.3); if (y > HUD - 12 && y < H + 12) { disc(36, y, 10, BLACK); disc(36, y, 9, '#F8B800'); disc(34, y - 2, 4, '#FCE0A8'); }
-  y = sy(15.5); if (y > HUD - 12 && y < H + 12) { disc(272, y, 9, '#BCBCBC'); disc(269, y - 3, 2, '#7C7C7C'); disc(276, y + 2, 3, '#7C7C7C'); disc(270, y + 5, 1, '#7C7C7C'); }
-  y = sy(22); if (y > HUD - 12 && y < H + 12) { disc(52, y, 8, '#FCA044'); ctx.fillStyle = '#C84C0C'; ctx.fillRect(46, y - 3, 13, 1); ctx.fillRect(45, y + 2, 15, 1);
-    ctx.fillStyle = '#FCE0A8'; ctx.fillRect(38, y, 29, 1); ctx.fillStyle = '#FCA044'; ctx.fillRect(46, y, 13, 1); }
+  // soleil, lune, planète (suivent le zoom)
+  const k = Math.min(2, U / 10); if (k < .15) return;
+  const R = r => Math.max(1, Math.round(r * k));
+  let y = sy(6.3); if (y > HUD - 20 && y < H + 20) { disc(36, y, R(10), BLACK); disc(36, y, R(9), '#F8B800'); if (k >= 1) disc(34, y - 2, 4, '#FCE0A8'); }
+  y = sy(15.5); if (y > HUD - 20 && y < H + 20) { disc(272, y, R(9), '#BCBCBC'); if (k >= 1) { disc(269, y - 3, 2, '#7C7C7C'); disc(276, y + 2, 3, '#7C7C7C'); disc(270, y + 5, 1, '#7C7C7C'); } }
+  y = sy(22); if (y > HUD - 20 && y < H + 20) { disc(52, y, R(8), '#FCA044'); if (k >= 1) { ctx.fillStyle = '#C84C0C'; ctx.fillRect(46, y - 3, 13, 1); ctx.fillRect(45, y + 2, 15, 1);
+    ctx.fillStyle = '#FCE0A8'; ctx.fillRect(38, y, 29, 1); ctx.fillStyle = '#FCA044'; ctx.fillRect(46, y, 13, 1); } }
 }
 
 // îlot pré-dessiné (64x40, ligne d'eau à y = 18) pour pouvoir suivre le zoom
@@ -394,13 +435,15 @@ function drawIsland() {
 }
 
 function drawEnts(back) {
-  if (U < 5) return;
+  const k = Math.min(2, U / 10);          // le décor suit le zoom
+  if (k < .15) return;
   for (const e of ents) {
     if (!!e.back !== back) continue;
     const f = e.frames[((T * e.fps + e.ph) | 0) % e.frames.length];
-    const y = sy(entV(e) + Math.sin(T * e.freq + e.ph) * e.amp) - (f.h >> 1);
-    if (y < HUD - f.h || y > H) continue;
-    spr(f, e.x - f.w / 2, y, !e.noflip && e.vx > 0);
+    const w = Math.max(1, Math.round(f.w * k)), h = Math.max(1, Math.round(f.h * k));
+    const y = sy(entV(e) + Math.sin(T * e.freq + e.ph) * e.amp) - (h >> 1);
+    if (y < HUD - h || y > H) continue;
+    ctx.drawImage(!e.noflip && e.vx > 0 ? f.f : f.c, Math.round(e.x - w / 2), y, w, h);
   }
 }
 
@@ -421,7 +464,7 @@ function drawAxis() {
   // nombres toujours bien visibles : 0, position en cours (en dézoom), résultat
   const big = [{ v: 0, col: '#F8B800' }];
   if (run && sc === 2 && Math.round(pos) !== 0) big.push({ v: Math.round(pos), col: WHITE });
-  if (done) { if (a + b === 0) big.length = 0; big.push({ v: a + b, col: blinkR ? CR : WHITE }); }
+  if (done) { if (res() === 0) big.length = 0; big.push({ v: res(), col: blinkR ? CR : WHITE }); }
   const near = y => big.some(g => Math.abs(sy(g.v) - y) < (sc === 2 ? 14 : 1));
   for (let v = Math.ceil(vBot / step) * step; v <= vTop; v += step) {
     const y = sy(v);
@@ -489,29 +532,51 @@ function drawBubbles() {
 function drawHUD() {
   ctx.fillStyle = BLACK; ctx.fillRect(0, 0, W, HUD);
   ctx.fillStyle = WHITE; ctx.fillRect(0, HUD - 1, W, 1);
-  const s1 = fmt(a), s2 = fmt(b), s3 = fmt(a + b), full = s1 + ' + ' + s2 + ' = ' + s3;
-  let x = Math.round((W - tw(full, 2)) / 2); const y = 4, on = ((T * 5) | 0) % 2 === 0;
+  const on = ((T * 5) | 0) % 2 === 0, onR = ((T * 4) | 0) % 2 === 0;
+  let x, y = 4;
   const put = (s, c) => { glyphs(s, x, y, c, 2); x += s.length * 12; };
-  put(s1, run && run.i === 0 && !on ? WHITE : C1);
-  put(' + ', WHITE);
-  put(s2, run && run.i === 1 && !on ? WHITE : C2);
-  if (done) { put(' = ', WHITE); put(s3, ((T * 4) | 0) % 2 === 0 ? CR : WHITE); }
+  const bl = (cond, c) => cond && !on ? WHITE : c;
+  const s1 = fmt(a), s3 = fmt(res());
+  if (mode === 'sum') {
+    const s2 = fmt(b);
+    x = Math.round((W - tw(s1 + ' + ' + s2 + ' = ' + s3, 2)) / 2);
+    put(s1, bl(run && run.i === 0, C1)); put(' + ', WHITE); put(s2, bl(run && run.i === 1, C2));
+    if (done) { put(' = ', WHITE); put(s3, onR ? CR : WHITE); }
+    return;
+  }
+  // mode différence : ligne 1 = a - b ; ligne 2 = a + opp(b) = résultat
+  const s2 = fmt(b), so = fmt(-b), ft = run && run.stage === 'flip' ? run.t : -1;
+  const x0 = Math.max(1, Math.round((W - tw('= ' + s1 + ' + ' + so + ' = ' + s3, 2)) / 2));
+  x = x0 + 24;
+  put(s1, bl(run && run.i === 0, C1));
+  put(' - ', ft >= .9 && ft < 2.5 && !on ? '#F878F8' : WHITE);
+  put(s2, bl(ft >= 0 && ft < 1.5, C2));
+  const line2 = done || (run && run.i === 1 && (ft < 0 || ft >= 1.5));
+  if (!line2) return;
+  x = x0; y = 24;
+  put('= ', WHITE); put(s1, C1);
+  put(' + ', ft >= 1.5 && !on ? '#F878F8' : WHITE);
+  put(so, bl(run && run.i === 1, C2));
+  if (done) { put(' = ', WHITE); put(s3, onR ? CR : WHITE); }
 }
 
 /* ---------- logique ---------- */
-function reset() { run = null; done = false; pos = 0; ends = [null, null]; }
+function reset() { run = null; done = false; pos = 0; ends = [null, null]; drone.on = false; }
 function play() {
   reset();
-  run = { segs: [{ from: 0, to: a }, { from: a, to: a + b }], i: 0, t: 0, k: 0, stage: 'pre', hit: false };
+  run = { segs: [{ from: 0, to: a }, { from: a, to: res() }], i: 0, t: 0, k: 0, stage: 'pre', hit: false };
   beep(660, .06); beep(880, .08, .05, .07);
 }
-const ease = u => u * u * (3 - 2 * u);
 function update(dt) {
   T += dt;
   if (run) {
     const s = run.segs[run.i], n = Math.abs(s.to - s.from), d = Math.sign(s.to - s.from);
     run.t += dt;
-    if (run.stage === 'pre') { if (run.t >= .7) { run.stage = n ? 'move' : 'post'; run.t = 0; run.k = 0; run.q = 0; ends[run.i] = s.from; } }
+    if (run.stage === 'flip') {          // la flèche du 2e nombre apparaît puis se retourne : soustraire = ajouter l'opposé
+      if (run.t >= 1.5 && !run.sw) { run.sw = true; [0, 1, 2, 3, 4].forEach(i => beep(700 - i * 90, .07, .04, i * .06)); }
+      if (run.t >= 3.3) { run.stage = 'pre'; run.t = 0; }
+    }
+    else if (run.stage === 'pre') { if (run.t >= .7) { run.stage = n ? 'move' : 'post'; run.t = 0; run.k = 0; run.q = 0; ends[run.i] = s.from; } }
     else if (run.stage === 'move') {
       const sd = Math.max(.01, Math.min(.5, 6 / n));
       run.q = (run.q || 0) + dt / sd;
@@ -522,16 +587,26 @@ function update(dt) {
       ends[run.i] = pos;
       if (run.q >= n) { run.stage = 'post'; run.t = 0; run.q = 0; }
     } else if (run.t >= .5) {
-      run.i++; run.t = 0; run.stage = 'pre';
+      run.i++; run.t = 0; run.stage = 'pre'; run.k = 0;
+      if (run.i === 1 && mode === 'diff') { run.stage = 'flip'; run.ghost = true; beep(440, .08); }
       if (run.i >= 2) { run = null; done = true; [0, 4, 7, 12].forEach((k, i) => beep(523 * Math.pow(2, k / 12), .14, .05, i * .09)); }
     }
   }
+  // drone : part du véhicule, se place à la pointe de la flèche qu'il trace, puis rentre
+  let tx = VX - 14, tv = pos, td = 0;
+  if (run) {
+    if (run.stage === 'flip') { tx = AX + 24; tv = ghostTip(run.t); td = Math.sign(tv - a); }
+    else if (!(run.stage === 'post' && run.i === 1)) { const s = run.segs[run.i]; tx = AX + 13 + 11 * run.i; tv = ends[run.i] === null ? s.from : ends[run.i]; td = Math.sign(s.to - s.from); }
+    if (!drone.on) { drone.on = true; drone.x = VX - 14; drone.v = pos; }
+  }
+  const dr = Math.min(1, dt * 14); drone.x += (tx - drone.x) * dr; drone.v += (tv - drone.v) * dr; drone.dir += (td - drone.dir) * dr;
+  if (!run && Math.abs(drone.x - tx) < 2) drone.on = false;
   const f = pos >= 9.5 ? 'rocket' : pos > .3 ? 'heli' : pos <= -9.5 ? 'abyss' : pos < -.3 ? 'sub' : 'boat';
   if (f !== form) { form = f; puff = .3; beep(990, .05, .03); beep(1320, .07, .03, .05); }
   if (puff > 0) puff -= dt;
   // caméra : si tout le trajet tient à l'écran on le cadre en entier, sinon on suit le véhicule
   let tgt = pos;
-  if (run || done) { const lo = Math.min(0, a, a + b), hi = Math.max(0, a, a + b); if ((hi - lo) * U <= 124) tgt = (lo + hi) / 2; }
+  if (run || done) { const lo = Math.min(0, a, res()), hi = Math.max(0, a, res()); if ((hi - lo) * U <= H - HUD - 32) tgt = (lo + hi) / 2; }
   cam += (tgt - cam) * Math.min(1, dt * 4);
   for (const e of ents) { e.x += e.vx * dt; if (e.x < e.lo) { e.x = e.lo; e.vx = Math.abs(e.vx); } if (e.x > e.hi) { e.x = e.hi; e.vx = -Math.abs(e.vx); } }
   // bulles
@@ -548,7 +623,12 @@ function draw() {
   // premier plan : la droite graduée et les flèches
   drawAxis();
   if (ends[0] !== null) arrow(AX + 13, 0, ends[0], C1);
+  if (run && run.ghost) {
+    ctx.globalAlpha = .45; arrow(AX + 24, a, ghostTip(run.stage === 'flip' ? run.t : 9), C2); ctx.globalAlpha = 1;
+  }
   if (ends[1] !== null) arrow(AX + 24, a, ends[1], C2);
+  if (drone.on) { const d = drone.v >= 9.5 ? DRONE.space : drone.v > .2 ? DRONE.air : DRONE.sea;
+    spr(d, drone.x - 4, CY - (drone.v - cam) * U - 2 - drone.dir * 6); }
   drawHUD();
 }
 let last = 0;
@@ -574,6 +654,15 @@ function zoom(d) { zi = Math.max(-1, Math.min(8, zi + d)); U = 10 / Math.pow(2, 
 addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY > 0 ? 1 : -1); }, { passive: false });
 $('z-').onclick = () => zoom(1); $('z+').onclick = () => zoom(-1);
 $('go').onclick = play;
+function setMode(m) {
+  mode = m; HUD = m === 'diff' ? 44 : 24; CY = m === 'diff' ? 114 : 104;
+  $('op').textContent = m === 'diff' ? '−' : '+';
+  $('m-sum').classList.toggle('sel', m === 'sum'); $('m-diff').classList.toggle('sel', m === 'diff');
+  $('menu').classList.remove('open'); reset();
+}
+$('mb').onclick = () => $('menu').classList.toggle('open');
+$('m-sum').onclick = () => setMode('sum'); $('m-diff').onclick = () => setMode('diff');
+cv.addEventListener('pointerdown', () => $('menu').classList.remove('open'));
 $('rnd').onclick = () => { const r = () => { let n = 0; while (!n) n = Math.round(rnd(-10, 10)); return n; }; setAB(r(), r()); play(); };
 $('snd').onclick = () => { mute = !mute; $('snd').style.opacity = mute ? .4 : 1; };
 addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(); } });
@@ -583,9 +672,9 @@ function fit() {
   cv.style.width = Math.floor(W * k) + 'px'; cv.style.height = Math.floor(H * k) + 'px';
 }
 addEventListener('resize', fit);
-refresh(); fit(); requestAnimationFrame(frame);
+setMode('sum'); refresh(); fit(); requestAnimationFrame(frame);
 // accès pour les tests
-window.__op = { get state() { return { a, b, pos, done, form, U, running: !!run }; }, setAB, play, zoom };
+window.__op = { get state() { return { a, b, pos, done, form, U, running: !!run }; }, setAB, play, zoom, setMode };
 </script>
 </body>
 </html>
