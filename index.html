@@ -35,7 +35,12 @@
          box-shadow: 0 0 0 4px #6C6858, inset 0 0 28px #0A2A12; padding: 16px 18px; display: flex; align-items: flex-start; justify-content: center; overflow: hidden; }
   .crt::after { content: ""; position: absolute; inset: 0; pointer-events: none;
                 background: repeating-linear-gradient(to bottom, transparent 0 3px, rgba(0, 0, 0, .28) 3px 4px); }
-  .scr { width: 100%; height: 100%; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #2C5C34 #000; }
+  .scr { width: 100%; height: 100%; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; touch-action: none; cursor: grab; }
+  .scr::-webkit-scrollbar { display: none; }
+  /* jauge pour monter et descendre dans les lignes de calcul (souris ou doigt) */
+  #gauge { display: none; position: absolute; right: 5px; top: 12px; bottom: 12px; width: 18px; box-sizing: border-box; z-index: 2;
+           background: #06140A; border: 2px solid #2C5C34; border-radius: 9px; touch-action: none; cursor: pointer; }
+  #thumb { position: absolute; left: 2px; right: 2px; top: 0; min-height: 22px; background: #B8F818; border-radius: 6px; }
   #calc { margin: 0 auto; }
   .plate { display: flex; align-items: center; justify-content: space-between; color: #5C5848; font: bold 15px "Courier New", monospace; letter-spacing: 4px; }
   .led { width: 10px; height: 10px; background: #F83800; border: 2px solid #000; border-radius: 50%; box-shadow: 0 0 6px #F83800; }
@@ -106,7 +111,7 @@
 <div id="port"><canvas id="c" width="288" height="270"></canvas></div>
 <div id="side">
   <div class="plate"><span>OPDIVERS</span><span class="led"></span></div>
-  <div class="crt"><div class="scr" id="scr"><canvas id="calc" width="84" height="38"></canvas></div></div>
+  <div class="crt"><div class="scr" id="scr"><canvas id="calc" width="84" height="38"></canvas></div><div id="gauge"><div id="thumb"></div></div></div>
   <div id="bar">
     <div id="steps">
       <div class="grp"><button id="a-">−</button><span class="val" id="v1"></span><button id="a+">+</button></div>
@@ -510,7 +515,7 @@ function fmtD(q) {            // nombre relatif, éventuellement décimal (virgu
   return '(' + (q > 0 ? '+' : '-') + t + ')';
 }
 const SPEEDS = [.45, .75, 1.2]; let spd = 1;   // vitesse de l'animation : lente, normale, rapide
-let calc = false, autoZ = false;
+let calc = false, autoZ = false, stick = true;
 const cs = { toks: [], hist: [], phase: 'edit', cur: null, wait: 0 };   // calculatrice : expression saisie, lignes déjà écrites, étape en cours
 let run = null, done = false, segs = [], ends = [], ext = [0, 0];
 let form = 'boat', puff = 0;
@@ -1001,7 +1006,7 @@ function sizeCalc(toEnd) {
   const sc = document.getElementById('scr');
   if (!calc) { const k = Math.max(.5, Math.min((sc.clientWidth - 2) / cc.width, (sc.clientHeight - 2) / cc.height));
     cc.style.width = Math.floor(cc.width * k) + 'px'; cc.style.height = Math.floor(cc.height * k) + 'px'; }
-  if (toEnd) { sc.scrollTop = sc.scrollHeight; sc.scrollLeft = 0; }
+  if (toEnd) { stick = true; sc.scrollTop = sc.scrollHeight; sc.scrollLeft = 0; }
 }
 addEventListener('resize', () => sizeCalc(false));
 // le calcul s'écrit à part, en haut à droite, une ligne par étape comme dans le cahier
@@ -1018,10 +1023,12 @@ function drawHUD() {
       return [txt(k, cs.phase === 'edit' && i === r.length - 1), col]; }));
     if (cs.phase === 'edit') { const l = cs.toks[cs.toks.length - 1]; if (!l || !(l.t === 'n' && l.edit && l.s === '')) lines[0].push([cur, WHITE]); }
     // chaque ligne tient en largeur : plus le calcul est long, plus sa police est petite (et elle regrossit quand il se simplifie)
-    const sc = document.getElementById('scr'), Wp = Math.max(60, sc.clientWidth - 14), big = Wp / 83;
+    const sc = document.getElementById('scr'), Wp = Math.max(60, sc.clientWidth - 26), big = Math.max(1.5, Math.min(Wp / 83, sc.clientHeight / 40));   // au moins trois lignes visibles
     const geo = lines.map(l => { const n = l.reduce((q, p) => q + p[0].length, 0) + 2, k = Math.max(1, Math.min(big, Wp / (n * 6 + 4))); return { k, h: Math.ceil(12 * k) }; });
     const Hp = Math.max(1, geo.reduce((q, g) => q + g.h, 0) + 6);
-    if (cc.width !== Wp || cc.height !== Hp) { cc.width = Wp; cc.height = Hp; cc.style.width = Wp + 'px'; cc.style.height = Hp + 'px'; sc.scrollTop = sc.scrollHeight; sc.scrollLeft = 0; }
+    if (cc.width !== Wp || cc.height !== Hp) { cc.width = Wp; cc.height = Hp; cc.style.width = Wp + 'px'; cc.style.height = Hp + 'px'; stick = true; }
+    if (stick && cs.phase !== 'edit' && sc.scrollTop < sc.scrollHeight - sc.clientHeight - 1) sc.scrollTop = sc.scrollHeight;   // on suit la dernière ligne
+    if (cs.phase === 'edit') sc.scrollTop = 0;
     cx.fillStyle = BLACK; cx.fillRect(0, 0, Wp, Hp);
     const put = (st, x, y, c, k) => { cx.fillStyle = c; const d = Math.ceil(k);
       for (const ch of st) { const g = FONT[ch]; if (g) for (let i = 0; i < 35; i++) if (g[i] === '#') cx.fillRect(Math.round(x + (i % 5) * k), Math.round(y + ((i / 5) | 0) * k), d, d); x += 6 * k; } return x; };
@@ -1339,6 +1346,25 @@ function calcKey(k) {
   sizeCalc(true);
 }
 for (const el of document.querySelectorAll('#pad button')) el.onclick = () => calcKey(el.dataset.k);
+// ---- défilement de l'écran de calcul : jauge à droite, ou glisser directement sur l'écran (marche aussi quand la page est tournée sur téléphone)
+{ const scr = $('scr'), gauge = $('gauge'), thumb = $('thumb');
+  const turned = () => matchMedia('(orientation: portrait) and (max-width: 700px)').matches;
+  const along = e => turned() ? -e.clientX : e.clientY;                         // position le long de l'axe vertical de l'écran de calcul
+  const fracIn = (e, el) => { const r = el.getBoundingClientRect(); return turned() ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height; };
+  const over = () => scr.scrollHeight - scr.clientHeight;
+  const upd = () => { const o = over(); gauge.style.display = o > 2 ? 'block' : 'none'; if (o <= 2) return;
+    const gh = gauge.clientHeight, th = Math.max(22, gh * scr.clientHeight / scr.scrollHeight); thumb.style.height = th + 'px'; thumb.style.top = (gh - th) * scr.scrollTop / o + 'px'; };
+  scr.addEventListener('scroll', upd); setInterval(upd, 250);
+  let gd = false, sd = null;
+  const gset = e => { const th = thumb.offsetHeight, gh = gauge.clientHeight, f = (fracIn(e, gauge) * gh - th / 2) / Math.max(1, gh - th); scr.scrollTop = Math.max(0, Math.min(1, f)) * over(); stick = scr.scrollTop >= over() - 2; upd(); };
+  gauge.addEventListener('pointerdown', e => { gd = true; gauge.setPointerCapture(e.pointerId); gset(e); e.preventDefault(); });
+  gauge.addEventListener('pointermove', e => { if (gd) gset(e); });
+  for (const ev of ['pointerup', 'pointercancel']) gauge.addEventListener(ev, () => { gd = false; });
+  scr.addEventListener('pointerdown', e => { sd = { p: along(e), top: scr.scrollTop }; scr.setPointerCapture(e.pointerId); });
+  scr.addEventListener('pointermove', e => { if (!sd) return; scr.scrollTop = sd.top - (along(e) - sd.p); stick = scr.scrollTop >= over() - 2; upd(); });
+  for (const ev of ['pointerup', 'pointercancel']) scr.addEventListener(ev, () => { sd = null; });
+  scr.addEventListener('wheel', () => { setTimeout(() => { stick = scr.scrollTop >= over() - 2; }, 50); }, { passive: true });
+}
 $('m-calc').onclick = () => { calc = true; setMode('sum'); calcClear(); };
 $('mb').onclick = () => $('menu').classList.toggle('open');
 for (const k of ['sum', 'diff', 'prod', 'quot']) $('m-' + k).onclick = () => { calc = false; setMode(k); };
