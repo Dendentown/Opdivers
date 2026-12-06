@@ -382,13 +382,13 @@ const eff = () => mode === 'diff' ? -b : b;    // 2e terme réellement ajouté
 const res = () => a + eff();
 let run = null, done = false, ends = [null, null];
 let form = 'boat', puff = 0;
-const drone = { x: VX - 14, v: 0, on: false, dir: 0 };
+const drone = { x: VX, v: 0, on: false, dir: 0, door: 0, home: false, snd: 0 };
 // flèche « fantôme » du mode différence : tracée par le drone (0,5 à 1,5 s), puis demi-tour autour de son origine (2,1 à 3,1 s)
 const ghostLen = t => t < .5 ? 0 : t < 1.5 ? b * ease(t - .5) : b;
 const ghostAng = t => t < 2.1 ? 0 : Math.PI * ease(Math.min(1, t - 2.1));
 const FLIP_END = 3.7;
-// trappe du véhicule d'où sort le drone : [dx, dy] en pixels par rapport au centre
-const hatch = () => form === 'boat' ? [-3, -9] : form === 'heli' ? [-1, 9] : form === 'rocket' ? [-10, 1] : form === 'sub' ? [-6, -7] : [0, -8];
+// trappe du véhicule, toujours sur son flanc droit : [dx, dy] en pixels par rapport au centre
+const hatch = () => form === 'boat' ? [6, -6] : form === 'heli' ? [10, 1] : form === 'rocket' ? [4, 0] : form === 'sub' ? [10, 1] : [8, -3];
 const ease = u => u * u * (3 - 2 * u);
 const rnd = (lo, hi) => lo + Math.random() * (hi - lo);
 const sy = v => Math.round(CY - (v - cam) * U);
@@ -568,10 +568,14 @@ function drawVehicle() {
   else { top = y - 10; spr(ROCKET, VX - 8, top);
     const f = ((T * 14) | 0) % 2; ctx.fillStyle = '#FCA044'; ctx.fillRect(VX - 3, top + 18, 6, 3 + f * 2);
     ctx.fillStyle = '#F8B800'; ctx.fillRect(VX - 2, top + 18, 4, 2 + f); ctx.fillStyle = WHITE; ctx.fillRect(VX - 1, top + 18, 2, 1 + f); }
-  if (drone.on) { const hp = hatch(), hx = VX + hp[0], hy = y + hp[1] + (form === 'rocket' ? 0 : bob);
-    ctx.fillStyle = BLACK;
-    if (form === 'rocket') { ctx.fillRect(hx, hy - 3, 3, 6); ctx.fillStyle = '#BCBCBC'; ctx.fillRect(hx - 2, hy - 4, 3, 1); ctx.fillRect(hx - 3, hy - 3, 1, 1); }
-    else { const up = hp[1] < 0 ? -1 : 1; ctx.fillRect(hx - 3, hy - 1, 7, 3); ctx.fillStyle = '#BCBCBC'; ctx.fillRect(hx + 4, hy + up, 1, 1); ctx.fillRect(hx + 5, hy + 2 * up, 1, 1); ctx.fillRect(hx + 6, hy + 3 * up, 1, 1); } }
+  if (drone.door > 0) {                    // trappe sur le flanc droit : ouverture noire + volet qui bascule vers la droite
+    const hp = hatch(), hx = VX + hp[0], hy = y + hp[1] + (form === 'rocket' ? 0 : bob);
+    ctx.fillStyle = BLACK; ctx.fillRect(hx - 3, hy - 4, 4, 8);
+    ctx.fillStyle = '#3CBCFC'; ctx.fillRect(hx - 2, hy - 3, 1, 6);
+    if (drone.door < 1) { ctx.fillStyle = BLACK; for (let i = 0; i < 6; i++) ctx.fillRect(hx + i, hy + 2 - i, 3, 3);
+      ctx.fillStyle = '#BCBCBC'; for (let i = 0; i < 6; i++) ctx.fillRect(hx + 1 + i, hy + 3 - i, 1, 1); }
+    else { ctx.fillStyle = BLACK; ctx.fillRect(hx, hy + 3, 9, 3); ctx.fillStyle = '#BCBCBC'; ctx.fillRect(hx + 1, hy + 4, 7, 1); }
+  }
   if (puff > 0) { const r = Math.round(4 + (0.3 - puff) * 40);
     for (let i = 0; i < 6; i++) { const an = i * 1.047 + 0.4; disc(Math.round(VX + Math.cos(an) * r), Math.round(y + Math.sin(an) * r * .7), puff > .15 ? 3 : 2, WHITE); } }
   // compteur de pas
@@ -623,7 +627,7 @@ function drawHUD() {
 }
 
 /* ---------- logique ---------- */
-function reset() { run = null; done = false; pos = 0; ends = [null, null]; if (drone.on) drone.on = false; }
+function reset() { run = null; done = false; pos = 0; ends = [null, null]; drone.on = false; }
 function play() {
   reset();
   run = { segs: [{ from: 0, to: a }, { from: a, to: res() }], i: 0, t: 0, k: 0, stage: 'pre', hit: false };
@@ -656,19 +660,28 @@ function update(dt) {
   }
   // drone : sort par la trappe, trace la flèche transparente du mode différence, puis rentre
   const hp = hatch(), hx = VX + hp[0], hv = pos - hp[1] / U;
+  const wx = hx + 13;                                       // point de passage : juste à droite de la trappe
+  const flying = run && run.stage === 'flip' && run.t < 3.15;
   let tx = hx, tv = hv, td = 0, ta = 0, snap = false;
-  if (run && run.stage === 'flip' && run.t < 3.15) {       // il reste à la pointe, y compris pendant le demi-tour
-    const len = ghostLen(run.t); ta = ghostAng(run.t);
-    tx = AX + 24 + len * U * Math.sin(ta); tv = a + len * Math.cos(ta); td = Math.sign(b); snap = run.t >= .5;
-    if (!drone.on) { drone.on = true; drone.x = hx; drone.v = hv; drone.dir = 0; drone.snd = 0;
-      beep(200, .04, .05); beep(1300, .05, .04, .06, 'triangle'); beep(1750, .07, .04, .12, 'triangle'); }      // trappe + « bip-bip »
+  if (flying) {                                             // il reste à la pointe, y compris pendant le demi-tour
+    if (!drone.on && run.t >= .13) { drone.on = true; drone.home = false; drone.x = hx; drone.v = hv; drone.dir = 0; drone.snd = 0;
+      beep(1300, .05, .04, 0, 'triangle'); beep(1750, .07, .04, .06, 'triangle'); }
+    if (run.t < .3) tx = wx;                                // il sort d'abord vers la droite
+    else { const len = ghostLen(run.t); ta = ghostAng(run.t);
+      tx = AX + 24 + len * U * Math.sin(ta); tv = a + len * Math.cos(ta); td = Math.sign(b); snap = run.t >= .5; }
     // bourdonnement léger du drone : il monte en traçant, il fait un « wouip » pendant le demi-tour
     const tr = run.t >= .5 && run.t < 1.5, ro = run.t >= 2.1 && run.t < 3.1;
     if ((tr || ro) && T - drone.snd > .07) { drone.snd = T;
       beep(tr ? 1500 + 700 * (run.t - .5) + (((T * 14) | 0) % 2) * 120 : 1300 + 900 * Math.sin(Math.PI * (run.t - 2.1)), .06, .03, 0, tr ? 'triangle' : 'sine'); }
+  } else if (drone.on && !drone.home) {                     // retour : il se présente à droite, puis rentre
+    tx = wx; if (Math.abs(drone.x - wx) < 3 && Math.abs(drone.v - hv) * U < 3) drone.home = true;
   }
-  const dr = snap ? 1 : Math.min(1, dt * 12); drone.x += (tx - drone.x) * dr; drone.v += (tv - drone.v) * dr; drone.dir += (td - drone.dir) * Math.min(1, dt * 12); drone.ang = ta;
-  if (drone.on && tx === hx && Math.abs(drone.x - hx) < 1.5 && Math.abs(drone.v - hv) * U < 1.5) { drone.on = false; beep(160, .05, .05); }
+  const want = flying || drone.on;                          // la trappe s'ouvre avant sa sortie et se referme après son retour
+  if (want && drone.door === 0) beep(200, .04, .05);
+  if (!want && drone.door === 1) beep(160, .05, .05);
+  drone.door = Math.max(0, Math.min(1, drone.door + (want ? dt : -dt) / .13));
+  const dr = snap ? 1 : Math.min(1, dt * 16); drone.x += (tx - drone.x) * dr; drone.v += (tv - drone.v) * dr; drone.dir += (td - drone.dir) * Math.min(1, dt * 12); drone.ang = ta;
+  if (drone.on && !flying && drone.home && Math.abs(drone.x - hx) < 1.5 && Math.abs(drone.v - hv) * U < 1.5) drone.on = false;
   const f = pos >= 9.5 ? 'rocket' : pos > .3 ? 'heli' : pos <= -9.5 ? 'abyss' : pos < -.3 ? 'sub' : 'boat';
   if (f !== form) { form = f; puff = .3; beep(990, .05, .03); beep(1320, .07, .03, .05); }
   if (puff > 0) puff -= dt;
