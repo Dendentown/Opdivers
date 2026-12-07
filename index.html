@@ -869,7 +869,7 @@ const SUN = 60, SUNR = 20;
 function drawCosmos() {
   const k = Math.min(1, U / 10);
   // planète et soucoupes
-  { const px = Math.round(AX0 - 82 * k), py = sy(40), r = Math.max(2, Math.round(28 * k));   // bien plus grosse que la Lune, à moitié hors du hublot
+  { const px = Math.round(AX0 + 150 * k), py = sy(40), r = Math.max(2, Math.round(28 * k));   // bien plus grosse que la Lune, à droite
     if (py > HUD - 50 && py < H + 50) {
       const ufo = front => { if (k < .3) return; for (let i = 0; i < 2; i++) { const a = T * .9 + i * Math.PI, sn = Math.sin(a); if ((sn > 0) !== front) continue;
         const f = UFO[((T * 6 + i) | 0) % 2], w = Math.max(1, Math.round(f.w * k * .8)), h = Math.max(1, Math.round(f.h * k * .8));
