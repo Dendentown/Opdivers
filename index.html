@@ -1440,7 +1440,7 @@ function closeSub() {
   ORG = f.ORG; pos = f.pos; traces = f.traces; nextCi = f.nextCi; baseCi = f.baseCi; form = f.form; puff = .3;
   let h0 = cs.hist.length - 1; while (h0 > 0 && !(cs.hist[h0].head && cs.hist[h0].lvl === cs.stack.length + 1)) h0--;
   const sid = ++cs.sidN; cs.subs[sid] = cs.hist.splice(h0);              // ses lignes sont repliées : on les rouvre en touchant le nombre
-  f.toks.splice(f.b, f.m - f.b + 1, { t: 'n', v, sub: true, sid, sc: fc });           // sub : nombre venu d'un crochet, sa flèche sera tracée par le drone
+  f.toks.splice(f.b, f.m - f.b + 1, { t: 'n', v, sid, sc: fc });           // un nombre comme un autre : c'est le véhicule qui fait la suite ; sid = page de calcul à rouvrir
   cs.toks = f.toks; cs.last = f.last; cs.started = f.started; cs.comb = null; cs.cur = null; cs.hot = [f.b, f.b];
   run = null; done = false; segs = []; ends = []; offEnd = null; drone.on = false;
   pushLine(); [2, 1, 0].forEach((i, n) => beep(900 + i * 300, .06, .04, n * .07, 'triangle')); cs.wait = 1.4;
