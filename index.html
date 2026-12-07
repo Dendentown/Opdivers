@@ -162,7 +162,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 10 h 40</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 10 h 45</div>
 </div>
 <script>
 "use strict";
@@ -1443,7 +1443,7 @@ function drawHUD() {
           x = put(st, x, c);
           if (sid && cs.phase !== 'edit') { hs.push({ x0, x1: x, y0: y - 2, y1: y + h - 2, sid }); g.fillStyle = c; const uy = Math.round(y + 8 * k); for (let u = x0; u < x - 2 * k; u += 2 * k) g.fillRect(Math.round(u), uy, d, d); } }
         y += h; }); return hs; };
-    const sc = sc0, Wp = Math.max(60, sc.clientWidth - 30), big = Math.max(1.5, Math.min(Wp / 83, sc.clientHeight / 40));   // au moins trois lignes visibles
+    const sc = sc0, Wp = Math.max(60, sc.clientWidth - 10), big = Math.max(1.5, Math.min(Wp / 83, sc.clientHeight / 40));   // au moins trois lignes visibles
     const rows = cs.phase === 'edit' ? [{ K: cs.toks, lvl: 0 }] : cs.winMode ? cs.hist.filter(r => !r.lvl && !rowHidden(r)) : inlineRows(); liveTok = []; const lines = mk(rows);
     if (cs.phase === 'edit') { const l = cs.toks[cs.toks.length - 1]; if (!l || !(l.t === 'n' && l.edit && l.s === '')) lines[0].push([cur, SCRW]); }
     const k0 = Math.max(1, Math.min(big, fit(lines, Wp))), Hp = Math.max(1, lines.length * Math.ceil(12 * k0) + 6);      // l'écriture ne rapetisse plus en dessous d'une taille lisible : une ligne trop longue dépasse à droite, et on fait glisser l'écran de gauche à droite
@@ -2129,7 +2129,8 @@ for (const el of document.querySelectorAll('#pad button')) el.onclick = () => ca
   const across = e => turned() ? e.clientY : e.clientX, fracX = (e, el) => { const r = el.getBoundingClientRect(); return turned() ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width; };
   const upd = () => { const ox = 0; gaugeH.style.display = 'none';      // pas de jauge pour aller de gauche à droite : on fait glisser directement l'écran de calcul
     if (ox > 2) { const gw = gaugeH.clientWidth, tw2 = Math.max(22, gw * scr.clientWidth / scr.scrollWidth); thumbH.style.width = tw2 + 'px'; thumbH.style.left = (gw - tw2) * scr.scrollLeft / ox + 'px'; }
-    const o = over(); gauge.style.display = o > 2 ? 'block' : 'none'; if (o <= 2) return;
+    gauge.style.display = 'none'; return;      // pas de jauge non plus pour monter et descendre : on fait glisser l'écran
+    const o = over();
     const gh = gauge.clientHeight, th = Math.max(22, gh * scr.clientHeight / scr.scrollHeight); thumb.style.height = th + 'px'; thumb.style.top = (gh - th) * scr.scrollTop / o + 'px'; };
   scr.addEventListener('scroll', upd); setInterval(upd, 250);
   let gd = false, sd = null;
