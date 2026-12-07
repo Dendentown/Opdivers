@@ -162,7 +162,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 10 h</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 10 h 15</div>
 </div>
 <script>
 "use strict";
@@ -1044,17 +1044,17 @@ function E(frames, v, sp, o = {}) {
 }
 for (let i = 0; i < 3; i++) E(CLOUD, 3 + i * 5.5, rnd(1.5, 3), { back: true, noflip: true });
 for (let i = 0; i < 2; i++) E(BIRD, 2 + i * 4.5, rnd(14, 22), { amp: .3, fps: 6 });
-E(PLANE, 11.5, 36, { fps: 14 });
-E(SAT, 24.5, 6, { amp: .15, freq: .5, noflip: true, side: 'R' });        // un ou deux satellites seulement, à droite, entre +20 et +35
-E(SAT, 31, 8, { amp: .15, freq: .5, noflip: true, side: 'R' });
+E(PLANE, 11.5, 36, { fps: 14, veh: true });
+E(SAT, 24.5, 6, { amp: .15, freq: .5, noflip: true, side: 'R', veh: true });        // un ou deux satellites seulement, à droite, entre +20 et +35
+E(SAT, 31, 8, { amp: .15, freq: .5, noflip: true, side: 'R', veh: true });
 E(FISH[0], -2, 14, { amp: .2, freq: 2, side: 'R' });
 E(JELLY, -5, 2, { amp: .4, freq: .9, fps: 2, noflip: true, side: 'R' });
 E(FISH[2], -8, 12, { amp: .2, freq: 2, side: 'R' });
 E(OCTO, -11, 8, { amp: .5, freq: 1.2, fps: 2, noflip: true, side: 'R' });
 E(MONSTER, -17.2, 9, { amp: .2, freq: 1.5, side: 'R' });        // nage à mi-hauteur des collines sous-marines
 for (let i = 0; i < 2; i++) E(CLOUD, 4 + i * 7, rnd(1.5, 3), { back: true, noflip: true, far: true });
-E(BALLOON, 9, 3, { amp: .4, freq: .6, noflip: true, far: true, side: 'R' });
-E(STATION, 27, 5, { amp: .15, freq: .5, noflip: true, far: true, side: 'R' });
+E(BALLOON, 9, 3, { amp: .4, freq: .6, noflip: true, far: true, side: 'R', veh: true });
+E(STATION, 27, 5, { amp: .15, freq: .5, noflip: true, far: true, side: 'R', veh: true });
 E(FISH[3], -2.5, 13, { amp: .2, freq: 2, side: 'R', far: true });
 E(WHALE, -6.5, 5, { amp: .3, freq: .6, side: 'R', far: true });
 E(FISH[1], -10, 12, { amp: .2, freq: 2, side: 'R', far: true });
@@ -1093,8 +1093,8 @@ function drawCosmos() {
   // planète et soucoupes
   { const px = Math.round(AX0 + 140 * k), py = sy(40), r = Math.max(2, Math.round(28 * k));   // bien plus grosse que la Lune, à droite
     if (py > HUD - 50 && py < H + 50) {
-      const ufo = front => { if (k < .3) return; for (let i = 0; i < 2; i++) { const a = T * .9 + i * Math.PI, sn = Math.sin(a); if ((sn > 0) !== front) continue;
-        const f = UFO[((T * 6 + i) | 0) % 2], w = Math.max(1, Math.round(f.w * k * .8)), h = Math.max(1, Math.round(f.h * k * .8));
+      const kv = k < 1 ? zsc() : k, ufo = front => { for (let i = 0; i < 2; i++) { const a = T * .9 + i * Math.PI, sn = Math.sin(a); if ((sn > 0) !== front) continue;
+        const f = UFO[((T * 6 + i) | 0) % 2], w = Math.max(1, Math.round(f.w * kv * .8)), h = Math.max(1, Math.round(f.h * kv * .8));
         ctx.drawImage(f.c, Math.round(px + Math.cos(a) * 50 * k - w / 2), Math.round(py + sn * 12 * k - 8 * k * Math.cos(a) - h / 2), w, h); } };
       // anneaux inclinés : la moitié arrière passe derrière la planète, la moitié avant devant
       const ring = front => { if (r < 6) return; const n = 7 * r; for (let t = 0; t < n; t++) { const an = t / n * 2 * Math.PI, sn = Math.sin(an), cs2 = Math.cos(an); if ((sn > 0) !== front) continue;
@@ -1108,8 +1108,8 @@ function drawCosmos() {
       if (r > 5) { ctx.fillStyle = '#FCFCFC'; ctx.fillRect(px - Math.round(r * .5), py - Math.round(r * .55), Math.max(1, Math.round(r * .3)), 1); ctx.fillRect(px - Math.round(r * .6), py - Math.round(r * .4), 1, Math.max(1, Math.round(r * .25))); }
       ring(true); ufo(true); } }
   // la voiture de l'espace, au-delà du Soleil
-  { const y = sy(CAR_V + Math.sin(T * .5) * .4); if (k >= .2 && y > HUD - 30 && y < H + 30) { const w = Math.round(60 * k), h = Math.round(26 * k);
-      ctx.save(); ctx.translate(Math.round(AX0 + (132 + Math.sin(T * .23) * 6) * k), y); ctx.rotate(-.18 + Math.sin(T * .31) * .07); ctx.drawImage(SPACECAR, -(w >> 1), -(h >> 1), w, h); ctx.restore(); } }
+  { const y = sy(CAR_V + Math.sin(T * .5) * .4); if (y > HUD - 30 && y < H + 30) { const kv = k < 1 ? zsc() : k, w = Math.round(60 * kv), h = Math.round(26 * kv);
+      ctx.save(); ctx.translate(Math.round(AX0 + Math.max((132 + Math.sin(T * .23) * 6) * k, 85 * kv)), y); ctx.rotate(-.18 + Math.sin(T * .31) * .07); ctx.drawImage(SPACECAR, -(w >> 1), -(h >> 1), w, h); ctx.restore(); } }
   // Soleil : une boule plus large que le hublot ; ses éruptions (arches et jets) partent du bord, tout autour
   if (sy(SUN - 8) > HUD && sy(SUN + 2 * SUNR + 8) < H) {
     const cxp = W / 2, cyp = sy(SUN + SUNR), R = SUNR * U, d = Math.max(1, Math.round(2 * k));
@@ -1224,10 +1224,10 @@ function drawWorld() {
 }
 
 function drawEnts(back) {
-  const k = Math.min(2, U / 10);          // le décor suit le zoom
-  if (k < .15) return;
+  const k0 = Math.min(2, U / 10), kv = k0 < 1 ? zsc() : k0;          // le décor suit le zoom ; les autres engins (avion, satellites, ballon, station) rapetissent doucement, comme le véhicule
   for (const e of ents) {
     if (!!e.back !== back || !!e.far !== MIR) continue;
+    const k = e.veh ? kv : k0; if (k < .15) continue;
     const f = e.frames[((T * e.fps + e.ph) | 0) % e.frames.length];
     const w = Math.max(1, Math.round(f.w * k)), h = Math.max(1, Math.round(f.h * k));
     const y = sy(entV(e) + Math.sin(T * e.freq + e.ph) * e.amp) - (h >> 1);
