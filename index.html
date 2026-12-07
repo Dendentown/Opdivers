@@ -1887,7 +1887,8 @@ const pushLine = () => { cs.view = []; if (!cs.orig) { cs.orig = {}; cs.uN = 0; 
   const fresh = cs.toks.filter(k => k.u === undefined); for (const k of cs.toks) if (k.u === undefined) k.u = ++cs.uN;
   if (prev) { const now = new Set(cs.toks.map(k => k.u)), gone = prev.K.map((k, i) => now.has(k.u) ? -1 : i).filter(i => i >= 0);
     if (gone.length) for (const k of fresh) if (k.t === 'n') cs.orig[k.u] = { row: prev, i0: gone[0], i1: gone[gone.length - 1] }; }
-  cs.hist.push({ K: cloneK(cs.toks), lvl, c: topC() }); };
+  cs.hist.push({ K: cloneK(cs.toks), lvl, c: topC() });
+  if (cs.flash && cs.flash.src) { const r = related(cs.flash.src); cs.flash.list = r.list; cs.flash.us = r.us; } };      // une flèche clignote encore : les nouvelles lignes suivent
 // Tout ce qui représente exactement une flèche. La flèche vaut un nombre (val, avec son sens) et correspond à un morceau du calcul (un nombre, un produit, un crochet…).
 // On suit ce morceau partout : sa forme sur la ligne d'avant et sur la ligne d'après de la même page (tant qu'il n'est pas absorbé dans un calcul plus grand),
 // dans la page du crochet qui le calcule, et dans la ligne d'où ce crochet a été ouvert. Parmi toutes ces formes, clignotent celles qui valent exactement la flèche,
@@ -2102,11 +2103,14 @@ cv.addEventListener('pointerdown', () => $('menu').classList.remove('open'));
 let dragT = 0;
 cv.addEventListener('click', e => { if (performance.now() - dragT < 250) return;      // on vient de faire glisser l'image : ce n'est pas un toucher
   const best = pickArrow(e); if (!best) return;
-  const src = best.src, rel = related(src);
+  const src = best.src;
+  if (cs.flash && (cs.flash.src === src || src.us.some(u => cs.flash.us.has(u)))) {      // on retouche la flèche qui clignote : elle s'arrête
+    cs.flash = null; if (cs.noSnap) { cs.view = []; cs.noSnap = false; } beep(800, .05, .04, 0, 'triangle'); return; }
+  const rel = related(src);
   const cur = snapSid(), inSnap = cur !== null && cs.snaps[cur];      // on regarde l'image d'un sous-programme : on y reste
   if (inSnap) { cs.snapKeep = cur; if (rel.view.includes(cur)) cs.view = rel.view; }      // et les pages plus profondes qui s'y rapportent s'ouvrent par-dessus
   else { cs.noSnap = true; cs.view = rel.view; }      // sinon on garde le hublot tel quel, pour voir la flèche clignoter, et les pages concernées s'ouvrent
-  cs.flash = { list: rel.list, us: rel.us, row: src.row, src, t: T + 5, scroll: true }; beep(1400, .05, .04, 0, 'triangle'); beep(1800, .06, .04, .06, 'triangle'); });
+  cs.flash = { list: rel.list, us: rel.us, row: src.row, src, t: Infinity, scroll: true }; /* elle clignote jusqu'à ce qu'on la retouche */ beep(1400, .05, .04, 0, 'triangle'); beep(1800, .06, .04, .06, 'triangle'); });
 // image de sous-programme montrée dans le hublot : celle de la dernière fenêtre ouverte, ou celle où l'on a touché une flèche (on y reste)
 function snapSid() { return !calc || !cs.view.length || cs.noSnap ? null : cs.snapKeep && cs.view.includes(cs.snapKeep) ? cs.snapKeep : cs.view[cs.view.length - 1]; }
 function pickArrow(e) { if (!calc || !arrowHits.length) return null;
