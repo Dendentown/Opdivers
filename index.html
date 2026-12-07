@@ -46,12 +46,14 @@
   @keyframes crtFlicker { 0%, 100% { opacity: .95; } 35% { opacity: .82; } 50% { opacity: .9; } 70% { opacity: .78; } }
   @keyframes crtRoll { from { transform: translateY(0); } to { transform: translateY(440%); } }
   @media (prefers-reduced-motion: reduce) { .crt::after, .crt::before { animation: none; } }
-  .scr { width: 100%; height: 100%; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; touch-action: none; cursor: grab; }
+  .scr { width: 100%; height: 100%; overflow-x: auto; overflow-y: auto; scrollbar-width: none; touch-action: none; cursor: grab; }
   .scr::-webkit-scrollbar { display: none; }
   /* jauge pour monter et descendre dans les lignes de calcul (souris ou doigt) */
   #gauge { display: none; position: absolute; right: 5px; top: 12px; bottom: 12px; width: 18px; box-sizing: border-box; z-index: 2;
            background: #06140A; border: 2px solid #2C5C34; border-radius: 9px; touch-action: none; cursor: pointer; }
   #thumb { position: absolute; left: 2px; right: 2px; top: 0; min-height: 22px; background: #B8F818; border-radius: 6px; }
+  #gaugeH { display: none; position: absolute; left: 12px; right: 30px; bottom: 5px; height: 14px; box-sizing: border-box; z-index: 2; background: #06140A; border: 2px solid #2C5C34; border-radius: 7px; touch-action: none; cursor: pointer; }
+  #thumbH { position: absolute; top: 2px; bottom: 2px; left: 0; min-width: 22px; background: #B8F818; border-radius: 5px; }
   #calc { margin: 0 auto; }
   #sv { display: none; position: absolute; left: 7px; top: 6px; z-index: 3; width: 14px; height: 14px; padding: 0; margin: 0; background: none; border: 0; box-shadow: none; cursor: pointer; opacity: .85; }
   #sv:hover { opacity: 1; } #sv canvas, #svl canvas { display: block; image-rendering: pixelated; }
@@ -133,7 +135,7 @@
 <div id="port"><canvas id="c" width="288" height="270"></canvas></div>
 <div id="side">
   <div class="plate"><span>OPDIVERS</span><span class="led"></span></div>
-  <div class="crt"><div class="scr" id="scr"><canvas id="calc" width="84" height="38"></canvas></div><canvas id="wins" width="1" height="1"></canvas><div id="gauge"><div id="thumb"></div></div><button id="sv" title="Calculs enregistrés"></button><div id="svl"></div></div>
+  <div class="crt"><div class="scr" id="scr"><canvas id="calc" width="84" height="38"></canvas></div><canvas id="wins" width="1" height="1"></canvas><div id="gauge"><div id="thumb"></div></div><div id="gaugeH"><div id="thumbH"></div></div><button id="sv" title="Calculs enregistrés"></button><div id="svl"></div></div>
   <div id="bar">
     <div id="steps">
       <div class="grp"><button id="a-">−</button><span class="val" id="v1"></span><button id="a+">+</button></div>
@@ -160,7 +162,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 9 h 10</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 9 h 40</div>
 </div>
 <script>
 "use strict";
@@ -1449,8 +1451,9 @@ function drawHUD() {
     const sc = sc0, Wp = Math.max(60, sc.clientWidth - 30), big = Math.max(1.5, Math.min(Wp / 83, sc.clientHeight / 40));   // au moins trois lignes visibles
     const rows = cs.phase === 'edit' ? [{ K: cs.toks, lvl: 0 }] : cs.winMode ? cs.hist.filter(r => !r.lvl && !rowHidden(r)) : inlineRows(); liveTok = []; const lines = mk(rows);
     if (cs.phase === 'edit') { const l = cs.toks[cs.toks.length - 1]; if (!l || !(l.t === 'n' && l.edit && l.s === '')) lines[0].push([cur, SCRW]); }
-    const k0 = Math.max(.6, Math.min(big, fit(lines, Wp))), Hp = Math.max(1, lines.length * Math.ceil(12 * k0) + 6);
-    if (cc.width !== Wp || cc.height !== Hp) { cc.width = Wp; cc.height = Hp; cc.style.width = Wp + 'px'; cc.style.height = Hp + 'px'; stick = true; }
+    const k0 = Math.max(1, Math.min(big, fit(lines, Wp))), Hp = Math.max(1, lines.length * Math.ceil(12 * k0) + 6);      // l'écriture ne rapetisse plus en dessous d'une taille lisible : une ligne trop longue dépasse à droite, et on fait glisser l'écran de gauche à droite
+    const Wc = Math.max(Wp, Math.ceil(lines.reduce((m, l) => Math.max(m, ((l.reduce((n, q) => n + q[0].length, 0) + 2) * 6 + 4) * k0), 0)));
+    if (cc.width !== Wc || cc.height !== Hp) { const grow = cc.height !== Hp; cc.width = Wc; cc.height = Hp; cc.style.width = Wc + 'px'; cc.style.height = Hp + 'px'; if (grow) stick = true; }
     if (stick && cs.phase !== 'edit' && sc.scrollTop < sc.scrollHeight - sc.clientHeight - 1) sc.scrollTop = sc.scrollHeight;   // on suit la dernière ligne
     if (cs.phase === 'edit') sc.scrollTop = 0;
     cx.clearRect(0, 0, Wp, Hp);
@@ -2127,27 +2130,33 @@ for (const el of document.querySelectorAll('#pad button')) el.onclick = () => ca
   const turned = () => matchMedia('(orientation: portrait) and (max-width: 700px)').matches;
   const along = e => turned() ? -e.clientX : e.clientY;                         // position le long de l'axe vertical de l'écran de calcul
   const fracIn = (e, el) => { const r = el.getBoundingClientRect(); return turned() ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height; };
-  const over = () => scr.scrollHeight - scr.clientHeight;
-  const upd = () => { const o = over(); gauge.style.display = o > 2 ? 'block' : 'none'; if (o <= 2) return;
+  const over = () => scr.scrollHeight - scr.clientHeight, overX = () => scr.scrollWidth - scr.clientWidth, gaugeH = $('gaugeH'), thumbH = $('thumbH');
+  const across = e => turned() ? e.clientY : e.clientX, fracX = (e, el) => { const r = el.getBoundingClientRect(); return turned() ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width; };
+  const upd = () => { const ox = calc ? overX() : 0; gaugeH.style.display = ox > 2 ? 'block' : 'none';      // jauge du bas : de gauche à droite
+    if (ox > 2) { const gw = gaugeH.clientWidth, tw2 = Math.max(22, gw * scr.clientWidth / scr.scrollWidth); thumbH.style.width = tw2 + 'px'; thumbH.style.left = (gw - tw2) * scr.scrollLeft / ox + 'px'; }
+    const o = over(); gauge.style.display = o > 2 ? 'block' : 'none'; if (o <= 2) return;
     const gh = gauge.clientHeight, th = Math.max(22, gh * scr.clientHeight / scr.scrollHeight); thumb.style.height = th + 'px'; thumb.style.top = (gh - th) * scr.scrollTop / o + 'px'; };
   scr.addEventListener('scroll', upd); setInterval(upd, 250);
   let gd = false, sd = null;
   const gset = e => { const th = thumb.offsetHeight, gh = gauge.clientHeight, f = (fracIn(e, gauge) * gh - th / 2) / Math.max(1, gh - th); scr.scrollTop = Math.max(0, Math.min(1, f)) * over(); stick = scr.scrollTop >= over() - 2; upd(); };
+  { let hd = false; const hset = e => { const tw2 = thumbH.offsetWidth, gw = gaugeH.clientWidth, f = (fracX(e, gaugeH) * gw - tw2 / 2) / Math.max(1, gw - tw2); scr.scrollLeft = Math.max(0, Math.min(1, f)) * overX(); upd(); };
+    gaugeH.addEventListener('pointerdown', e => { hd = true; gaugeH.setPointerCapture(e.pointerId); hset(e); e.preventDefault(); e.stopPropagation(); });
+    gaugeH.addEventListener('pointermove', e => { if (hd) hset(e); }); for (const ev of ['pointerup', 'pointercancel']) gaugeH.addEventListener(ev, () => { hd = false; }); }
   gauge.addEventListener('pointerdown', e => { gd = true; gauge.setPointerCapture(e.pointerId); gset(e); e.preventDefault(); });
   gauge.addEventListener('pointermove', e => { if (gd) gset(e); });
   for (const ev of ['pointerup', 'pointercancel']) gauge.addEventListener(ev, () => { gd = false; });
-  scr.addEventListener('pointerdown', e => { sd = { p: along(e), top: scr.scrollTop, mv: 0, e0: e }; scr.setPointerCapture(e.pointerId); });
+  scr.addEventListener('pointerdown', e => { sd = { p: along(e), top: scr.scrollTop, q: across(e), left: scr.scrollLeft, mv: 0, e0: e }; scr.setPointerCapture(e.pointerId); });
   const numAt = e => { const r = scr.getBoundingClientRect(), t = turned(), px = (t ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width) * scr.clientWidth, py = (t ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height) * scr.clientHeight;
     const near = (hs, x, y) => { let best = null, bd = 6; for (const h of hs) { const q = Math.hypot(Math.max(h.x0 - x, 0, x - h.x1), Math.max(h.y0 - y, 0, y - h.y1)); if (q < bd) { bd = q; best = h; } } return best; };
-    const top = wins[wins.length - 1]; return top ? near(top.hits, px, py) : near(hits, px - (cc.offsetLeft - scr.offsetLeft), py + scr.scrollTop); };
+    const top = wins[wins.length - 1]; return top ? near(top.hits, px, py) : near(hits, px - (cc.offsetLeft - scr.offsetLeft) + scr.scrollLeft, py + scr.scrollTop); };
   scr.addEventListener('pointermove', e => { const h = calc && e.pointerType === 'mouse' && !(sd && sd.mv >= 5) ? numAt(e) : null; hovSid = h ? h.sid : null; scr.style.cursor = h ? 'pointer' : ''; });
   scr.addEventListener('pointerleave', () => { hovSid = null; });
-  scr.addEventListener('pointermove', e => { if (!sd) return; sd.mv = Math.max(sd.mv, Math.abs(along(e) - sd.p)); if (sd.mv < 5) return; scr.scrollTop = sd.top - (along(e) - sd.p); stick = scr.scrollTop >= over() - 2; upd(); });
+  scr.addEventListener('pointermove', e => { if (!sd) return; sd.mv = Math.max(sd.mv, Math.abs(along(e) - sd.p), Math.abs(across(e) - sd.q)); if (sd.mv < 5) return; scr.scrollLeft = sd.left - (across(e) - sd.q); scr.scrollTop = sd.top - (along(e) - sd.p); stick = scr.scrollTop >= over() - 2; upd(); });
   for (const ev of ['pointerup', 'pointercancel']) scr.addEventListener(ev, e => { const d = sd; sd = null; if (!d || d.mv >= 5 || ev !== 'pointerup' || !calc) return;
     // simple toucher sur un nombre venu d'un crochet : on ouvre la page du calcul qui l'a donné ; ailleurs : retour
     const r = scr.getBoundingClientRect(), t = turned(), px = (t ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width) * scr.clientWidth, py = (t ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height) * scr.clientHeight;
     const near = (hs, x, y) => { let best = null, bd = 14; for (const h of hs) { const q = Math.hypot(Math.max(h.x0 - x, 0, x - h.x1), Math.max(h.y0 - y, 0, y - h.y1)); if (q < bd) { bd = q; best = h; } } return best; };
-    const top = wins[wins.length - 1], best = top ? near(top.hits, px, py) : near(hits, px - (cc.offsetLeft - scr.offsetLeft), py + scr.scrollTop);
+    const top = wins[wins.length - 1], best = top ? near(top.hits, px, py) : near(hits, px - (cc.offsetLeft - scr.offsetLeft) + scr.scrollLeft, py + scr.scrollTop);
     if (best) { cs.noSnap = false; cs.snapKeep = null; cs.view.push(best.sid); beep(1200, .05, .04, 0, 'triangle'); }
     else if (cs.view.length) { cs.noSnap = false; cs.snapKeep = null; cs.view.pop(); beep(800, .05, .04, 0, 'triangle'); } });
   scr.addEventListener('wheel', () => { setTimeout(() => { stick = scr.scrollTop >= over() - 2; }, 50); }, { passive: true });
