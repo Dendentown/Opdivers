@@ -532,7 +532,7 @@ function fmtD(q) {            // nombre relatif, éventuellement décimal (virgu
 }
 const SPEEDS = [.45, .75, 1.2]; let spd = 1;   // vitesse de l'animation : lente, normale, rapide
 let calc = false, autoZ = false, stick = true;
-const cs = { toks: [], hist: [], subs: {}, view: [], sidN: 0, colN: 0, stack: [], phase: 'edit', cur: null, wait: 0 };   // calculatrice : expression saisie, lignes déjà écrites, étape en cours
+const cs = { toks: [], hist: [], subs: {}, snaps: {}, view: [], sidN: 0, colN: 0, stack: [], phase: 'edit', cur: null, wait: 0 };   // calculatrice : expression saisie, lignes déjà écrites, étape en cours
 let run = null, done = false, segs = [], ends = [], ext = [0, 0];
 let form = 'boat', puff = 0;
 const drone = { x: VX, v: 0, on: false, dir: 0, door: 0, home: false, snd: 0 };
@@ -1370,7 +1370,18 @@ function draw() {
   drawHUD();
 }
 let last = 0;
-function frame(ts) { const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; update(dt); draw(); requestAnimationFrame(frame); }
+// page d'un sous-programme rouverte : le hublot remontre le scanner tel que le drone l'a laissé (origine sur le véhicule figé, flèches tracées)
+function drawSnap(sn) {
+  const sv = { stack: cs.stack, ORG, pos, traces, nextCi, baseCi, form, cam, run, segs, ends, done, offEnd, on: drone.on };
+  let lo = 0, hi = 0; for (const q of sn.traces) { lo = Math.min(lo, q.from, q.to); hi = Math.max(hi, q.from, q.to); }
+  cs.stack = sn.stack; ORG = sn.ORG; pos = sn.pos; traces = sn.traces; nextCi = sn.nextCi; baseCi = sn.baseCi; form = 'scan';
+  cam = snapCam += (sn.ORG + (lo + hi) / 2 - snapCam) * .15; run = null; segs = []; ends = []; done = false; offEnd = null; drone.on = false;
+  try { draw(); } finally { cs.stack = sv.stack; ORG = sv.ORG; pos = sv.pos; traces = sv.traces; nextCi = sv.nextCi; baseCi = sv.baseCi; form = sv.form; cam = sv.cam; run = sv.run; segs = sv.segs; ends = sv.ends; done = sv.done; offEnd = sv.offEnd; drone.on = sv.on; }
+}
+let snapCam = 0;
+function frame(ts) { const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; update(dt);
+  const sn = calc && cs.view.length ? cs.snaps[cs.view[cs.view.length - 1]] : null; if (sn) drawSnap(sn); else { snapCam = cam; draw(); }
+  requestAnimationFrame(frame); }
 
 /* ---------- interface ---------- */
 const $ = id => document.getElementById(id);
@@ -1402,10 +1413,10 @@ function setMode(m) {
   $('m-calc').classList.toggle('sel', calc); document.body.classList.toggle('calc', calc);
   a = clampA(a); b = clampB(b); refresh();
   $('menu').classList.remove('open'); reset();
-  traces = []; nextCi = 0; baseCi = 0; ORG = 0; cs.stack = []; if (form === 'scan') form = 'boat'; cs.toks = []; cs.hist = []; cs.subs = {}; cs.view = []; cs.colN = 0; cs.phase = 'edit'; cs.cur = null; cs.wait = 0; setTimeout(() => sizeCalc(true), 0);
+  traces = []; nextCi = 0; baseCi = 0; ORG = 0; cs.stack = []; if (form === 'scan') form = 'boat'; cs.toks = []; cs.hist = []; cs.subs = {}; cs.snaps = {}; cs.view = []; cs.colN = 0; cs.phase = 'edit'; cs.cur = null; cs.wait = 0; setTimeout(() => sizeCalc(true), 0);
 }
 // ---- calculatrice : on tape toute l'expression (crochets permis), puis « = ». Chaque étape respecte les priorités et joue son animation.
-function calcClear() { traces = []; nextCi = 0; baseCi = 0; ORG = 0; cs.stack = []; if (form === 'scan') form = 'boat'; cs.last = null; cs.toks = []; cs.hist = []; cs.subs = {}; cs.view = []; cs.colN = 0; cs.phase = 'edit'; cs.cur = null; cs.wait = 0; reset(); sizeCalc(true); }
+function calcClear() { traces = []; nextCi = 0; baseCi = 0; ORG = 0; cs.stack = []; if (form === 'scan') form = 'boat'; cs.last = null; cs.toks = []; cs.hist = []; cs.subs = {}; cs.snaps = {}; cs.view = []; cs.colN = 0; cs.phase = 'edit'; cs.cur = null; cs.wait = 0; reset(); sizeCalc(true); }
 const numOK = k => k && k.t === 'n' && (!k.edit || k.s !== '');
 const depth = () => cs.toks.reduce((d, k) => d + (k.t === '(' ? 1 : k.t === ')' ? -1 : 0), 0);
 const r4 = v => Math.round(v * 1e4) / 1e4;
@@ -1446,10 +1457,10 @@ function openSub(b, m) {
   [0, 1, 2].forEach(i => beep(900 + i * 300, .06, .04, i * .07, 'triangle')); cs.wait = 1.3;
 }
 function closeSub() {
-  const v = cs.toks[0].v, fc = topC(), f = cs.stack.pop();
+  const v = cs.toks[0].v, fc = topC(), snap = { stack: cs.stack.slice(), ORG, pos, traces: traces.slice(), nextCi, baseCi }, f = cs.stack.pop();
   ORG = f.ORG; pos = f.pos; traces = f.traces; nextCi = f.nextCi; baseCi = f.baseCi; form = f.form; puff = .3;
   let h0 = cs.hist.length - 1; while (h0 > 0 && !(cs.hist[h0].head && cs.hist[h0].lvl === cs.stack.length + 1)) h0--;
-  const sid = ++cs.sidN; cs.subs[sid] = cs.hist.splice(h0);              // ses lignes sont repliées : on les rouvre en touchant le nombre
+  const sid = ++cs.sidN; cs.subs[sid] = cs.hist.splice(h0); cs.snaps[sid] = snap;   // et l'image du scanner, pour la revoir              // ses lignes sont repliées : on les rouvre en touchant le nombre
   f.toks.splice(f.b, f.m - f.b + 1, { t: 'n', v, sid, sc: fc });           // un nombre comme un autre : c'est le véhicule qui fait la suite ; sid = page de calcul à rouvrir
   cs.toks = f.toks; cs.last = f.last; cs.started = f.started; cs.comb = null; cs.cur = null; cs.hot = [f.b, f.b];
   run = null; done = false; segs = []; ends = []; offEnd = null; drone.on = false;
@@ -1541,7 +1552,7 @@ function calcKey(k) {
     if (!(numOK(l) || (l && l.t === ')'))) return;
     while (depth() > 0) K.push({ t: ')' });
     for (const q of K) if (q.t === 'n' && q.edit) { q.v = (q.neg ? -1 : 1) * parseInt(q.s, 10); delete q.edit; }
-    cs.last = null; cs.started = false; cs.hot = null; cs.hist = []; cs.subs = {}; cs.view = []; cs.colN = 0; pushLine(); cs.phase = 'run'; calcStep();
+    cs.last = null; cs.started = false; cs.hot = null; cs.hist = []; cs.subs = {}; cs.snaps = {}; cs.view = []; cs.colN = 0; pushLine(); cs.phase = 'run'; calcStep();
   }
   sizeCalc(true);
 }
