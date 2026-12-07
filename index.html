@@ -153,6 +153,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 8 h</div>
 </div>
 <script>
 "use strict";
@@ -1395,10 +1396,10 @@ function drawHUD() {
       const mvB = run && run.stage === 'move' && !on, isX = hot && cs.cur !== null && r[cs.cur] && r[cs.cur].o === 'x';
       const pm = hot && cs.cur !== null && r[cs.cur] && (r[cs.cur].o === '+' || r[cs.cur].o === '-');     // somme ou différence : les deux termes en jaune
       // on suit le tracé : un nombre ne passe en jaune que lorsque sa flèche commence à être tracée, et il clignote pendant qu'elle se trace
-      const sg = run && run.i < segs.length ? segs[run.i] : null, sOf = q => q && q.src && q.src.row === row ? q.src : null, inS = (sc, grp) => sc && (sc.us.includes(k.u) || (grp && sc.extra.some(e => i >= e.i0 && i <= e.i1)));
-      const follow = hot && run && segs.some(q => sOf(q)), single = follow && segs.some(q => sOf(q) && q.src.us.length);
-      const live = follow && (run.stage !== 'flip' || !single) && sg && !sg.noArrow && inS(sOf(sg), true);
-      const begun = !follow || !single || k.t !== 'n' ? true : segs.some((q, j) => j <= run.i && (j < run.i || run.stage !== 'flip') && inS(sOf(q), false));
+      // calcul dynamique : pendant qu'une flèche se trace (par le véhicule, le drone ou la bulle), ce qui la représente exactement sur la ligne en cours clignote
+      const sg = run && run.i < segs.length ? segs[run.i] : null;
+      const live = lastL && cs.phase === 'run' && sg && !sg.noArrow && sg.src && liveList(sg.src).some(f => f.row === row && i >= f.i0 && i <= f.i1);
+      if (live || (cs.pop && T < cs.pop.t && k.t === 'n' && k.u === cs.pop.u)) liveTok.push((live ? 'T:' : 'N:') + (k.t === 'n' ? k.v : k.t === 'o' ? k.o : k.t));
       const base = lastL && cs.phase === 'end' ? (onR ? CR : SCRW) : row.lvl ? row.c : lastL || cs.phase === 'edit' ? SCRW : GREY;
       const col = k.sid ? k.sc             // nombre venu d'un crochet : couleur de son sous-programme
           : hot ? (k.t === 'n' || cs.cur === null ? base : i === cs.cur ? (on ? SCRW : '#F878F8')      // plus de jaune : ce qui se trace clignote, c'est tout
@@ -1438,7 +1439,7 @@ function drawHUD() {
           if (sid && cs.phase !== 'edit') { hs.push({ x0, x1: x, y0: y - 2, y1: y + h - 2, sid }); g.fillStyle = c; const uy = Math.round(y + 8 * k); for (let u = x0; u < x - 2 * k; u += 2 * k) g.fillRect(Math.round(u), uy, d, d); } }
         y += h; }); return hs; };
     const sc = sc0, Wp = Math.max(60, sc.clientWidth - 30), big = Math.max(1.5, Math.min(Wp / 83, sc.clientHeight / 40));   // au moins trois lignes visibles
-    const rows = cs.phase === 'edit' ? [{ K: cs.toks, lvl: 0 }] : cs.winMode ? cs.hist.filter(r => !r.lvl && !rowHidden(r)) : inlineRows(), lines = mk(rows);
+    const rows = cs.phase === 'edit' ? [{ K: cs.toks, lvl: 0 }] : cs.winMode ? cs.hist.filter(r => !r.lvl && !rowHidden(r)) : inlineRows(); liveTok = []; const lines = mk(rows);
     if (cs.phase === 'edit') { const l = cs.toks[cs.toks.length - 1]; if (!l || !(l.t === 'n' && l.edit && l.s === '')) lines[0].push([cur, SCRW]); }
     const k0 = Math.max(.6, Math.min(big, fit(lines, Wp))), Hp = Math.max(1, lines.length * Math.ceil(12 * k0) + 6);
     if (cc.width !== Wp || cc.height !== Hp) { cc.width = Wp; cc.height = Hp; cc.style.width = Wp + 'px'; cc.style.height = Hp + 'px'; stick = true; }
@@ -1510,7 +1511,8 @@ function reset(keep) { if (!keep) { if (!cs.stack.length) digMin = 0; pos = 0; }
 function finish() {
   if (calc && cs.phase === 'run') segs.forEach((q, i) => { if (!q.noArrow && ends[i] !== null && ends[i] !== undefined) { const f = q.afrom !== undefined ? q.afrom : q.from; if (f !== q.to) traces.push({ ci: q.ci, from: f, to: q.to, col: q.col, ch: q.ch, src: q.src }); } });
   run = null; done = true; if (calc && cs.phase === 'run') { const n0 = cs.hist.length, sc0 = form === 'scan'; calcDone();
-    if (!sc0 && form !== 'scan' && mode !== 'quot' && cs.hist.length > n0) cs.pend = { row: cs.hist[cs.hist.length - 1], t0: performance.now() }; }      // la ligne du résultat attend que le drone arrive près du nombre
+    if (!sc0 && form !== 'scan' && mode !== 'quot' && cs.hist.length > n0) cs.pend = { row: cs.hist[cs.hist.length - 1], t0: performance.now() };
+    else if (cs.hist.length > n0 && cs.last) cs.pop = { u: cs.last.u, t: T + 1.6 }; }      // la ligne du résultat attend que le drone arrive près du nombre
   [0, 4, 7, 12].forEach((k, i) => beep(523 * Math.pow(2, k / 12), .14, .05, i * .09)); }
 let quotChain = null;             // divisions d'affilée : [dividende, diviseur, diviseur…] quand le drone fait toute la chaîne d'une traite
 let prodChain = null;             // multiplications d'affilée : { cont : la suite d'un produit, flipNow : ce facteur change le sens, later : un changement de sens reste à venir }
@@ -1928,6 +1930,8 @@ const pushLine = () => { cs.view = []; if (!cs.orig) { cs.orig = {}; cs.uN = 0; 
 // dans la page du crochet qui le calcule, et dans la ligne d'où ce crochet a été ouvert. Parmi toutes ces formes, clignotent celles qui valent exactement la flèche,
 // ou « - forme » quand la forme vaut l'opposé et qu'un « - » la précède. La page d'un crochet ne s'ouvre que si elle vaut exactement la flèche.
 const evS = K => { try { return evalToks(K); } catch (e) { return NaN; } };
+let liveTok = [], liveC = null;      // ce qui clignote en ce moment sur l'écran de calcul (pour les tests)
+const liveList = src => { if (!liveC || liveC.src !== src || liveC.n !== cs.hist.length) liveC = { src, n: cs.hist.length, list: related(src).list }; return liveC.list; };
 function related(src) {
   const pages = [], byL = {}; for (const r of cs.hist) (byL[r.lvl] = byL[r.lvl] || []).push(r); for (const l in byL) pages.push({ rows: byL[l], sid: null }); for (const k in cs.subs) pages.push({ rows: cs.subs[k], sid: +k });
   const pageOf = new Map(); for (const pg of pages) pg.rows.forEach((r, i) => pageOf.set(r, [pg, i]));
@@ -2076,12 +2080,15 @@ function calcDone() {            // l'étape est finie : le calcul partiel est r
 function calcKey(k) {
   if (!calc) return;
   beep(k === '=' ? 880 : 620, .04, .03);
-  if (k === 'c') return calcClear();
-  if (cs.phase === 'run') return;
+  if (k === 'c') { cs.expr = null; return calcClear(); }
+  // « = » une seconde fois (pendant ou après le déroulement) : le calcul reste, le raisonnement et l'animation recommencent depuis le début
+  const again = () => { const E = cs.expr; calcClear(); if (E) { cs.toks = E.map(q => q.t === 'n' ? { t: 'n', v: q.v } : q.t === 'o' ? { t: 'o', o: q.o } : { t: q.t }); cs.expr = E; } return !!E; };
+  if (cs.phase === 'run') { if (k !== '=' || !again()) return; }
   const isOp = k === '+' || k === '-' || k === 'x' || k === '/';
-  if (cs.phase === 'end') {                 // après un résultat : une opération repart du résultat, autre chose recommence
-    const r = cs.toks[0]; calcClear();
-    if (isOp && r && isFinite(r.v)) cs.toks.push({ t: 'n', v: r.v }); else if (k === '=' || k === 'b') return;
+  if (cs.phase === 'end') {                 // après un résultat : une opération repart du résultat, « = » rejoue le même calcul, la touche d'effacement le rend modifiable
+    const r = cs.toks[0];
+    if (k === '=' || k === 'b') { if (!again()) return; }
+    else { calcClear(); if (isOp && r && isFinite(r.v)) cs.toks.push({ t: 'n', v: r.v }); }
   }
   const K = cs.toks, l = K[K.length - 1], free = !l || l.t === 'o' || l.t === '(';
   if (/^[0-9]$/.test(k)) { if (l && l.t === 'n' && l.edit) { if (l.s.length < 3) l.s = String(parseInt(l.s + k, 10)); } else if (free) K.push({ t: 'n', s: k, neg: false, edit: true }); }
@@ -2094,6 +2101,7 @@ function calcKey(k) {
     if (!(numOK(l) || (l && l.t === ')'))) return;
     while (depth() > 0) K.push({ t: ')' });
     for (const q of K) if (q.t === 'n' && q.edit) { q.v = (q.neg ? -1 : 1) * parseInt(q.s, 10); delete q.edit; }
+    cs.expr = K.map(q => Object.assign({}, q));      // le calcul tel qu'il a été lancé, pour pouvoir le rejouer
     cs.last = null; cs.started = false; cs.hot = null; cs.hist = []; cs.subs = {}; cs.snaps = {}; cs.subMeta = {}; cs.orig = {}; cs.uN = 0; cs.pend = null; cs.pop = null; cs.flash = null; cs.view = []; cs.colN = 0; cs.res = null; pushLine(); cs.phase = 'run';
     stripK(K);
     // un nombre tout seul : le véhicule monte ou descend simplement jusqu'à lui
