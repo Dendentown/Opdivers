@@ -1566,10 +1566,12 @@ function play(keep, comb) { pan = 0; let swT = false;      // keep : dans une su
   }
   if (ci > 18) { const sh = ci - 18; traces = traces.filter(q => (q.ci -= sh) >= 0); for (const q of segs) q.ci -= sh; if (g) g.ci -= sh; ci = 18; }   // plus de place : les plus anciennes traces s'effacent
   nextCi = ci;
-  if (calc && cs.phase === 'run' && cs.hist.length) { const row = cs.hist[cs.hist.length - 1], h = cs.hot, op = h ? { row, i0: h[0], i1: h[1] } : null;      // d'où vient chaque flèche : son opération, ou le crochet qui a donné le nombre
+  if (calc && cs.phase === 'run' && cs.hist.length) { const row = cs.hist[cs.hist.length - 1], chN = prodChain && prodChain.all ? prodChain.all.length : quotChain ? quotChain.length : 0, ixR = j => { const u = cs.toks[j] && cs.toks[j].u, i = u === undefined ? -1 : row.K.findIndex(k => k.u === u); return i < 0 ? j : i; },      // la ligne écrite peut encore porter des crochets autour d'un nombre seul : on retrouve chaque élément par son identité
+      h0 = cs.hot && chN ? [cs.hot[0], cs.hot[0] + 2 * (chN - 1)] : cs.hot, h = h0 ? [ixR(h0[0]), ixR(h0[1])] : null, op = h ? { row, i0: h[0], i1: h[1] } : null;      // chaîne faite d'un seul vol par le drone : les flèches valent toute la chaîne      // d'où vient chaque flèche : son opération, ou le crochet qui a donné le nombre
     // somme ou différence : chaque flèche vient d'un seul nombre (avec son « - » pour le terme qu'on soustrait) ; si ce nombre vient d'un crochet, tout le calcul du crochet compte aussi.
     // produit ou quotient : les flèches qui se répètent viennent de l'opération entière
-    const pmS = h && srcSid && segs.length === 2 && (mode === 'sum' || mode === 'diff'), one = pmS ? [0, 1].map(i => { const ti = (i === 0) !== swT ? h[0] : h[1]; return { us: [row.K[ti] && row.K[ti].u], extra: [], row, val: segs[i].to - (i === 0 && segs[i].afrom !== undefined ? segs[i].afrom : segs[i].from) }; }) : null, all = op ? { us: [], extra: [op], row } : null;      // flèches répétées : ensemble, elles valent l'opération entière et son résultat, pas chacun de ses nombres
+    const pmS = h && srcSid && segs.length === 2 && (mode === 'sum' || mode === 'diff'), one = pmS ? [0, 1].map(i => { const ti = (i === 0) !== swT ? h[0] : h[1]; return { us: [row.K[ti] && row.K[ti].u], extra: [], row, val: segs[i].to - (i === 0 && segs[i].afrom !== undefined ? segs[i].afrom : segs[i].from) }; }) : null, all = op ? { us: [], extra: [op], row } : null;
+    if (all) { const vop = evS(row.K.slice(h[0], h[1] + 1)), t1 = endPos() - p0, t2 = endPos(), near = t => Math.abs(Math.abs(t) - Math.abs(vop)) < 6e-4; const [ta, tb] = Math.abs(p0 - a) < 6e-4 && !comb ? [t2, t1] : [t1, t2]; all.val = !isFinite(vop) ? undefined : near(ta) ? ta : near(tb) ? tb : vop; }      // ce que valent ensemble les flèches tracées (avec leur sens)      // flèches répétées : ensemble, elles valent l'opération entière et son résultat, pas chacun de ses nombres
     segs.forEach((q, i) => { q.src = one ? one[i] : all; }); }
   ends = segs.map(() => null); if (p0 !== 0 && segs.length && segs[0].afrom !== undefined) ends[0] = p0;
   const vals = [0, p0, endPos()].concat(...segs.map(q => [q.from, q.to]), g && !comb ? [-endPos()] : [], g ? g.parts.map(q => q.to) : [], g && g.kind === 'quot' ? [g.o + a] : [], extra);
@@ -1886,22 +1888,26 @@ const pushLine = () => { cs.view = []; if (!cs.orig) { cs.orig = {}; cs.uN = 0; 
     if (gone.length) for (const k of fresh) if (k.t === 'n') cs.orig[k.u] = { row: prev, i0: gone[0], i1: gone[gone.length - 1] }; }
   cs.hist.push({ K: cloneK(cs.toks), lvl, c: topC() }); };
 // tout ce qui se rapporte à une flèche : ses nombres partout où ils sont écrits (lignes suivantes, pages des crochets), d'où ils viennent (opération ou crochet, en remontant les réécritures), et la page entière du crochet qui les a calculés
-function related(src) { const rowsAll = cs.hist.concat(...Object.values(cs.subs)), list = src.extra.slice(), us = new Set(), subs = [];
+const evS = K => { try { return evalToks(K); } catch (e) { return NaN; } };
+function related(src) { const rowsAll = cs.hist.concat(...Object.values(cs.subs)), list = [], us = new Set(), subs = [];
   // On ne garde que ce qui vaut exactement la flèche (val) : le nombre s'il lui est égal, ou « - nombre » / « - [crochet] » s'il est son opposé.
   // La page d'un crochet ne s'ouvre que si le crochet vaut exactement la flèche (pas son opposé).
-  const val = src.val, eq = (x, y) => Math.abs(x - y) < 1e-9, minus = (row, i) => i > 0 && row.K[i - 1].t === 'o' && row.K[i - 1].o === '-';
+  const val = src.val, eq = (x, y) => Math.abs(x - y) < 6e-4, minus = (row, i) => i > 0 && row.K[i - 1].t === 'o' && row.K[i - 1].o === '-',
+    lead = (row, i0, i1) => { while (i0 > 0 && row.K[i0 - 1].t === '(' && row.K[i1 + 1] && row.K[i1 + 1].t === ')') { i0--; i1++; } return minus(row, i0) ? { row, i0: i0 - 1, i1 } : null; };      // « - nombre », en comptant les crochets qui l'entourent
   const add = u => { if (u === undefined || us.has(u)) return; us.add(u);
     for (const row of rowsAll) row.K.forEach((k, i) => { if (k.u !== u) return;
       if (val === undefined) { list.push({ row, i0: i, i1: i }); return; }
       if (eq(k.v, val)) { list.push({ row, i0: i, i1: i });
         if (k.sid && cs.subs[k.sid] && !subs.includes(k.sid)) { subs.push(k.sid); for (const r of cs.subs[k.sid]) list.push({ row: r, i0: 0, i1: 999 }); } }
-      else if (eq(k.v, -val) && minus(row, i)) list.push({ row, i0: i - 1, i1: i }); });
+      else if (eq(k.v, -val) && lead(row, i, i)) list.push(lead(row, i, i)); });
     const o = cs.orig[u]; if (!o) return; const single = o.i0 === o.i1 && o.row.K[o.i0].t === 'n';
     if (single) return add(o.row.K[o.i0].u);
     if (val === undefined) { list.push(o); return; }
-    const vo = evalToks(o.row.K.slice(o.i0, o.i1 + 1));
-    if (eq(vo, val)) list.push(o); else if (eq(vo, -val) && minus(o.row, o.i0)) list.push({ row: o.row, i0: o.i0 - 1, i1: o.i1 }); };
+    const vo = evS(o.row.K.slice(o.i0, o.i1 + 1));
+    if (eq(vo, val)) list.push(o); else if (eq(vo, -val) && lead(o.row, o.i0, o.i1)) list.push(lead(o.row, o.i0, o.i1)); };
   src.us.forEach(add);
+  for (const e of src.extra) { if (val === undefined) { list.push(e); continue; } const ve = evS(e.row.K.slice(e.i0, e.i1 + 1));
+    if (eq(ve, -val) && lead(e.row, e.i0, e.i1)) list.push(lead(e.row, e.i0, e.i1)); else list.push(e); }
   for (const e of src.extra) if (e.i1 > e.i0) for (const u in cs.orig) { const o = cs.orig[u]; if (o.row === e.row && o.i0 >= e.i0 && o.i1 <= e.i1) add(+u); }      // flèches répétées d'un produit ou d'un quotient : le résultat qu'elles forment ensemble en fait partie
   // fenêtres à ouvrir : la page du crochet d'origine, sinon celle où se trouve l'opération ; avec les pages qui la contiennent
   const home = r => { for (const k in cs.subs) if (cs.subs[k].includes(r)) return +k; return null; }, parent = sid => { for (const k in cs.subs) if (cs.subs[k].some(r => r.K.some(q => q.sid === sid))) return +k; return null; };
