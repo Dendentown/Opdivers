@@ -162,12 +162,13 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 13 h 10</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 13 h 40</div>
 </div>
 <script>
 "use strict";
 /* ============ OPDIVERS — somme de nombres relatifs ============ */
-const W = 288, H = 270, HUD = 0, CY = 135, AX0 = 104, VX0 = AX0 + 32;
+const W = 288, H = 270, HUD = 0, CY = 135, AX0 = 82, VX0 = AX0 + 32;      // la droite graduée est plus à gauche qu'au début (104), pour laisser de la place à droite
+const LS = AX0 / 104;      // les scènes de gauche (île, tombant, volcan, cheminée de lave) sont resserrées d'autant
 let AX = AX0, VX = VX0, axF = AX0, vxF = VX0;   // la droite graduée et le véhicule peuvent se décaler pour laisser la place aux flèches
 const CX = ci => AX + 13 + 11 * ci;             // abscisse d'une colonne de flèches
 let ORG = 0, baseCi = 0;                        // sous-programme : origine déplacée sur le véhicule figé, première colonne libre
@@ -179,7 +180,7 @@ const SPACE = 20, GROUND = -20;         // l'espace commence à +20, le fond de 
 const MAXP = 12;                       // facteurs du produit entre -12 et +12
 let U = 10, zi = 0;                     // pixels par unité, niveau de zoom
 const MAXT = 999;                      // termes entre -999 et +999
-const ZL = 70, ZR = 184;               // couloir réservé à la droite, aux flèches et au véhicule
+const ZL = 70 - (104 - AX0), ZR = 184 - (104 - AX0);               // couloir réservé à la droite, aux flèches et au véhicule
 const C1 = '#F83800', C2 = '#F8B800', CR = '#B8F818', WHITE = '#FCFCFC', BLACK = '#000000';
 const cv = document.getElementById('c'); let ctx = cv.getContext('2d');
 ctx.imageSmoothingEnabled = false;
@@ -714,11 +715,11 @@ function wallL(v) {            // bord droit de la roche de gauche (rien au-dess
   let x = v >= -2.4 ? 58 + 26 * (-v / 2.4) : v >= -5 ? 84 - (-2.4 - v) / 2.6 * 10 : v >= -10 ? 74 - (-5 - v) / 5 * 24 : 50 + (-10 - v) / 10 * 60;
   if (v < -3) x += (hsh(Math.floor(v * 1.5)) - .5) * 6;
   for (const l of LEDGES) if (l.L && v <= l.v && v > l.v - .9) x += l.w;
-  return Math.round(x);
+  return Math.round(x * LS);
 }
 function wallR(v) { return v > GROUND ? W + 1 : 0; }      // plus de terre à droite : la mer est ouverte jusqu'au fond
 // fond marin cabossé (devant) et collines sous-marines (derrière, plus sombres) qui portent de petites cheminées
-const floorTop = x => GROUND + (x > 96 && x < 200 ? .18 : .5) * Math.max(0, .55 + .5 * Math.sin(x * .11 + 1) + .35 * Math.sin(x * .29));
+const floorTop = x => GROUND + (x > 96 - (104 - AX0) && x < 200 - (104 - AX0) ? .18 : .5) * Math.max(0, .55 + .5 * Math.sin(x * .11 + 1) + .35 * Math.sin(x * .29));
 const HILLS = [[214, 3.4, 20], [262, 5.2, 26], [238, 1.8, 14]];
 const hillTop = x => GROUND + HILLS.reduce((q, [c, h, w]) => q + h * Math.exp(-Math.pow((x - c) / w, 2)), 0);
 const HVENTS = [204, 226, 258, 276];
@@ -781,7 +782,7 @@ const PAT = [[-33, mkPat('#4A3020', ['#3A2418', '#5C4030', '#3A2418', '#7C7C7C']
              [LAVA, mkPat('#3A1410', ['#541C10', '#2A0C08', '#541C10', '#C84C0C'], 90)],       // roche brûlante
              [-1e9, mkPat('#D83000', ['#F8B800', '#A81000', '#FCA044', '#A81000', '#F83800'], 150)]];   // presque plus que de la lave
 const PAT2 = [[-33, mkPat('#2C3444', ['#20283C', '#3C4860', '#20283C', '#3CBCFC'], 90)], PAT[1], PAT[2]];      // de l'autre côté : pierre bleutée semée de cristaux
-const GEMS = [[40, -23, 0], [W - 70, -27, 1], [52, -31, 2], [W - 40, -24, 2], [W - 96, -30.5, 0], [24, -27.5, 1]];
+const GEMS = [[Math.round(40 * LS), -23, 0], [W - 70, -27, 1], [Math.round(52 * LS), -31, 2], [W - 40, -24, 2], [W - 96, -30.5, 0], [Math.round(24 * LS), -27.5, 1]];
 // ossements de dinosaures pris dans la croûte
 const SKULL = S([
   "...kkkkkkk....",
@@ -804,7 +805,7 @@ const BONE = S([
   "kssssssssk",
   "kskkkkkksk",
   "kk......kk"]);
-const BONES = [[SKULL, 34, -23, 0], [RIBS, 48, -31, 0], [BONE, W - 86, -22, 0], [BONE, W - 90, -31.5, 0]];
+const BONES = [[SKULL, Math.round(34 * LS), -23, 0], [RIBS, Math.round(48 * LS), -31, 0], [BONE, W - 86, -22, 0], [BONE, W - 90, -31.5, 0]];
 // grand squelette de tyrannosaure fossilisé, le crâne à droite (dessiné trait par trait puis cerné de noir)
 const TREX = (() => {
   const Wt = 66, Ht = 34, c = document.createElement('canvas'); c.width = Wt; c.height = Ht; const g = c.getContext('2d');
@@ -831,7 +832,7 @@ const TREX = (() => {
 })();
 const TREX_V = -26.3, TREX_X = Math.round((ZR + W) / 2) + 4;
 // magma : une grosse chambre en profondeur, une plus petite au-dessus, et une cheminée qui remonte jusqu'au volcan du continent
-const MAG = { big: [34, -41.5, 27, 19], small: [16, -29, 12, 8], vx: 9, top: 3.4, out: -25, back: -3.2 };
+const MAG = { big: [Math.round(34 * LS), -41.5, Math.round(27 * LS), 19], small: [Math.round(16 * LS), -29, Math.round(12 * LS), 8], vx: Math.round(9 * LS), top: 3.4, out: -25, back: -3.2 };
 // la cheminée : elle part de la grosse chambre, traverse la petite, sort du hublot par la gauche, et revient juste sous le volcan
 function magX(v) {
   if (v < -36) return MAG.big[0] + (MAG.small[0] - 2 - MAG.big[0]) * Math.min(1, (v + 42) / 6);
@@ -1019,18 +1020,18 @@ function drawGround() {
         ctx.globalAlpha = 1; } } }
 }
 // le continent : une plage au bord de l'eau, puis la terre qui monte vers la gauche
-function landH(x) { return x >= 58 ? 0 : x >= 34 ? (58 - x) / 24 * .6 : .6 + (34 - x) / 34 * 2.2 + Math.sin(x * .35) * .25; }
+function landH(x) { x /= LS; return x >= 58 ? 0 : x >= 34 ? (58 - x) / 24 * .6 : .6 + (34 - x) / 34 * 2.2 + Math.sin(x * .35) * .25; }
 function drawLand() {
   const yb = sy(0) + 1; if (yb < HUD || sy(3.2) > H) return;
-  for (let x = 0; x < 58; x++) { const yt = sy(landH(x)); if (yt >= yb) continue;
+  for (let x = 0; x < Math.ceil(58 * LS); x++) { const yt = sy(landH(x)); if (yt >= yb) continue;
     if (MIR) { ctx.fillStyle = '#A4E4FC'; ctx.fillRect(x, yt, 1, yb - yt); ctx.fillStyle = WHITE; ctx.fillRect(x, yt, 1, Math.min(yb - yt, 2 + (hsh(x) * 3 | 0))); }
-    else if (x >= 34) { ctx.fillStyle = '#FCE0A8'; ctx.fillRect(x, yt, 1, yb - yt); }
+    else if (x >= 34 * LS) { ctx.fillStyle = '#FCE0A8'; ctx.fillRect(x, yt, 1, yb - yt); }
     else { ctx.fillStyle = '#C84C0C'; ctx.fillRect(x, yt, 1, yb - yt); ctx.fillStyle = '#00A800'; ctx.fillRect(x, yt, 1, Math.min(3, yb - yt)); ctx.fillStyle = '#B8F818'; ctx.fillRect(x, yt, 1, 1); }
     ctx.fillStyle = BLACK; ctx.fillRect(x, yt - 1, 1, 1); }
   const k = Math.min(1, U / 10); if (k < .4) return;
   if (MIR) { const put = (sp, x) => { const w = Math.round(sp.w * k), h = Math.round(sp.h * k); ctx.drawImage(sp.c, Math.round(x - w / 2), sy(landH(x)) - h + 1, w, h); };
-    put(IGLOO, 16); put(PENGUIN[((T * 2) | 0) % 2], 36 + Math.round(Math.sin(T * .5) * 3)); put(PENGUIN[((T * 2 + 1) | 0) % 2], 50); return; }
-  for (const x of [31, 47]) { const w = Math.round(PALM.w * k), h = Math.round(PALM.h * k); ctx.drawImage(PALM.c, Math.round(x - w / 2), sy(landH(x)) - h + 1, w, h); }
+    put(IGLOO, Math.round(16 * LS)); put(PENGUIN[((T * 2) | 0) % 2], Math.round(36 * LS) + Math.round(Math.sin(T * .5) * 2)); put(PENGUIN[((T * 2 + 1) | 0) % 2], Math.round(50 * LS)); return; }
+  for (const x of [Math.round(31 * LS), Math.round(47 * LS)]) { const w = Math.round(PALM.w * k), h = Math.round(PALM.h * k); ctx.drawImage(PALM.c, Math.round(x - w / 2), sy(landH(x)) - h + 1, w, h); }
 }
 function E(frames, v, sp, o = {}) {
   frames = [].concat(frames);
@@ -1073,7 +1074,7 @@ function entV(e) {
 const BANDS = [ [SPACE, '#000008'], [18.7, '#181878'], [17.4, '#3050C8'], [0, '#5C94FC'],
   [-5, '#0058F8'], [-9, '#0040C0'], [-12, '#002890'], [-15, '#001058'], [-1e9, '#00020C'] ];
 const BANDS2 = ['#000008', '#04082C', '#080C40', '#0C1454', '#0078A0', '#005878', '#003C58', '#002034', '#00060C'], BC = i => MIR ? BANDS2[i] : BANDS[i][1];
-const DXC = 40;                                   // le centre de la Terre est décalé de 40 unités à droite de la droite graduée ; les rayons sont choisis pour que la mer, le fond et chaque strate restent aux mêmes graduations sur la droite
+const DXC = 30;                                   // le centre de la Terre est décalé de 30 unités à droite de la droite graduée ; les rayons sont choisis pour que la mer, le fond et chaque strate restent aux mêmes graduations sur la droite
 const ER = 150;                                   // rayon de la Terre : son centre est à -150, on ressort de l'autre côté à -300
 const alt = v => v >= -ER ? v : -2 * ER - v;      // altitude équivalente : de l'autre côté on retrouve la roche, la mer, le ciel puis l'espace (mais un autre paysage)
 let MIR = false;                                  // vrai pendant qu'on dessine l'autre côté de la Terre (monde retourné)
@@ -1169,7 +1170,7 @@ function drawPlankton() {
 function drawSkySun() {
   const k = Math.min(2, U / 10); if (k < .15) return;
   const R = r => Math.max(1, Math.round(r * k));
-  const y = sy(6.3); if (y > HUD - 20 && y < H + 20) { disc(36, y, R(10), BLACK); disc(36, y, R(9), '#F8B800'); if (k >= 1) disc(34, y - 2, 4, '#FCE0A8'); }
+  const y = sy(6.3); if (y > HUD - 20 && y < H + 20) { disc(28, y, R(10), BLACK); disc(28, y, R(9), '#F8B800'); if (k >= 1) disc(26, y - 2, 4, '#FCE0A8'); }
 }
 function drawFarSky() {           // de l'autre côté il fait nuit : étoiles, croissant de lune, aurore
   const k = Math.min(2, U / 10); if (k < .15) return;
