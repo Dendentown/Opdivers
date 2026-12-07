@@ -286,7 +286,7 @@ const ABYSS = S([
   ".....kk.kkkkkkkk.kk.....",
   "....kdk..........kdk....",
   "....kk.k........k.kk...."]);
-// petit drone traceur : une forme par milieu (air, mer, espace, abysses)
+// petit drone traceur : une forme par milieu (air, mer, espace, sous terre) ; sous l'eau, un seul modèle quelle que soit la profondeur
 const DRONE = { air: S([
   "kkkk...kkkk",
   ".kk.....kk.",
@@ -1083,9 +1083,9 @@ function drawVehicle() {
     cs.stack.forEach((f, i) => { if (i !== cs.stack.length - 1) return;      // on ne garde que le contexte juste au-dessus : le véhicule, ou le drone du crochet qui contient celui-ci
       const fy = sy(f.ORG + f.pos); ctx.globalAlpha = .75;
       if (i === 0) { const m = { boat: [BOAT, 12, 11], sub: [SUB, 12, 8], heli: [HELI[0], 12, 7], rocket: [ROCKET, 8, 10], drill: [DRILL[0], 12, 12] }[f.form] || [BOAT, 12, 11]; spr(m[0], VX - m[1], fy - m[2]); }      // le contexte se range à droite des flèches, comme le véhicule d'habitude
-      else { const fa = f.ORG + f.pos, d = fa >= SPACE - .5 ? DRONE.space : fa > .2 ? DRONE.air : fa <= GROUND - .01 ? DRONE.dig : fa <= -9.5 ? DRONE.abyss : DRONE.sea; ctx.drawImage(tintSpr(d, cs.stack[i - 1].c), VX - (d.w >> 1) - 1, fy - (d.h >> 1) - 1); }
+      else { const fa = f.ORG + f.pos, d = fa >= SPACE - .5 ? DRONE.space : fa > .2 ? DRONE.air : fa <= GROUND - .01 ? DRONE.dig : DRONE.sea; ctx.drawImage(tintSpr(d, cs.stack[i - 1].c), VX - (d.w >> 1) - 1, fy - (d.h >> 1) - 1); }
       ctx.globalAlpha = 1; });
-    const ab = pos + ORG, d = ab >= SPACE - .5 ? DRONE.space : ab > .2 ? DRONE.air : ab <= GROUND - .01 ? DRONE.dig : ab <= -9.5 ? DRONE.abyss : DRONE.sea;
+    const ab = pos + ORG, d = ab >= SPACE - .5 ? DRONE.space : ab > .2 ? DRONE.air : ab <= GROUND - .01 ? DRONE.dig : DRONE.sea;
     top = y - (d.h >> 1) + bob;
     { // à l'ouverture du crochet, le drone sort du véhicule par sa trappe (ou du drone précédent), en grossissant, puis vient se placer
       const tp = cs.stack[cs.stack.length - 1], e = Math.max(0, Math.min(1, (T - (tp.tO || 0)) / .7)), im = tintSpr(d, lvCol(cs.stack.length));
@@ -1379,7 +1379,9 @@ function update(dt) {
         for (const f of ['tc0', 'tc1', 'td0', 'td1', 'tr', 'te', 'leave', 'end']) ng[f] -= sh; ng.t0 = 0; ng.t1 = .15; ng.pre = 1; ng.ph = o.ph + 1; ng.phN = o.phN; ng.fuseT = T + .5;
         if (!last) { ng.next = ng.te + .55; ng.leave = Infinity; ng.end = Infinity; }
         run.g = ng; run.t = 0; run.sw = false; beep(988, .07, .05); beep(1319, .1, .05, .07); }
-      else if (run.t >= run.g.end) { run.stage = 'pre'; run.t = 0; }
+      else if (run.t >= run.g.end) { run.stage = 'pre'; run.t = 0;
+        if (autoZ) { const lo = Math.min(0, pos, endPos()), hi = Math.max(0, pos, endPos());      // le drone a fini : si la vue avait reculé pour ses manipulations, elle se resserre sur le trajet qui reste
+          while (zi > 0 && (hi - lo) * (10 / Math.pow(2, zi - 1)) <= H - 44) zoom(-1); if (zi === 0) autoZ = false; } }
     }
     else if (run.i >= segs.length) { if (run.t >= .8) finish(); }
     else {
@@ -1548,7 +1550,7 @@ function draw() {
   for (const f of cs.stack.slice(-1)) { ctx.globalAlpha = .4; for (const q of f.traces) arrow(CX(q.ci), q.from, q.to, AC(q, dp >= 2 ? cs.stack[dp - 2].c : null), f.ORG); ctx.globalAlpha = 1; }      // traces des niveaux figés
   for (const q of traces) arrow(CX(q.ci), q.from, q.to, AC(q, SC));                  // traces des étapes précédentes
   segs.forEach((q, i) => { if (ends[i] !== null && ends[i] !== undefined && !q.noArrow) arrow(CX(q.ci), q.afrom !== undefined ? q.afrom : q.from, ends[i], q.fuseT > T && ((T * 12) | 0) % 2 ? WHITE : AC(q, SC)); });
-  if (drone.on) { const dv = drone.v + ORG, d = dv >= SPACE - .5 ? DRONE.space : dv > .2 ? DRONE.air : dv <= GROUND - .01 ? DRONE.dig : dv <= -9.5 ? DRONE.abyss : DRONE.sea, g = drone.ang || 0;
+  if (drone.on) { const dv = drone.v + ORG, d = dv >= SPACE - .5 ? DRONE.space : dv > .2 ? DRONE.air : dv <= GROUND - .01 ? DRONE.dig : DRONE.sea, g = drone.ang || 0;
     const dx = drone.x + drone.dir * 7 * Math.sin(g), dy = CY - (drone.v + ORG - cam) * U - drone.dir * 7 * Math.cos(g);
     if (form === 'drill' || form === 'scan') { for (let i = 0; i < 2; i++) { const r = 2 + ((T * 10 + i * 3) % 6); ctx.globalAlpha = 1 - (r - 2) / 7; ring(Math.round(dx), Math.round(dy), r, i ? WHITE : '#3CBCFC'); }   // l'onde qui trace
       ctx.globalAlpha = 1; ctx.fillStyle = WHITE; ctx.fillRect(Math.round(dx) - 1, Math.round(dy) - 1, 2, 2); }
