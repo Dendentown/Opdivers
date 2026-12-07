@@ -160,7 +160,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 9 h</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 9 h 10</div>
 </div>
 <script>
 "use strict";
@@ -1410,16 +1410,16 @@ function drawHUD() {
       if (live || (cs.pop && T < cs.pop.t && k.t === 'n' && k.u === cs.pop.u)) liveTok.push((live ? 'T:' : 'N:') + (k.t === 'n' ? k.v : k.t === 'o' ? k.o : k.t));
       const base = lastL && cs.phase === 'end' ? (onR ? CR : SCRW) : row.lvl ? row.c : lastL || cs.phase === 'edit' ? SCRW : GREY;
       const col = k.sid ? k.sc             // nombre venu d'un crochet : couleur de son sous-programme
-          : hot ? (k.t === 'n' || cs.cur === null ? base : i === cs.cur ? (on ? SCRW : '#F878F8')      // plus de jaune : ce qui se trace clignote, c'est tout
-          : base) : lastL && cs.phase === 'end' ? (onR ? CR : SCRW) : row.lvl ? row.c : lastL || cs.phase === 'edit' ? SCRW : GREY;
+          : hot ? base : lastL && cs.phase === 'end' ? (onR ? CR : SCRW) : row.lvl ? row.c : lastL || cs.phase === 'edit' ? SCRW : GREY;
       const fl = cs.flash && T < cs.flash.t && cs.flash.list.some(f => f.row === row && i >= f.i0 && i <= f.i1);      // l'opération (ou le crochet) d'une flèche touchée clignote
-      return [txt(k, cs.phase === 'edit' && i === r.length - 1), fl ? (((T * 5) | 0) % 2 ? WHITE : k.sid ? k.sc : row.lvl ? row.c : C2) : live || (cs.pop && T < cs.pop.t && k.t === 'n' && k.u === cs.pop.u) ? (((T * 6) | 0) % 2 ? WHITE : k.sid ? k.sc : row.lvl ? row.c : GREY) : row.lvl && col === C2 ? row.c : col, k.sid, !!fl]; };
+      return [txt(k, cs.phase === 'edit' && i === r.length - 1), fl ? (((T * 5) | 0) % 2 ? WHITE : k.sid ? k.sc : row.lvl ? row.c : GREY) :      /* tout clignote pareil, signes compris : blanc, couleur de base, blanc… */
+        live || (cs.pop && T < cs.pop.t && k.t === 'n' && k.u === cs.pop.u) ? (((T * 6) | 0) % 2 ? WHITE : k.sid ? k.sc : row.lvl ? row.c : GREY) : row.lvl && col === C2 ? row.c : col, k.sid, !!fl]; };
     // ligne composée (crochets écrits à la suite) : chaque élément garde la couleur et le clignotement de l'élément d'origine ; le crochet prend la couleur de son scanner
     const mk = rows => { const lastD = rows[rows.length - 1], blink = ((T * 5) | 0) % 2; return rows.map(row => { if (!row.comp) return row.K.map((k, i) => tokItem(row, i));
         const its = row.K.map((k, j) => tokItem(row.src[j].row, row.src[j].i)), open = {};
         row.src.forEach((sr, j) => { if (!sr.br) return; if (open[sr.br] === undefined) { open[sr.br] = j; return; } const a = open[sr.br]; if (its[a][3] && its[j][3]) for (let q = a + 1; q < j; q++) its[q][3] = true; });      // un crochet entier clignote : son contenu aussi
         return its.map((it, j) => { const sr = row.src[j], c = row.col[j];
-          if (it[3]) it[1] = blink ? WHITE : sr.row.K[sr.i].sid ? sr.row.K[sr.i].sc : c || C2;      /* un nombre venu d'un crochet clignote entre le blanc et sa couleur, jamais en jaune */ else if (c && (it[1] === GREY || it[1] === SCRW || sr.row.K[sr.i].t !== 'n')) it[1] = c; return it; }); }); };
+          if (it[3]) it[1] = blink ? WHITE : sr.row.K[sr.i].sid ? sr.row.K[sr.i].sc : c || GREY;      /* un nombre venu d'un crochet clignote entre le blanc et sa couleur, jamais en jaune */ else if (c && (it[1] === GREY || it[1] === SCRW || sr.row.K[sr.i].t !== 'n')) it[1] = c; return it; }); }); };
     // Calculs des crochets à la suite : on réécrit à chaque étape tout le calcul de départ, le crochet en cours dans la couleur de son scanner (un crochet dans un crochet : une autre couleur)
     let brN = 0;
     const inlineRows = () => { const sub = new Map(), kid = new Map();      // ligne -> { méta, couleur } de sa page ; ligne d'ouverture -> page ouverte
@@ -1502,11 +1502,11 @@ function drawHUD() {
     put(s1, bl(run && run.i === 0, C2));
     if (!diff) { put(' + ', SCRW); put(s2, bl(run && run.i === 1, C2)); }
     else {
-      put(' - ', ft >= 1.6 && ft < 3.1 && !on ? '#F878F8' : SCRW);
+      put(' - ', ft >= 1.6 && ft < 3.1 && !on ? '#6CA878' : SCRW);
       put(s2, bl(ft >= 0 && ft < 2.1, C2));
       if (done || (run && run.i === 1 && (ft < 0 || ft >= 2.1))) {
         line(1); put('= ', SCRW); put(s1, C2);
-        put(' + ', ft >= 2.1 && !on ? '#F878F8' : SCRW);
+        put(' + ', ft >= 2.1 && !on ? '#6CA878' : SCRW);
         put(so, bl(run && run.i === 1, C2));
       }
     }
