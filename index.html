@@ -23,7 +23,7 @@
             radial-gradient(circle at 11px 50%, #E8E8E8 0 2px, #4A4F58 3px 5px, transparent 6px),
             radial-gradient(circle at calc(100% - 11px) 50%, #E8E8E8 0 2px, #4A4F58 3px 5px, transparent 6px);
           box-shadow: inset 5px 5px 0 #C4C8D0, inset -5px -5px 0 #5A5F68; }
-  #c { height: 100%; width: auto; aspect-ratio: 16 / 15; max-width: 60vw; background: #5C94FC;
+  #c { touch-action: none; cursor: grab; height: 100%; width: auto; aspect-ratio: 16 / 15; max-width: 60vw; background: #5C94FC;
        border: 4px solid #000; border-radius: 14px; box-shadow: 0 0 0 4px #4A4F58; box-sizing: border-box; }
 
   /* console rétro : un écran pour le calcul, un clavier pour piloter */
@@ -645,7 +645,7 @@ function beep(f, d = 0.09, vol = 0.05, when = 0, type = 'square') {
 const note = v => 392 * Math.pow(2, Math.max(-24, Math.min(24, v)) / 12);
 
 /* ---------- état ---------- */
-let a = 5, b = -7, pos = 0, cam = 0, T = 0;
+let a = 5, b = -7, pos = 0, cam = 0, T = 0, pan = 0, drag = null;      // pan : décalage de la vue quand on fait glisser l'image du hublot
 const res = () => mode === 'prod' ? a * b : mode === 'quot' ? (b === 0 ? NaN : a / b) : mode === 'diff' ? a - b : a + b;
 let offEnd = null;                     // suite de calculs : arrivée d'un produit ou d'un quotient ajouté directement à la position courante
 const endPos = () => offEnd !== null ? offEnd : mode === 'quot' ? (b === 0 ? 0 : a / b) : res();       // là où le véhicule s'arrête
@@ -1485,7 +1485,7 @@ let quotChain = null;             // divisions d'affilée : [dividende, diviseur
 let prodChain = null;             // multiplications d'affilée : { cont : la suite d'un produit, flipNow : ce facteur change le sens, later : un changement de sens reste à venir }
 let srcSid = null;                // crochets d'où viennent les deux termes d'une somme ou d'une différence
 let colA = null, colB = null;     // couleur du crochet d'où vient chaque terme (sinon la flèche est jaune)
-function play(keep, comb) {      // keep : dans une suite de calculs, le véhicule repart de là où il est ; comb : le produit ou quotient s'ajoute (ou se retranche) directement
+function play(keep, comb) { pan = 0;      // keep : dans une suite de calculs, le véhicule repart de là où il est ; comb : le produit ou quotient s'ajoute (ou se retranche) directement
   if (calc && cs.stack.length) { const tp = cs.stack[cs.stack.length - 1]; if (!tp.out) { tp.out = true; tp.tO = T + .2; beep(1300, .05, .04, .2, 'triangle'); beep(1750, .07, .04, .26, 'triangle'); } }   // le drone du crochet ne sort qu'au moment de calculer
   const p0 = keep ? pos : 0; reset(keep); if (!calc) { colA = colB = null; srcSid = null; prodChain = null; quotChain = null; }
   if (!keep) { traces = []; nextCi = baseCi; }
@@ -1669,7 +1669,7 @@ function update(dt) {
   let tgt = pos;
   if (run || done) { let lo = ext[0], hi = ext[1]; if (!(run && run.stage === 'flip') && jumpy()) { lo = Math.min(0, endPos()); hi = Math.max(0, endPos()); }
     if ((hi - lo) * U <= H - 44) tgt = (lo + hi) / 2; }
-  cam += (tgt + ORG - cam) * Math.min(1, dt * 4);
+  if (drag) cam = tgt + ORG + pan; else cam += (tgt + ORG + pan - cam) * Math.min(1, dt * 4);
   for (const e of ents) {
     let lo = e.lo, hi = e.hi;
     if (e.v < 0) { const v = entV(e), hw = e.frames[0].w / 2; lo = Math.max(lo, wallL(v) + hw + 2); hi = Math.min(hi, wallR(v) - hw - 2); e.hid = hi < lo; }   // les animaux marins restent dans l'eau, pas dans la roche
@@ -2032,7 +2032,15 @@ $('m-calc').onclick = () => { calc = true; setMode('sum'); calcClear(); };
 $('mb').onclick = () => $('menu').classList.toggle('open');
 for (const k of ['sum', 'diff', 'prod', 'quot']) $('m-' + k).onclick = () => { calc = false; setMode(k); };
 cv.addEventListener('pointerdown', () => $('menu').classList.remove('open'));
-cv.addEventListener('click', e => { if (!calc || !arrowHits.length) return;
+// on fait glisser l'image du hublot, au doigt ou à la souris, pour regarder plus haut ou plus bas ; la vue se recentre au prochain calcul
+{ const py = e => { const r = cv.getBoundingClientRect(), t = matchMedia('(orientation: portrait) and (max-width: 700px)').matches; return (t ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height) * H; };
+  cv.addEventListener('pointerdown', e => { drag = { y: py(e), pan, moved: false }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
+  cv.addEventListener('pointermove', e => { if (!drag) return; const d = py(e) - drag.y; if (Math.abs(d) > 3) drag.moved = true; if (drag.moved) pan = drag.pan + d / U; });
+  const end = () => { if (drag && drag.moved) dragT = performance.now(); drag = null; };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); }
+let dragT = 0;
+cv.addEventListener('click', e => { if (performance.now() - dragT < 250) return;      // on vient de faire glisser l'image : ce n'est pas un toucher
+  if (!calc || !arrowHits.length) return;
   const r = cv.getBoundingClientRect(), t = matchMedia('(orientation: portrait) and (max-width: 700px)').matches;
   const x = (t ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width) * W, y = (t ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height) * H;
   let best = null, bd = 9; for (const h of arrowHits) { const lo = Math.min(h.y0, h.y1), hi = Math.max(h.y0, h.y1), d = Math.hypot(x - h.x, Math.max(lo - y, 0, y - hi)); if (d < bd) { bd = d; best = h; } }
