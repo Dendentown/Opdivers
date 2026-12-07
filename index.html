@@ -1086,7 +1086,16 @@ function drawVehicle() {
       else { const fa = f.ORG + f.pos, d = fa >= SPACE - .5 ? DRONE.space : fa > .2 ? DRONE.air : fa <= GROUND - .01 ? DRONE.dig : fa <= -9.5 ? DRONE.abyss : DRONE.sea; ctx.drawImage(tintSpr(d, cs.stack[i - 1].c), VX - (d.w >> 1) - 1, fy - (d.h >> 1) - 1); }
       ctx.globalAlpha = 1; });
     const ab = pos + ORG, d = ab >= SPACE - .5 ? DRONE.space : ab > .2 ? DRONE.air : ab <= GROUND - .01 ? DRONE.dig : ab <= -9.5 ? DRONE.abyss : DRONE.sea;
-    top = y - (d.h >> 1) + bob; ctx.drawImage(tintSpr(d, lvCol(cs.stack.length)), VX - (d.w >> 1) - 1, top - 1);      // le drone du scanner : forme et taille d'origine, couleur de ses crochets
+    top = y - (d.h >> 1) + bob;
+    { // à l'ouverture du crochet, le drone sort du véhicule par sa trappe (ou du drone précédent), en grossissant, puis vient se placer
+      const tp = cs.stack[cs.stack.length - 1], e = Math.max(0, Math.min(1, (T - (tp.tO || 0)) / .7)), im = tintSpr(d, lvCol(cs.stack.length));
+      const idle = pos === 0 && !traces.length && !(run && run.stage === 'move'); if (tp.ox === undefined) tp.ox = 14; tp.ox += ((idle ? 14 : 0) - tp.ox) * .2;      // tant qu'il n'a pas bougé, il attend juste à droite de son point de départ
+      const ox = Math.round(tp.ox);
+      if (e >= 1) ctx.drawImage(im, VX + ox - (d.w >> 1) - 1, top - 1);
+      else { const hd = cs.stack.length > 1 ? [0, 3] : ({ boat: [6, -6], rocket: [0, -8], drill: [19, 0] }[tp.form] || [10, 1]), fy = sy(tp.ORG + tp.pos), k = ease(e), sc = Math.min(1, .25 + e * 1.6);
+        const cxp = VX + hd[0] * (1 - k) + ox * k + Math.sin(Math.PI * e) * 8, cyp = fy + hd[1] + (y + bob - fy - hd[1]) * k - Math.sin(Math.PI * e) * 5, w = Math.max(1, Math.round(im.width * sc)), h = Math.max(1, Math.round(im.height * sc));
+        ctx.drawImage(im, Math.round(cxp - w / 2), Math.round(cyp - h / 2), w, h);
+        if (e < .5) { ctx.fillStyle = WHITE; for (let i = 0; i < 4; i++) ctx.fillRect(Math.round(VX + hd[0] + Math.cos(i * 1.6 + T * 9) * (3 + e * 14)), Math.round(fy + hd[1] + Math.sin(i * 1.6 + T * 9) * (3 + e * 14)), 1, 1); } } }      // le drone du scanner : forme et taille d'origine, couleur de ses crochets
     if (run && run.stage !== 'flip' && run.i < segs.length) { const s = segs[run.i], dd = Math.sign(s.to - s.from), LC = lvCol(cs.stack.length);
       if (mode === 'prod') { const jn = s.jn === undefined ? run.i + 1 : s.jn, k = run.stage === 'pre' ? jn - 1 : jn; if (k > 0) { const str = 'x' + k; text(str, VX - (tw(str) >> 1), top - 11, LC); } }
       else if (run.stage !== 'pre' && dd && run.k > 0 && !s.quiet) { const str = (dd > 0 ? '+' : '-') + run.k; text(str, VX - (tw(str) >> 1), top - 11, LC); } }
@@ -1631,7 +1640,8 @@ const pushLine = () => { cs.view = []; cs.hist.push({ K: cloneK(cs.toks), lvl: c
 // sur le véhicule, et un drone fait le calcul du crochet comme le ferait le véhicule. Au retour, le crochet est remplacé par le nombre obtenu.
 function openSub(b, m) {
   const f = { toks: cs.toks, last: cs.last, started: cs.started, pos, traces, nextCi, baseCi, ORG, form, vx: VX, b, m, c: LV[cs.colN++ % LV.length] };
-  cs.stack.push(f); ORG += pos; baseCi = nextCi; pos = 0; traces = []; form = 'scan'; puff = .3;
+  f.tO = T + .25; cs.stack.push(f); ORG += pos; baseCi = nextCi; pos = 0; traces = []; form = 'scan'; puff = .3;
+  beep(1300, .05, .04, .25, 'triangle'); beep(1750, .07, .04, .31, 'triangle');      // le drone du crochet sort
   cs.toks = cloneK(f.toks.slice(b + 1, m)); cs.last = null; cs.started = false; cs.comb = null; cs.cur = null; cs.hot = null;
   run = null; done = false; segs = []; ends = []; offEnd = null; drone.on = false;
   cs.view = []; cs.hist.push({ K: cloneK(cs.toks), lvl: cs.stack.length, c: topC(), head: true });
