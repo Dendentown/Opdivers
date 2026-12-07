@@ -162,7 +162,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 13 h</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 13 h 10</div>
 </div>
 <script>
 "use strict";
@@ -1073,7 +1073,7 @@ function entV(e) {
 const BANDS = [ [SPACE, '#000008'], [18.7, '#181878'], [17.4, '#3050C8'], [0, '#5C94FC'],
   [-5, '#0058F8'], [-9, '#0040C0'], [-12, '#002890'], [-15, '#001058'], [-1e9, '#00020C'] ];
 const BANDS2 = ['#000008', '#04082C', '#080C40', '#0C1454', '#0078A0', '#005878', '#003C58', '#002034', '#00060C'], BC = i => MIR ? BANDS2[i] : BANDS[i][1];
-const DXC = 24;                                   // le centre de la Terre est décalé de 24 unités à droite de la droite graduée ; les rayons sont choisis pour que la mer, le fond et chaque strate restent aux mêmes graduations sur la droite
+const DXC = 40;                                   // le centre de la Terre est décalé de 40 unités à droite de la droite graduée ; les rayons sont choisis pour que la mer, le fond et chaque strate restent aux mêmes graduations sur la droite
 const ER = 150;                                   // rayon de la Terre : son centre est à -150, on ressort de l'autre côté à -300
 const alt = v => v >= -ER ? v : -2 * ER - v;      // altitude équivalente : de l'autre côté on retrouve la roche, la mer, le ciel puis l'espace (mais un autre paysage)
 let MIR = false;                                  // vrai pendant qu'on dessine l'autre côté de la Terre (monde retourné)
@@ -1194,7 +1194,7 @@ function drawWorld() {
   drawStars(); drawCosmos(); drawMoonPlanet();
   const vT = vAt(0), vB = vAt(H), ecx = AX0 + .5 + DXC * U, yc = sy(-ER), main = ctx, o = mod(Math.round(cam * U), 32), flat = U >= 5;      // vu de près, la Terre paraît plate ; la courbure n'apparaît qu'en dézoomant
   // tout est rond : l'air, l'océan et les strates de roche et de lave sont des disques emboîtés autour du centre de la Terre
-  const edisc = (v, fill, far, px = 0) => { if (ER + v <= 0) return; const R = Math.sqrt((ER + v) * (ER + v) + DXC * DXC) * U - px; ctx.fillStyle = fill;
+  const edisc = (v, fill, far, px = 0) => { if (ER + v <= 0) return; const R = (flat ? ER + v : Math.sqrt((ER + v) * (ER + v) + DXC * DXC)) * U - px; /* vu de près : des bandes plates, exactement aux graduations */ ctx.fillStyle = fill;
     for (let y = Math.max(0, far ? yc : Math.ceil(yc - R)); y < Math.min(H, far ? yc + R : yc); y++) { const w = flat ? W : Math.sqrt(R * R - (y + .5 - yc) * (y + .5 - yc)); if (flat) ctx.fillRect(0, y, W, 1); else if (w >= .5) ctx.fillRect(Math.round(ecx - w), y, Math.round(2 * w), 1); } };
   // les détails (continent, fond, créatures, vagues) sont dessinés à plat puis courbés, colonne par colonne, pour suivre la boule
   const sag = x => { if (flat) return 0; const R2 = (ER * ER + DXC * DXC) * U * U, dx = x + .5 - ecx; return dx * dx >= R2 ? null : Math.round(ER * U - Math.sqrt(R2 - dx * dx)); };      // nul sur la droite graduée
@@ -1203,7 +1203,7 @@ function drawWorld() {
     MIR = mir;
     [[SPACE, 1], [18.7, 2], [17.4, 3], [0, 4], [-5, 5], [-9, 6], [-12, 7], [-15, 8]].forEach(([v, i]) => edisc(v, BC(i), mir));
     const P = mir ? PAT2 : PAT; let top = GROUND;
-    for (const [bot, pat] of P) { edisc(top, BLACK, mir); ctx.save(); ctx.translate(0, o); const ycs = yc; { const R = Math.sqrt((ER + top) * (ER + top) + DXC * DXC) * U - 1; ctx.fillStyle = pat;
+    for (const [bot, pat] of P) { edisc(top, BLACK, mir); ctx.save(); ctx.translate(0, o); const ycs = yc; { const R = (flat ? ER + top : Math.sqrt((ER + top) * (ER + top) + DXC * DXC)) * U - 1; ctx.fillStyle = pat;
         if (R > 0) for (let y = Math.max(0, mir ? ycs : Math.ceil(ycs - R)); y < Math.min(H, mir ? ycs + R : ycs); y++) { const w = flat ? W : Math.sqrt(R * R - (y + .5 - ycs) * (y + .5 - ycs)); if (flat) ctx.fillRect(0, y - o, W, 1); else if (w >= .5) ctx.fillRect(Math.round(ecx - w), y - o, Math.round(2 * w), 1); } }
       ctx.restore(); top = bot; }
     const camS = cam; ctx = offx; ctx.save(); ctx.clearRect(0, 0, W, H);
