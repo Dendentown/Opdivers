@@ -88,7 +88,8 @@
   #spd { font-size: 20px; letter-spacing: -2px; }
   #rnd, #crnd { background: #F8B800; box-shadow: inset 0 -8px 0 #C84C0C; }
   #crnd { display: none; } #crnd:active { box-shadow: inset 0 -2px 0 #C84C0C; }
-  body.calc #crnd { display: inline-block; } body.calc #low { gap: 6px; } body.calc #low button { width: 46px; }   /* calculatrice : une touche « ? » de plus sur la rangée du bas */
+  #pg { display: none; } #pg.on { background: #3CBCFC; }
+  body.calc #crnd, body.calc #pg { display: inline-block; } body.calc #low { gap: 5px; } body.calc #low button { width: 39px; }   /* calculatrice : une touche « ? » de plus sur la rangée du bas */
   #rnd:active { box-shadow: inset 0 -2px 0 #C84C0C; }
   @media (max-height: 640px) { #bar { zoom: .85; } }
   /* téléphone tenu en paysage : tout tient sur une ligne, console compacte, l'écran de calcul reste visible */
@@ -141,7 +142,7 @@
     </div>
     <div class="sep"></div>
     <div class="row" id="low">
-      <button id="mb" title="Menu">☰</button><button id="crnd" title="Calcul au hasard">?</button><button id="snd" title="Son">♪</button><button id="spd" title="Vitesse">››</button>
+      <button id="mb" title="Menu">☰</button><button id="crnd" title="Calcul au hasard">?</button><button id="pg" title="Calculs des crochets : à la suite sur la même page, ou à part dans des fenêtres">▤</button><button id="snd" title="Son">♪</button><button id="spd" title="Vitesse">››</button>
       <button id="z-" title="Dézoomer">⊖</button><button id="z+" title="Zoomer">⊕</button>
     </div>
   </div>
@@ -1388,7 +1389,7 @@ function drawHUD() {
     // La page de calcul reste affichée. Chaque sous-programme (scanner en cours, ou page rouverte d'un toucher sur son nombre)
     // s'ouvre par-dessus dans une petite fenêtre à sa couleur ; un sous-programme dans un sous-programme = une fenêtre sur la fenêtre.
     const lastRow = cs.hist[cs.hist.length - 1];
-    const mk = rows => rows.map(row => { const r = row.K; return r.map((k, i) => {
+    const tokItem = (row, i) => { const r = row.K, k = r[i];
       const lastL = row === lastRow, hot = lastL && cs.phase === 'run' && cs.hot && i >= cs.hot[0] && i <= cs.hot[1];
       const sw = hot && cs.cur !== null && r[cs.cur] && r[cs.cur].o === 'x' && r[cs.cur - 1] && r[cs.cur + 1] && r[cs.cur - 1].v < 0 && r[cs.cur + 1].v > 0;   // produit de signes contraires : longueur à gauche, nombre de fois à droite
       const mvB = run && run.stage === 'move' && !on, isX = hot && cs.cur !== null && r[cs.cur] && r[cs.cur].o === 'x';
@@ -1397,7 +1398,29 @@ function drawHUD() {
           : hot ? (cs.cur === null ? C2 : i === cs.cur ? (on ? SCRW : '#F878F8')
           : ((i < cs.cur) !== sw ? C2 : (isX && mvB ? SCRW : C2))) : lastL && cs.phase === 'end' ? (onR ? CR : SCRW) : row.lvl ? row.c : lastL || cs.phase === 'edit' ? SCRW : GREY;
       const fl = cs.flash && T < cs.flash.t && cs.flash.list.some(f => f.row === row && i >= f.i0 && i <= f.i1);      // l'opération (ou le crochet) d'une flèche touchée clignote
-      return [txt(k, cs.phase === 'edit' && i === r.length - 1), fl ? (((T * 5) | 0) % 2 ? WHITE : row.lvl ? row.c : C2) : row.lvl && col === C2 ? row.c : col, k.sid]; }); });      // dans un sous-programme, jamais de jaune : tout reste de sa couleur
+      return [txt(k, cs.phase === 'edit' && i === r.length - 1), fl ? (((T * 5) | 0) % 2 ? WHITE : row.lvl ? row.c : C2) : row.lvl && col === C2 ? row.c : col, k.sid, !!fl]; };
+    // ligne composée (crochets écrits à la suite) : chaque élément garde la couleur et le clignotement de l'élément d'origine ; le crochet prend la couleur de son scanner
+    const mk = rows => { const lastD = rows[rows.length - 1], blink = ((T * 5) | 0) % 2; return rows.map(row => { if (!row.comp) return row.K.map((k, i) => tokItem(row, i));
+        const its = row.K.map((k, j) => tokItem(row.src[j].row, row.src[j].i)), open = {};
+        row.src.forEach((sr, j) => { if (!sr.br) return; if (open[sr.br] === undefined) { open[sr.br] = j; return; } const a = open[sr.br]; if (its[a][3] && its[j][3]) for (let q = a + 1; q < j; q++) its[q][3] = true; });      // un crochet entier clignote : son contenu aussi
+        return its.map((it, j) => { const sr = row.src[j], c = row.col[j];
+          if (it[3]) it[1] = blink ? WHITE : c || C2; else if (c && (it[1] === GREY || it[1] === SCRW || sr.row.K[sr.i].t !== 'n')) it[1] = c; else if (row === lastD && it[1] === GREY && cs.phase !== 'end') it[1] = SCRW; return it; }); }); };
+    // Calculs des crochets à la suite : on réécrit à chaque étape tout le calcul de départ, le crochet en cours dans la couleur de son scanner (un crochet dans un crochet : une autre couleur)
+    let brN = 0;
+    const inlineRows = () => { const sub = new Map(), kid = new Map();      // ligne -> { méta, couleur } de sa page ; ligne d'ouverture -> page ouverte
+      const reg = (rows, meta, closed) => { if (!rows.length || !meta || !meta.row) return; const o = { rows, meta, c: rows[0].c, closed }; for (const r of rows) sub.set(r, o); kid.set(meta.row, o); };
+      for (const k in cs.subs) reg(cs.subs[k], cs.subMeta[k], true);
+      cs.stack.forEach((f, d) => reg(cs.hist.filter(r => r.lvl === d + 1), { row: f.srcRow, i0: f.bi, i1: f.mi }, false));
+      const full = row => { const o = sub.get(row); if (!o) return { K: row.K, src: row.K.map((k, i) => ({ row, i })), col: row.K.map(() => null) };
+        const P = full(o.meta.row), a = P.src.findIndex(q => q.row === o.meta.row && q.i === o.meta.i0), z = P.src.findIndex(q => q.row === o.meta.row && q.i === o.meta.i1); if (a < 0 || z < a) return P;
+        const one = row.K.length === 1, mid = row.K.map((k, i) => ({ k, src: { row, i }, col: k.sid ? null : o.c }));
+        const br = ++brN, parts = one ? mid : [{ k: P.K[a], src: Object.assign({}, P.src[a], { br }), col: o.c }, ...mid, { k: P.K[z], src: Object.assign({}, P.src[z], { br }), col: o.c }];
+        return { K: [...P.K.slice(0, a), ...parts.map(q => q.k), ...P.K.slice(z + 1)], src: [...P.src.slice(0, a), ...parts.map(q => q.src), ...P.src.slice(z + 1)], col: [...P.col.slice(0, a), ...parts.map(q => q.col), ...P.col.slice(z + 1)] }; };
+      const out = [], emit = row => { const chain = []; let t = row; while (kid.get(t)) { const o = kid.get(t); chain.push(o); t = o.rows[0]; }      // crochets ouverts depuis cette ligne, du plus extérieur au plus intérieur
+        const F = full(t); out.push({ K: F.K, src: F.src, col: F.col, comp: true, lvl: 0, of: row });
+        for (let c = chain.length - 1; c >= 0; c--) { const o = chain[c]; o.rows.forEach((r, i) => { if (i && !(o.closed && i === o.rows.length - 1 && r.K.length === 1)) emit(r); }); } };      // la dernière ligne d'un crochet refermé (son nombre) est la ligne suivante du calcul
+      for (const r of cs.hist) if (!r.lvl) emit(r);
+      return out; };
     const fit = (lines, Wa) => lines.reduce((q, l) => Math.min(q, Wa / ((l.reduce((n, p) => n + p[0].length, 0) + 2) * 6 + 4)), 99);
     // une seule taille de police par page, tous les « = » alignés ; rend la liste des nombres qu'on peut toucher
     const paint = (g, rows, lines, k, ox, oy) => { const hs = [], h = Math.ceil(12 * k), d = Math.ceil(k); let y = oy;
@@ -1409,7 +1432,7 @@ function drawHUD() {
           if (sid && cs.phase !== 'edit') { hs.push({ x0, x1: x, y0: y - 2, y1: y + h - 2, sid }); g.fillStyle = c; const uy = Math.round(y + 8 * k); for (let u = x0; u < x - 2 * k; u += 2 * k) g.fillRect(Math.round(u), uy, d, d); } }
         y += h; }); return hs; };
     const sc = sc0, Wp = Math.max(60, sc.clientWidth - 30), big = Math.max(1.5, Math.min(Wp / 83, sc.clientHeight / 40));   // au moins trois lignes visibles
-    const rows = cs.phase === 'edit' ? [{ K: cs.toks, lvl: 0 }] : cs.hist.filter(r => !r.lvl), lines = mk(rows);
+    const rows = cs.phase === 'edit' ? [{ K: cs.toks, lvl: 0 }] : cs.winMode ? cs.hist.filter(r => !r.lvl) : inlineRows(), lines = mk(rows);
     if (cs.phase === 'edit') { const l = cs.toks[cs.toks.length - 1]; if (!l || !(l.t === 'n' && l.edit && l.s === '')) lines[0].push([cur, SCRW]); }
     const k0 = Math.max(.6, Math.min(big, fit(lines, Wp))), Hp = Math.max(1, lines.length * Math.ceil(12 * k0) + 6);
     if (cc.width !== Wp || cc.height !== Hp) { cc.width = Wp; cc.height = Hp; cc.style.width = Wp + 'px'; cc.style.height = Hp + 'px'; stick = true; }
@@ -1417,11 +1440,11 @@ function drawHUD() {
     if (cs.phase === 'edit') sc.scrollTop = 0;
     cx.clearRect(0, 0, Wp, Hp);
     hits = paint(cx, rows, lines, k0, 0, 3);
-    if (cs.flash && cs.flash.scroll) { cs.flash.scroll = false; const ix = rows.indexOf(cs.flash.row); if (ix >= 0) { stick = false; sc.scrollTop = Math.max(0, 3 + ix * Math.ceil(12 * k0) - (sc.clientHeight >> 1)); } }
+    if (cs.flash && cs.flash.scroll) { cs.flash.scroll = false; const ix = rows.findIndex(r => r === cs.flash.row || r.of === cs.flash.row); if (ix >= 0) { stick = false; sc.scrollTop = Math.max(0, 3 + ix * Math.ceil(12 * k0) - (sc.clientHeight >> 1)); } }
     // fenêtres des sous-programmes
     const list = [];
-    for (let d = 1; d <= cs.stack.length; d++) { const r = cs.hist.filter(q => q.lvl === d); if (r.length) list.push({ rows: r }); }
-    for (const sid of cs.view) if (cs.subs[sid]) list.push({ rows: cs.subs[sid], view: true });
+    if (cs.winMode) { for (let d = 1; d <= cs.stack.length; d++) { const r = cs.hist.filter(q => q.lvl === d); if (r.length) list.push({ rows: r }); }
+      for (const sid of cs.view) if (cs.subs[sid]) list.push({ rows: cs.subs[sid], view: true }); }
     const Ww = sc.clientWidth, Hh = sc.clientHeight;
     if (wc.width !== Ww || wc.height !== Hh) { wc.width = Ww; wc.height = Hh; wc.style.width = Ww + 'px'; wc.style.height = Hh + 'px'; }
     wc.style.left = sc.offsetLeft + 'px'; wc.style.top = sc.offsetTop + 'px';
@@ -1929,6 +1952,7 @@ function related(src) {
 // sur le véhicule, et un drone fait le calcul du crochet comme le ferait le véhicule. Au retour, le crochet est remplacé par le nombre obtenu.
 function openSub(b, m) {
   const f = { srcRow: cs.hist[cs.hist.length - 1], toks: cs.toks, last: cs.last, started: cs.started, pos, traces, nextCi, baseCi, ORG, form, vx: VX, b, m, c: LV[cs.colN++ % LV.length] };
+  { const r = f.srcRow, ixU = j => { const u = cs.toks[j] && cs.toks[j].u, i = r && u !== undefined ? r.K.findIndex(k => k.u === u) : -1; return i < 0 ? j : i; }; f.bi = ixU(b); f.mi = ixU(m); }
   if (!cs.stack.length) ORG += pos;           // le repère est toujours le véhicule : le 0 d'un crochet, même imbriqué, est sur lui
   cs.stack.push(f); baseCi = nextCi; pos = 0; traces = []; form = 'scan'; puff = .3;
   cs.toks = cloneK(f.toks.slice(b + 1, m)); cs.last = null; cs.started = false; cs.comb = null; cs.cur = null; cs.hot = null;
@@ -1941,7 +1965,7 @@ function closeSub() {
   const snap = { stack: cs.stack.slice(), ORG, pos, traces: traces.slice(), nextCi, baseCi }, f = cs.stack.pop();
   ORG = f.ORG; pos = f.pos; traces = f.traces; nextCi = f.nextCi; baseCi = f.baseCi; form = f.form; puff = .3;
   let h0 = cs.hist.length - 1; while (h0 > 0 && !(cs.hist[h0].head && cs.hist[h0].lvl === cs.stack.length + 1)) h0--;
-  const sid = ++cs.sidN; cs.subs[sid] = cs.hist.splice(h0); cs.snaps[sid] = snap; cs.subMeta[sid] = { row: f.srcRow, i0: f.b, i1: f.m };   // et l'image du scanner, pour la revoir              // ses lignes sont repliées : on les rouvre en touchant le nombre
+  const sid = ++cs.sidN; cs.subs[sid] = cs.hist.splice(h0); cs.snaps[sid] = snap; cs.subMeta[sid] = { row: f.srcRow, i0: f.bi, i1: f.mi };   // et l'image du scanner, pour la revoir              // ses lignes sont repliées : on les rouvre en touchant le nombre
   f.toks.splice(f.b, f.m - f.b + 1, { t: 'n', v, sid, sc: fc });           // un nombre comme un autre : c'est le véhicule qui fait la suite ; sid = page de calcul à rouvrir
   cs.toks = f.toks; cs.last = f.last; cs.started = f.started; cs.comb = null; cs.cur = null; cs.hot = [f.b, f.b];
   run = null; done = false; segs = []; ends = []; offEnd = null; drone.on = false;
@@ -2148,6 +2172,7 @@ function randCalc() {
     if (Number.isInteger(v) && Math.abs(v) <= 40 && Math.abs(v) > 0) return e; }
   return '8-(2+4)';
 }
+$('pg').onclick = () => { cs.winMode = !cs.winMode; cs.view = []; $('pg').classList.toggle('on', cs.winMode); $('pg').textContent = cs.winMode ? '▣' : '▤'; stick = true; };      // crochets : calculs à la suite (par défaut) ou dans des fenêtres à part
 $('crnd').onclick = () => { calcKey('c'); for (const k of randCalc()) calcKey(k); };      // le calcul s'écrit ; c'est « = » qui le lance
 $('rnd').onclick = () => { if (mode === 'quot') { const r6 = () => { let n = 0; while (!n) n = Math.round(rnd(-6, 6)); return n; }; const d = r6(); setAB(d * r6(), d); reset(); return; }      // « ? » choisit les nombres ; c'est ▶ qui lance
   const r = () => { let n = 0; const m = mode === 'prod' ? 6 : 10; while (!n) n = Math.round(rnd(-m, m)); return n; }; setAB(r(), r()); reset(); };
