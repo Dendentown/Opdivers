@@ -156,7 +156,7 @@
 <script>
 "use strict";
 /* ============ OPDIVERS — somme de nombres relatifs ============ */
-const W = 288, H = 270, HUD = 0, CY = 135, AX0 = 104, VX0 = AX0 + 32;
+const W = 288, H = 270, HUD = 0, CY = 135, AX0 = 104, VX0 = AX0 + 26;
 let AX = AX0, VX = VX0, axF = AX0, vxF = VX0;   // la droite graduée et le véhicule peuvent se décaler pour laisser la place aux flèches
 const CX = ci => AX + 13 + 11 * ci;             // abscisse d'une colonne de flèches
 let ORG = 0, baseCi = 0;                        // sous-programme : origine déplacée sur le véhicule figé, première colonne libre
@@ -287,44 +287,30 @@ const ABYSS = S([
   "....kdk..........kdk....",
   "....kk.k........k.kk...."]);
 // petit drone traceur : une forme par milieu (air, mer, espace, sous terre) ; sous l'eau, un seul modèle quelle que soit la profondeur
-// les engins sont un peu plus gros que leur dessin d'origine : chaque image est agrandie une fois pour toutes
-const VS = 1.5;
-[SUB, BOAT, ROCKET, ROCKET_OPEN, NOSE_UP, NOSE_SIDE, ...HELI].forEach(function grow(sp) { if (sp.big) return; sp.big = true;
-  const w = Math.round(sp.w * VS), h = Math.round(sp.h * VS), mk = src => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0, w, h); return c; };
-  const same = sp.f === sp.c; sp.c = mk(sp.c); sp.f = same ? sp.c : mk(sp.f); sp.w = w; sp.h = h; });
 const DRONE = { air: S([          // quadricoptère : deux rotors, cabine vitrée, patins
-  "kkkkk.....kkkkk",
-  "..k.........k..",
-  ".kkkkkkkkkkkkk.",
-  ".kwwwwkckwwwwk.",
-  ".kwwwkccckwwwk.",
-  "..kkwwkkkwwkk..",
-  "....kkkkkkk....",
-  "...kk.....kk..."]), sea: S([     // mini sous-marin : kiosque, hublots, hélice
-  "......kkk......",
-  "......kwk......",
-  "y..kkkkkkkkkk..",
-  "ykkwwwwwwwwwwk.",
-  "ykwwkckwwkckwwk",
-  "ykkwwwwwwwwwwk.",
-  "y..kkkkkkkkkk..",
-  ".....kk..kk...."]), space: S([   // petit satellite : panneaux solaires, antenne
-  "cc...kkkkk...cc",
-  "cckkkwwwwwkkkcc",
-  "cc.kwwkckwwk.cc",
-  "cckkkwwwwwkkkcc",
-  "cc...kkkkk...cc",
-  ".......k.......",
-  "......kyk......",
-  ".......k......."]), dig: S([     // taupe mécanique : chenilles, foret à l'avant
-  "..kkkkkkk......",
-  ".kwwwwwwwkk....",
-  "kwwkckwwwdlkk..",
-  "kwwwwwwwddllllk",
-  "kwwwwwwwwdlkk..",
-  ".kkkkkkkkkk....",
-  "..kd.kd.kd.k...",
-  "..kk.kk.kk....."]) };
+  "kkkk...kkkk",
+  ".k.......k.",
+  "kkkkkkkkkkk",
+  "kwwwkckwwwk",
+  ".kkwwwwwkk.",
+  "..kk...kk.."]), sea: S([     // mini sous-marin : kiosque, hublots, hélice
+  "....kkk....",
+  "y.kkkwkkkk.",
+  "ykwwwwwwwwk",
+  "ykwckwwckwk",
+  "y.kkkkkkkk."]), space: S([   // petit satellite : panneaux solaires, antenne
+  "cc..kkk..cc",
+  "cckkwwwkkcc",
+  "cc.kwcwk.cc",
+  "cckkwwwkkcc",
+  "....kkk....",
+  ".....y....."]), dig: S([     // taupe mécanique : chenilles, foret à l'avant
+  ".kkkkkk....",
+  "kwwwwwwkk..",
+  "kwckwwdlllk",
+  "kwwwwwwkk..",
+  ".kkkkkkk...",
+  ".kd.kd.k..."]) };
 // engin de forage : cabine sur chenilles, une grosse tête de forage conique en bas et une autre en haut pour remonter (deux images)
 const drillRows = sw => {
   const tr = (c, body) => 'k' + c + 'k' + body + 'k' + c + 'k';
@@ -337,7 +323,6 @@ const drillRows = sw => {
     .concat(cn);
 };
 const DRILL = [S(drillRows(false)), S(drillRows(true))];
-DRILL.forEach(sp => { const w = Math.round(sp.w * VS), h = Math.round(sp.h * VS), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(sp.c, 0, 0, w, h); sp.c = sp.f = c; sp.w = w; sp.h = h; });
 const VENT = S([
   "..kkkk..",
   ".koyyok.",
@@ -532,7 +517,7 @@ function initAmb() {
 }
 function ambSound(dt) {
   if (!ac) return; if (!ambA) { try { initAmb(); } catch (e) { ambA = {}; } } if (!ambA.master) return;
-  const v = pos + ORG, t = ac.currentTime, set = (g, val) => g.gain.setTargetAtTime(val, t, .5), cl = x => Math.max(0, Math.min(1, x));
+  const v = alt(pos + ORG), t = ac.currentTime, set = (g, val) => g.gain.setTargetAtTime(val, t, .5), cl = x => Math.max(0, Math.min(1, x));
   set(ambA.master, mute || document.hidden ? 0 : 1);
   set(ambA.waves, v > -.6 && v < 8 ? .05 * cl(1 - Math.max(0, v) / 8) : 0);                // vagues : sur l'eau et juste au-dessus
   set(ambA.wind, v > 9 && v < SPACE ? .035 * cl((v - 9) / 4) * cl((SPACE - v) / 2) : 0);    // vent léger : plus haut dans le ciel
@@ -595,7 +580,7 @@ function gTip(g, t) {
   if (g.kind === 'quot') return { x: g.px, v: g.o + (t < g.t1 ? a * gFrac(g, t) : t < g.td0 ? a : t < g.td1 ? a + (g.p1 - a) * ease((t - g.td0) / (g.td1 - g.td0)) : g.p1) };
   const f = gFrac(g, t), n = g.parts.length, j = Math.min(n - 1, Math.floor(f * n)); return { x: g.px, v: g.parts[0].from + g.total * f, f }; }
 // trappe du véhicule, toujours sur son flanc droit : [dx, dy] en pixels par rapport au centre
-const hatchOf = fm => fm === 'scan' ? [13, 0] : fm === 'boat' ? [9, -9] : fm === 'rocket' ? [0, -12] : fm === 'drill' ? [21, 0] : [15, 2];
+const hatchOf = fm => fm === 'scan' ? [13, 0] : fm === 'boat' ? [6, -6] : fm === 'rocket' ? [0, -8] : fm === 'drill' ? [14, 0] : [10, 1];
 const hatch = () => hatchOf(form);
 const ease = u => u * u * (3 - 2 * u);
 const rnd = (lo, hi) => lo + Math.random() * (hi - lo);
@@ -896,19 +881,19 @@ function drawGround() {
     { const w = Math.round(66 * k), h = Math.round(34 * k), y = sy(TREX_V); if (y > HUD - 20 && y < H + 20) ctx.drawImage(TREX, Math.round(TREX_X - w / 2), y - (h >> 1), w, h); }
     const w = Math.round(96 * k), h = Math.round(46 * k), y = sy(CAVE_V);
     if (y > HUD - 30 && y < H + 30) ctx.drawImage(CAVE[((T * 1.5) | 0) % 2], Math.round(CAVE_X - w / 2), y - (h >> 1), w, h);
-    { const w = Math.round(100 * k), h = Math.round(50 * k), y = sy(CULT_V); if (y > HUD - 30 && y < H + 30) ctx.drawImage(CULT[((T * 1.6) | 0) % 2], Math.round(CAVE_X - 3 * k - w / 2), y - (h >> 1), w, h); }
+    if (!MIR) { const w = Math.round(100 * k), h = Math.round(50 * k), y = sy(CULT_V); if (y > HUD - 30 && y < H + 30) ctx.drawImage(CULT[((T * 1.6) | 0) % 2], Math.round(CAVE_X - 3 * k - w / 2), y - (h >> 1), w, h); }
   }
   // le tunnel colle à l'engin de forage ; juste derrière lui il reste un court boyau où la terre s'écroule et se referme doucement
   { const fr = cs.stack.length ? cs.stack[0] : null, fm = fr ? fr.form : form, pv = fr ? fr.pos : pos, px = fr ? fr.vx : VX;
-    if (fm === 'drill') { const yc = sy(pv), yMin = Math.max(HUD, sy(GROUND)), row = (y, w) => { if (y < yMin || y >= H || w < 1) return; ctx.fillStyle = BLACK; ctx.fillRect(px - w - 1, y, 2 * w + 2, 1); ctx.fillStyle = '#140808'; ctx.fillRect(px - w, y, 2 * w, 1); };
+    if (fm === 'drill' && (pv < -ER) === MIR) { const yc = sy(alt(pv)), yMin = Math.max(HUD, sy(GROUND)), row = (y, w) => { if (y < yMin || y >= H || w < 1) return; ctx.fillStyle = BLACK; ctx.fillRect(px - w - 1, y, 2 * w + 2, 1); ctx.fillStyle = '#140808'; ctx.fillRect(px - w, y, 2 * w, 1); };
       // la paroi épouse l'engin avec un peu de jeu : large au niveau de la cabine, resserrée autour de la tête qui creuse.
       // Du côté d'où il vient (au-dessus quand il descend, en dessous quand il remonte) il reste un boyau qui se referme, sans coin de terre contre la tête
-      const ends = digTail || [pv, pv], lagU = Math.abs(sy(ends[1]) - yc), lagD = Math.abs(sy(ends[0]) - yc);
-      for (let d = -22; d <= 22; d++) { const ad = Math.abs(d), hug = ad <= 9 ? 21 : Math.max(4, 28 - ad), lag = d < 0 ? lagU : lagD; row(yc + d, Math.max(hug, Math.min(21, lag * 1.6))); }
-      for (const up of [true, false]) { const len = (up ? lagU : lagD) - 20;        // longueur du boyau, en pixels
-        for (let i = 1; i <= len; i++) { const y = yc + (up ? -20 - i : 20 + i), t = i / Math.max(len, 46), n = Math.round(-vAt(y) * U);
-          row(y, Math.round(20 * (1 - .9 * t * t)) - (hsh(n * 1.3) < .2 + .5 * t ? 1 : 0) - (hsh(n * 2.7 + ((T * 3) | 0)) < .5 * t ? 1 : 0)); }
-        if (len > 2) for (let i = 0; i < 7; i++) { const q = (T * (.5 + hsh(i) * .5) + hsh(i * 3.1)) % 1, i0 = 2 + hsh(i * 5.3) * (len - 2), yy = yc + (up ? -20 - i0 + q * 6 : 20 + i0 + q * 3), xx = px + Math.round((hsh(i * 7.7) - .5) * 30 * (1 - i0 / Math.max(len, 46)));
+      const e0 = digTail || [pv, pv], ends = MIR ? [alt(e0[1]), alt(e0[0])] : e0, lagU = Math.abs(sy(ends[1]) - yc), lagD = Math.abs(sy(ends[0]) - yc);
+      for (let d = -15; d <= 15; d++) { const ad = Math.abs(d), hug = ad <= 6 ? 14 : Math.max(3, 19 - ad), lag = d < 0 ? lagU : lagD; row(yc + d, Math.max(hug, Math.min(14, lag * 1.6))); }
+      for (const up of [true, false]) { const len = (up ? lagU : lagD) - 13;        // longueur du boyau, en pixels
+        for (let i = 1; i <= len; i++) { const y = yc + (up ? -13 - i : 13 + i), t = i / Math.max(len, 39), n = Math.round(-vAt(y) * U);
+          row(y, Math.round(13 * (1 - .9 * t * t)) - (hsh(n * 1.3) < .2 + .5 * t ? 1 : 0) - (hsh(n * 2.7 + ((T * 3) | 0)) < .5 * t ? 1 : 0)); }
+        if (len > 2) for (let i = 0; i < 7; i++) { const q = (T * (.5 + hsh(i) * .5) + hsh(i * 3.1)) % 1, i0 = 2 + hsh(i * 5.3) * (len - 2), yy = yc + (up ? -13 - i0 + q * 6 : 13 + i0 + q * 3), xx = px + Math.round((hsh(i * 7.7) - .5) * 20 * (1 - i0 / Math.max(len, 39)));
           if (yy >= yMin && yy < H) { ctx.fillStyle = i % 2 ? '#8C6844' : '#5C4028'; ctx.fillRect(xx, Math.round(yy), 1 + (i % 3 === 0), 1); } }   // mottes de terre qui tombent
       }
     } }
@@ -956,6 +941,9 @@ function entV(e) {
 
 const BANDS = [ [SPACE, '#000008'], [18.7, '#181878'], [17.4, '#3050C8'], [0, '#5C94FC'],
   [-5, '#0058F8'], [-9, '#0040C0'], [-12, '#002890'], [-15, '#001058'], [-1e9, '#00020C'] ];
+const ER = 150;                                   // rayon de la Terre : son centre est à -150, on ressort de l'autre côté à -300
+const alt = v => v >= -ER ? v : -2 * ER - v;      // altitude équivalente : de l'autre côté, tout est symétrique (mer, ciel, espace)
+let MIR = false;                                  // vrai pendant qu'on dessine l'autre côté de la Terre (monde retourné)
 const band = v => { for (let i = 0; i < BANDS.length; i++) if (v >= BANDS[i][0]) return i; return BANDS.length - 1; };
 const vAt = y => cam + (CY - y) / U;
 const mod = (n, m) => ((n % m) + m) % m;
@@ -966,8 +954,8 @@ function disc(cx, cy, r, col) {
   for (let dy = -r; dy <= r; dy++) { const w = Math.round(Math.sqrt(r * r - dy * dy)); ctx.fillRect(cx - w, cy + dy, 2 * w + 1, 1); }
 }
 
-// espace lointain : au-dessus de +35 une planète avec ses soucoupes en orbite, puis de +60 à +100 le Soleil, une énorme boule qu'on finit par dépasser
-const SUN = 60, SUNR = 20;
+// espace lointain : au-dessus de +35 une planète avec ses soucoupes en orbite, puis, bien plus loin, le Soleil : une boule plus grosse que la Terre, de +200 à +600
+const SUN = 200, SUNR = 200;
 function drawCosmos() {
   const k = Math.min(1, U / 10);
   // planète et soucoupes
@@ -1006,7 +994,7 @@ function drawCosmos() {
     ctx.fillStyle = '#F8F878'; for (let i = 0; i < 30; i++) { const tt = Math.floor(T * 3 + i * .37), x = (hsh(i * 7.1 + tt * 1.9) * W) | 0, y = HUD + ((hsh(i * 2.3 + tt) * (H - HUD)) | 0); if (Math.hypot(x - cxp, y - cyp) < R - 8 * d) ctx.fillRect(x, y, 2, 1); }
   }
 }
-function drawBackground() {
+function drawBands() {
   let prev = -1, y0 = HUD;
   for (let y = HUD; y <= H; y++) {
     const bi = y < H ? band(cam + (CY - y - 0.5) / U) : -2;
@@ -1024,13 +1012,15 @@ function drawBackground() {
     ctx.fillStyle = BANDS[i + 1][1]; for (let x = 0; x < W; x += 2) ctx.fillRect(x + (i & 1), y - 1, 1, 1);
     ctx.fillStyle = BANDS[i][1];     for (let x = 1; x < W; x += 2) ctx.fillRect(x, y, 1, 1);
   }
-  // étoiles (espace) et plancton lumineux (abysses), en parallaxe
+}
+function drawStars() {            // partout hors de l'atmosphère de la Terre
   for (const s of stars) {
-    const y = HUD + Math.floor(mod(s.y + cam * U * .6, H - HUD));
-    if (vAt(y) < SPACE - .4) continue;
+    const y = HUD + Math.floor(mod(s.y + cam * U * .6, H - HUD)), dv = vAt(y) + ER, dx = (s.x - AX0) / U;
+    if (dx * dx + dv * dv < (ER + SPACE - .4) * (ER + SPACE - .4)) continue;
     if ((T * .7 + s.ph) % 1 < .85) { ctx.fillStyle = s.ph < .2 ? '#F8B800' : WHITE; ctx.fillRect(s.x, y, 1, 1); }
   }
-  drawCosmos();
+}
+function drawPlankton() {
   if (U < 5) return;
   // abysses : petites bulles qui montent lentement, hors du couloir central
   for (const s of plankton) {
@@ -1042,13 +1032,49 @@ function drawBackground() {
     if (s.ph < .5) { ctx.fillRect(x, y - 1, 2, 1); ctx.fillRect(x, y + 2, 2, 1); ctx.fillRect(x - 1, y, 1, 2); ctx.fillRect(x + 2, y, 1, 2); }
     else { ctx.fillRect(x, y, 1, 1); ctx.fillRect(x + 1, y + 1, 1, 1); ctx.fillRect(x, y + 1, 1, 1); ctx.fillRect(x + 1, y, 1, 1); }
   }
-  // soleil, lune, planète (suivent le zoom)
+}
+function drawSkySun() {
   const k = Math.min(2, U / 10); if (k < .15) return;
   const R = r => Math.max(1, Math.round(r * k));
-  let y = sy(6.3); if (y > HUD - 20 && y < H + 20) { disc(36, y, R(10), BLACK); disc(36, y, R(9), '#F8B800'); if (k >= 1) disc(34, y - 2, 4, '#FCE0A8'); }
-  y = sy(25.5); if (y > HUD - 20 && y < H + 20) { disc(W - 28, y, R(9), '#BCBCBC'); if (k >= 1) { disc(W - 31, y - 3, 2, '#7C7C7C'); disc(W - 24, y + 2, 3, '#7C7C7C'); disc(W - 30, y + 5, 1, '#7C7C7C'); } }
+  const y = sy(6.3); if (y > HUD - 20 && y < H + 20) { disc(36, y, R(10), BLACK); disc(36, y, R(9), '#F8B800'); if (k >= 1) disc(34, y - 2, 4, '#FCE0A8'); }
+}
+function drawMoonPlanet() {
+  const k = Math.min(2, U / 10); if (k < .15) return;
+  const R = r => Math.max(1, Math.round(r * k));
+  let y = sy(25.5); if (y > HUD - 20 && y < H + 20) { disc(W - 28, y, R(9), '#BCBCBC'); if (k >= 1) { disc(W - 31, y - 3, 2, '#7C7C7C'); disc(W - 24, y + 2, 3, '#7C7C7C'); disc(W - 30, y + 5, 1, '#7C7C7C'); } }
   y = sy(32); if (y > HUD - 20 && y < H + 20) { disc(52, y, R(8), '#3CBCFC'); if (k >= 1) { ctx.fillStyle = '#0058F8'; ctx.fillRect(46, y - 3, 13, 1); ctx.fillRect(45, y + 2, 15, 1);
     ctx.fillStyle = '#D4ECFC'; ctx.fillRect(38, y, 29, 1); ctx.fillStyle = '#3CBCFC'; ctx.fillRect(46, y, 13, 1); } }      // petite planète bleue à anneau
+}
+// Le monde est une boule : la Terre, de 0 (le dessus) à -300 (le dessous), avec son noyau au centre.
+// La moitié du bas est la même que celle du haut, retournée : on y retrouve la roche, la mer, le ciel puis l'espace.
+function drawWorld() {
+  ctx.fillStyle = '#000008'; ctx.fillRect(0, 0, W, H);
+  drawStars(); drawCosmos(); drawMoonPlanet();
+  const vT = vAt(0), vB = vAt(H), cxp = AX0 + .5;
+  for (const mir of [false, true]) {
+    if (mir ? vB >= -ER : vT <= -ER) continue;          // cette moitié n'est pas à l'écran
+    const camS = cam; MIR = mir; ctx.save();
+    if (mir) { cam = -2 * ER - cam; ctx.translate(0, 2 * CY); ctx.scale(1, -1); }
+    const yc = sy(-ER), circ = r => { ctx.beginPath(); ctx.arc(cxp, yc, r * U, 0, 6.2832); ctx.clip(); };
+    ctx.beginPath(); ctx.rect(0, yc - 1e5, W, 1e5); ctx.clip();
+    ctx.save(); circ(ER + SPACE + 1.5);                // atmosphère, puis mer
+    drawBands();
+    ctx.fillStyle = BANDS[3][1]; ctx.beginPath(); ctx.rect(0, sy(0), W, 1e5); ctx.arc(cxp, yc, (ER + 1.5) * U, 0, 6.2832); ctx.fill('evenodd');      // sur les côtés de la boule : du ciel, pas de la mer
+    if (!mir) drawSkySun();
+    ctx.restore();
+    ctx.save(); circ(ER + 1.5); drawPlankton(); ctx.restore();
+    const ents = back => { ctx.save(); ctx.beginPath(); ctx.arc(cxp, yc, (ER + SPACE + 1.5) * U, 0, 6.2832); ctx.rect(0, sy(SPACE) - 1e5, W, 1e5); ctx.clip(); drawEnts(back); ctx.restore(); };
+    ents(true);
+    ctx.save(); circ(ER + 5); drawRock(); drawGround(); drawLand(); drawMagma(); ctx.restore();
+    ents(false);
+    ctx.save(); circ(ER + 1.5); drawBubbles(); drawWaves(); ctx.restore();
+    ctx.restore(); cam = camS;
+  }
+  MIR = false;
+  // le noyau de la Terre, au centre
+  { const yc = sy(-ER), rr = 24 * U; if (yc > -rr * 1.4 && yc < H + rr * 1.4) { const pu = 1 + .03 * Math.sin(T * 2.2);
+      [[1.3, '#F83800', .35], [1.1, '#F87800', 1], [.94, '#F8B800', 1], [.64, '#F8F878', 1], [.3, '#FCFCFC', 1]].forEach(([f, c, al]) => { ctx.globalAlpha = al; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(cxp, yc, Math.max(1, rr * f * pu), 0, 6.2832); ctx.fill(); });
+      ctx.globalAlpha = 1; } }
 }
 
 function drawEnts(back) {
@@ -1110,7 +1136,7 @@ function arrowPx(x, y0, y1, col) {
 
 // trappe ouverte d'un véhicule : le cône du nez qui bascule (fusée), ou un volet sur le flanc droit (bateau, sous-marin, hélicoptère, engin de forage)
 function hatchArt(fm, vx, y, top, bobv, door) {
-  if (fm === 'rocket') { const tx = vx + 3, ty = top - (door < 1 ? 5 : 2); if (door < 1) spr(NOSE_UP, tx, ty); else spr(NOSE_SIDE, tx + 2, ty + 2); return; }
+  if (fm === 'rocket') { const tx = vx + 2, ty = top - (door < 1 ? 3 : 1); if (door < 1) spr(NOSE_UP, tx, ty); else spr(NOSE_SIDE, tx + 1, ty + 1); return; }
   const hp = hatchOf(fm), hx = vx + hp[0], hy = y + hp[1] + bobv;
   ctx.fillStyle = BLACK; ctx.fillRect(hx - 3, hy - 4, 4, 8);
   ctx.fillStyle = '#3CBCFC'; ctx.fillRect(hx - 2, hy - 3, 1, 6);
@@ -1122,12 +1148,12 @@ function drawVehicle() {
   const bob = Math.round(Math.sin(T * 3) * 1);
   const y = Math.round(CY - (pos + ORG - cam) * U);
   // repère pointillé jusqu'à la droite graduée
-  ctx.fillStyle = WHITE; for (let x = AX + 6; x < VX - 20; x += 4) ctx.fillRect(x, y, 2, 1);
+  ctx.fillStyle = WHITE; for (let x = AX + 6; x < VX - 14; x += 4) ctx.fillRect(x, y, 2, 1);
   let top;
   if (form === 'scan') {        // sous-programme : le véhicule reste le repère (le 0 est sur lui) ; chaque crochet a son drone, qui sort du véhicule quand son calcul commence
     const tp = cs.stack[cs.stack.length - 1], v0 = cs.stack[0], vy = sy(v0.ORG + v0.pos);
-    const pickD = ab => ab >= SPACE - .5 ? DRONE.space : ab > .2 ? DRONE.air : ab <= GROUND - .01 ? DRONE.dig : DRONE.sea;
-    { const m = { boat: [BOAT, 18, 17], sub: [SUB, 18, 12], heli: [HELI[0], 18, 11], rocket: [ROCKET, 12, 15], drill: [DRILL[0], 18, 18] }[v0.form] || [BOAT, 18, 17];
+    const pickD = a0 => { const ab = alt(a0); return ab >= SPACE - .5 ? DRONE.space : ab > .2 ? DRONE.air : ab <= GROUND - .01 ? DRONE.dig : DRONE.sea; };
+    { const m = { boat: [BOAT, 12, 11], sub: [SUB, 12, 8], heli: [HELI[0], 12, 7], rocket: [ROCKET, 8, 10], drill: [DRILL[0], 12, 12] }[v0.form] || [BOAT, 12, 11];
       const dt0 = tp.out ? T - tp.tO : -9, door = dt0 < -.25 || dt0 > .95 ? 0 : dt0 < .8 ? Math.min(1, (dt0 + .25) / .13) : Math.max(0, 1 - (dt0 - .8) / .13);      // la trappe s'ouvre pour laisser sortir le drone
       spr(v0.form === 'rocket' && door > 0 ? ROCKET_OPEN : m[0], VX - m[1], vy - m[2]); if (door > 0) hatchArt(v0.form, VX, vy, vy - m[2], 0, door); }
     cs.stack.forEach((f, i) => { if (!i || !cs.stack[i - 1].out) return;      // drones des crochets du dessus : ils attendent là où ils en sont
@@ -1148,20 +1174,20 @@ function drawVehicle() {
       else if (run.stage !== 'pre' && dd && run.k > 0 && !s.quiet) { const str = (dd > 0 ? '+' : '-') + run.k; text(str, VX - (tw(str) >> 1), top - 11, LC); } }
     return;
   }
-  if (form === 'boat') { top = y - 17 + bob; spr(BOAT, VX - 18, top);
-    const k = (T * 2) % 1; ctx.fillStyle = '#BCBCBC'; ctx.fillRect(VX + 3 + ((k * 6) | 0), top - 3 - ((k * 9) | 0), 3, 3); }
-  else if (form === 'sub') { top = y - 12 + bob;
+  if (form === 'boat') { top = y - 11 + bob; spr(BOAT, VX - 12, top);
+    const k = (T * 2) % 1; ctx.fillStyle = '#BCBCBC'; ctx.fillRect(VX + 2 + ((k * 4) | 0), top - 2 - ((k * 6) | 0), 2, 2); }
+  else if (form === 'sub') { top = y - 8 + bob;
     if (pos <= -9.5) { ctx.globalAlpha = .3; ctx.fillStyle = '#F8F878';          // phare allumé dans le noir
-      for (let i = 0; i < 46; i++) { const h = 3 + (i >> 1); ctx.fillRect(VX + 17 + i, top + 13 - (h >> 1), 1, h); } ctx.globalAlpha = 1; }
-    spr(SUB, VX - 18, top); }
+      for (let i = 0; i < 40; i++) { const h = 2 + (i >> 1); ctx.fillRect(VX + 11 + i, top + 9 - (h >> 1), 1, h); } ctx.globalAlpha = 1; }
+    spr(SUB, VX - 12, top); }
   else if (form === 'drill') { const mv = run && run.stage === 'move';     // la tête tourne et l'engin vibre quand il creuse
-    top = y - 18 + (mv ? ((T * 24) | 0) % 2 : 0); spr(DRILL[mv ? ((T * 14) | 0) % 2 : 0], VX - 18, top);
+    top = y - 12 + (mv ? ((T * 24) | 0) % 2 : 0); spr(DRILL[mv ? ((T * 14) | 0) % 2 : 0], VX - 12, top);
     if (mv) { const sg = segs[run.i], up = sg && sg.to > sg.from; ctx.fillStyle = ((T * 30) | 0) % 2 ? '#F8B800' : '#FCE0A8';     // étincelles sur la tête qui creuse : en bas en descendant, en haut en remontant
-      for (let i = 0; i < 5; i++) ctx.fillRect(VX - 13 + ((Math.random() * 27) | 0), top + (up ? -3 : 27) + ((Math.random() * 11) | 0), 1, 1); } }
-  else if (form === 'heli') { top = y - 11 + bob; spr(HELI[((T * 16) | 0) % 2], VX - 18, top); }
-  else { top = y - 15; spr(drone.door > 0 ? ROCKET_OPEN : ROCKET, VX - 12, top);
-    const f = ((T * 14) | 0) % 2; ctx.fillStyle = '#FCA044'; ctx.fillRect(VX - 5, top + 27, 9, 5 + f * 3);
-    ctx.fillStyle = '#F8B800'; ctx.fillRect(VX - 3, top + 27, 6, 3 + f * 2); ctx.fillStyle = WHITE; ctx.fillRect(VX - 2, top + 27, 3, 2 + f); }
+      for (let i = 0; i < 4; i++) ctx.fillRect(VX - 9 + ((Math.random() * 18) | 0), top + (up ? -2 : 18) + ((Math.random() * 8) | 0), 1, 1); } }
+  else if (form === 'heli') { top = y - 7 + bob; spr(HELI[((T * 16) | 0) % 2], VX - 12, top); }
+  else { top = y - 10; spr(drone.door > 0 ? ROCKET_OPEN : ROCKET, VX - 8, top);
+    const f = ((T * 14) | 0) % 2; ctx.fillStyle = '#FCA044'; ctx.fillRect(VX - 3, top + 18, 6, 3 + f * 2);
+    ctx.fillStyle = '#F8B800'; ctx.fillRect(VX - 2, top + 18, 4, 2 + f); ctx.fillStyle = WHITE; ctx.fillRect(VX - 1, top + 18, 2, 1 + f); }
   if (drone.door > 0) hatchArt(form, VX, y, top, form === 'rocket' || form === 'drill' ? 0 : bob, drone.door);
   if (puff > 0) { const r = Math.round(4 + (0.3 - puff) * 40);
     for (let i = 0; i < 6; i++) { const an = i * 1.047 + 0.4; disc(Math.round(VX + Math.cos(an) * r), Math.round(y + Math.sin(an) * r * .7), puff > .15 ? 3 : 2, WHITE); } }
@@ -1180,9 +1206,9 @@ function drawWaves() {
 
 function drawBubbles() {
   if (U < 5) return;
-  for (const b of bubbles) { const y = sy(b.v); if (y < HUD || y >= H) continue;
+  for (const b of bubbles) { if ((b.v < -ER) !== MIR) continue; const bv = alt(b.v), y = sy(bv); if (y < HUD || y >= H) continue;
     ctx.fillStyle = WHITE; const x = Math.round(b.x + Math.sin(T * 4 + b.ph) * 1.5);
-    if (x < wallL(b.v) + 3 || x > wallR(b.v) - 4) continue;
+    if (x < wallL(bv) + 3 || x > wallR(bv) - 4) continue;
     if (b.big) { ctx.fillRect(x, y - 1, 2, 1); ctx.fillRect(x, y + 2, 2, 1); ctx.fillRect(x - 1, y, 1, 2); ctx.fillRect(x + 2, y, 1, 2); }
     else ctx.fillRect(x, y, 1, 1); }
 }
@@ -1446,8 +1472,8 @@ function update(dt) {
   { let cols = traces.reduce((m, q) => Math.max(m, q.ci + 1), 0);            // colonnes de flèches actuellement visibles
     segs.forEach((q, i) => { if (!q.noArrow && (done || (run && i <= run.i))) cols = Math.max(cols, q.ci + 1); });
     if (run && run.g && run.stage === 'flip') cols = Math.max(cols, run.g.ci + 1);
-    let vT = AX0 + 13 + 11 * cols + 19, aT = AX0;                            // au départ le véhicule est collé à la droite graduée
-    if (vT > W - 26) { aT = Math.max(34, AX0 - (vT - (W - 26))); vT = W - 26; }
+    let vT = AX0 + 13 + 11 * cols + 13, aT = AX0;                            // au départ le véhicule est collé à la droite graduée
+    if (vT > W - 20) { aT = Math.max(34, AX0 - (vT - (W - 20))); vT = W - 20; }
     const r = Math.min(1, dt * 5); axF += (aT - axF) * r; vxF += (vT - vxF) * r; AX = Math.round(axF); VX = Math.round(vxF); }
   // drone : sort par la trappe, trace la flèche transparente du mode différence, puis rentre
   const hp = hatch(), hx = VX + hp[0], hv = pos - hp[1] / U;
@@ -1472,7 +1498,7 @@ function update(dt) {
     if (!drone.on && drone.doneT >= .13) { drone.on = true; drone.home = false; drone.x = hx; drone.v = hv; drone.dir = 0;
       beep(1300, .05, .04, 0, 'triangle'); beep(1750, .07, .04, .06, 'triangle'); }
     if (drone.doneT < .3) tx = wx;
-    else { const sc = U < 10 ? 2 : 1; tx = AX - 9 - tw(lab(endPos()), sc) - 3 - sc - 15; tv = endPos() + Math.sin(T * 5) * 1.5 / U;
+    else { const sc = U < 10 ? 2 : 1; tx = AX - 9 - tw(lab(endPos()), sc) - 3 - sc - 13; tv = endPos() + Math.sin(T * 5) * 1.5 / U;
       if (!drone.pinged && Math.abs(drone.x - tx) < 3) { drone.pinged = true; beep(1760, .08, .04, 0, 'triangle'); beep(2093, .08, .04, .1, 'triangle'); beep(2637, .14, .04, .2, 'triangle'); } }
   } else if (drone.on && !drone.home) {                     // retour : il se présente à droite, puis rentre
     tx = wx; if (Math.abs(drone.x - wx) < 3 && Math.abs(drone.v - hv) * U < 3) drone.home = true;
@@ -1483,9 +1509,9 @@ function update(dt) {
   drone.door = Math.max(0, Math.min(1, drone.door + (want ? dt : -dt) / .13));
   const dr = snap ? 1 : Math.min(1, dt * 16); drone.x += (tx - drone.x) * dr; drone.v += (tv - drone.v) * dr; drone.dir += (td - drone.dir) * Math.min(1, dt * 12); drone.ang = ta;
   if (drone.on && !flying && !waitQ && drone.home && Math.abs(drone.x - hx) < 1.5 && Math.abs(drone.v - hv) * U < 1.5) drone.on = false;
-  const f = form === 'scan' ? 'scan' : pos >= SPACE - .5 ? 'rocket' : pos > .3 ? 'heli' : pos <= GROUND - .01 ? 'drill' : pos < -.3 ? 'sub' : 'boat';
+  const ap = alt(pos), f = form === 'scan' ? 'scan' : ap >= SPACE - .5 ? 'rocket' : ap > .3 ? 'heli' : ap <= GROUND - .01 ? 'drill' : ap < -.3 ? 'sub' : 'boat';
   if (form !== 'scan' && pos < digMin) digMin = pos;
-  if (form === 'drill') { if (digTail === null) digTail = [pos, Math.max(pos, GROUND)]; const mx = 66 / U, st = 5 / U * dt, e = digTail;      // les deux bouts du tunnel se referment doucement vers l'engin
+  if (form === 'drill') { if (digTail === null) digTail = [pos, Math.max(pos, GROUND)]; const mx = 52 / U, st = 5 / U * dt, e = digTail;      // les deux bouts du tunnel se referment doucement vers l'engin
     e[0] = Math.max(pos - mx, Math.min(pos, e[0] + st)); e[1] = Math.min(pos + mx, Math.max(pos, e[1] - st)); }
   else if (form !== 'scan') digTail = null;
   if (f !== form) { form = f; puff = .3; beep(990, .05, .03); beep(1320, .07, .03, .05); }
@@ -1505,13 +1531,13 @@ function update(dt) {
   // séismes quand on creuse sous le fond
   if (quakeT > 0) quakeT -= dt;
   if (amb && (amb.t += dt) >= amb.dur) amb = null;
-  if (form !== 'scan' && !amb && pos >= SPACE - .5) { ambNext -= dt; if (ambNext <= 0) { ambNext = rnd(7, 12); amb = { kind: 'meteor', t: 0, dur: 1.8, seed: Math.random() * 99 }; } }   // étoiles filantes, sans bruit
+  if (form !== 'scan' && !amb && alt(pos) >= SPACE - .5) { ambNext -= dt; if (ambNext <= 0) { ambNext = rnd(7, 12); amb = { kind: 'meteor', t: 0, dur: 1.8, seed: Math.random() * 99 }; } }   // étoiles filantes, sans bruit
   ambSound(dt);
-  if (form !== 'scan' && pos < GROUND - .5) { quakeNext -= dt; if (quakeNext <= 0) { quakeT = .8; quakeNext = rnd(6, 11); for (let i = 0; i < 8; i++) beep(45 + Math.random() * 25, .13, .07, i * .09, 'sawtooth'); } }
+  if (form !== 'scan' && alt(pos) < GROUND - .5) { quakeNext -= dt; if (quakeNext <= 0) { quakeT = .8; quakeNext = rnd(6, 11); for (let i = 0; i < 8; i++) beep(45 + Math.random() * 25, .13, .07, i * .09, 'sawtooth'); } }
   // bulles
-  if (Math.random() < dt * 1.5) { const v = cam + rnd(-9, 8); if (v < -1) bubbles.push({ x: Math.random() < .5 ? rnd(0, ZL) : rnd(ZR, W), v, sp: rnd(1, 2.5), ph: rnd(0, 6), big: true }); }
+  if (Math.random() < dt * 1.5) { const v = cam + rnd(-9, 8); if (alt(v) < -1) bubbles.push({ x: Math.random() < .5 ? rnd(0, ZL) : rnd(ZR, W), v, sp: rnd(1, 2.5), ph: rnd(0, 6), big: true }); }
   if (form === 'sub' && Math.random() < dt * 9) bubbles.push({ x: VX - 13, v: pos + rnd(-.2, .2), sp: rnd(1.5, 3), ph: rnd(0, 6), big: Math.random() < .5 });
-  for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; b.v += b.sp * dt; if (b.v > -.15 || bubbles.length > 90) bubbles.splice(i, 1); }
+  for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; b.v += b.sp * dt * (b.v < -ER ? -1 : 1); if (alt(b.v) > -.15 || bubbles.length > 90) bubbles.splice(i, 1); }
 }
 // une paire de crochets autour d'une zone
 function brPair(z) { const br = (x, d) => { ctx.fillStyle = BLACK; ctx.fillRect(x - 1, z.y0 - 5, 6, z.y1 - z.y0 + 10); ctx.fillRect(d > 0 ? x - 1 : x - 9, z.y0 - 5, 14, 6); ctx.fillRect(d > 0 ? x - 1 : x - 9, z.y1 - 1, 14, 6);
@@ -1547,10 +1573,7 @@ function draw() {
   const q = quakeT > 0 || sway;
   if (quakeT > 0) { ctx.save(); ctx.translate(Math.round((Math.random() - .5) * 4), Math.round((Math.random() - .5) * 3)); }
   else if (sway) { ctx.save(); if (amb.kind === 'wind') ctx.translate(Math.round(Math.sin(T * 11) * 1.6 * env), 0); else ctx.translate(Math.round(Math.sin(T * 4.2) * 2.4 * env), Math.round(Math.cos(T * 3.1) * 1.2 * env)); }      // le décor tangue : rafale ou courant
-  drawBackground();
-  drawEnts(true); drawRock(); drawGround(); drawLand(); drawMagma(); drawEnts(false);
-  drawBubbles();
-  drawWaves();
+  drawWorld();
   if (q) ctx.restore();
   if (amb) {                      // effets d'ambiance, derrière la droite graduée, les flèches et le véhicule
     const p = amb.t / amb.dur, sd = amb.seed;
@@ -1603,8 +1626,8 @@ function draw() {
   for (const f of cs.stack.slice(-1)) { ctx.globalAlpha = .4; for (const q of f.traces) { arrow(CX(q.ci), q.from, q.to, AC(q, dp >= 2 ? cs.stack[dp - 2].c : null), f.ORG); hitA(q, f.ORG, q.to); } ctx.globalAlpha = 1; }      // traces des niveaux figés
   for (const q of traces) { arrow(CX(q.ci), q.from, q.to, AC(q, SC)); hitA(q, ORG, q.to); }                  // traces des étapes précédentes
   segs.forEach((q, i) => { if (ends[i] !== null && ends[i] !== undefined && !q.noArrow) { hitA({ ci: q.ci, from: q.afrom !== undefined ? q.afrom : q.from, src: q.src }, ORG, ends[i]); arrow(CX(q.ci), q.afrom !== undefined ? q.afrom : q.from, ends[i], q.fuseT > T && ((T * 12) | 0) % 2 ? WHITE : AC(q, SC)); } });
-  if (drone.on) { const dv = drone.v + ORG, d = dv >= SPACE - .5 ? DRONE.space : dv > .2 ? DRONE.air : dv <= GROUND - .01 ? DRONE.dig : DRONE.sea, g = drone.ang || 0;
-    const dx = drone.x + drone.dir * 8 * Math.sin(g), dy = CY - (drone.v + ORG - cam) * U - drone.dir * 8 * Math.cos(g);
+  if (drone.on) { const dv = alt(drone.v + ORG), d = dv >= SPACE - .5 ? DRONE.space : dv > .2 ? DRONE.air : dv <= GROUND - .01 ? DRONE.dig : DRONE.sea, g = drone.ang || 0;
+    const dx = drone.x + drone.dir * 7 * Math.sin(g), dy = CY - (drone.v + ORG - cam) * U - drone.dir * 7 * Math.cos(g);
     if (!(form === 'scan' && cs.stack.length)) spr(d, dx - (d.w >> 1), dy - (d.h >> 1)); }      // dans un crochet, rien ne sort pendant les calculs : la bulle ne vient qu'à la fin, pour le résultat
 
   if (cs.res && dp) {             // le crochet est calculé : la petite bulle part de l'antenne du drone et va simplement montrer le nombre trouvé sur la droite graduée
@@ -1617,7 +1640,7 @@ function draw() {
     ctx.globalAlpha = 1; disc(bx, by, 2, BLACK); ctx.fillStyle = SC; ctx.fillRect(bx - 1, by - 1, 3, 3); ctx.fillStyle = WHITE; ctx.fillRect(bx - 1, by - 1, 1, 1);
   }
   if (drone.on && drone.pinged && ((T * 4) | 0) % 2 === 0) {    // petit pointeur clignotant vers le résultat
-    const px = Math.round(drone.x) + 9, py = Math.round(CY - (drone.v + ORG - cam) * U);
+    const px = Math.round(drone.x) + 7, py = Math.round(CY - (drone.v + ORG - cam) * U);
     ctx.fillStyle = BLACK; ctx.fillRect(px - 1, py - 3, 3, 7); ctx.fillRect(px + 1, py - 2, 2, 5); ctx.fillRect(px + 2, py - 1, 2, 3);
     ctx.fillStyle = CR; ctx.fillRect(px, py - 2, 1, 5); ctx.fillRect(px + 1, py - 1, 1, 3); ctx.fillRect(px + 2, py, 1, 1); }
   drawHUD();
