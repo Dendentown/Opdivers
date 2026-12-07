@@ -1286,7 +1286,11 @@ function hatchArt(fm, vx, y, top, bobv, door) {
     ctx.fillStyle = '#BCBCBC'; for (let i = 0; i < 6; i++) ctx.fillRect(hx + 1 + i, hy + 3 - i, 1, 1); }
   else { ctx.fillStyle = BLACK; ctx.fillRect(hx, hy + 3, 9, 3); ctx.fillStyle = '#BCBCBC'; ctx.fillRect(hx + 1, hy + 4, 7, 1); }
 }
+// plus on dézoome, plus le véhicule et les drones rapetissent, mais tout doucement, et jamais en dessous d'une taille minimale
+const zsc = () => Math.max(.6, 1 - .07 * Math.max(0, zi));
+function dimg(im, cxp, cyp) { const z = zsc(), w = Math.max(1, Math.round(im.width * z)), h = Math.max(1, Math.round(im.height * z)); ctx.drawImage(im, Math.round(cxp - w / 2), Math.round(cyp - h / 2), w, h); }
 function drawVehicle() {
+  const ZS = zsc();
   const bob = Math.round(Math.sin(T * 3) * 1);
   const y = Math.round(CY - (pos + ORG - cam) * U);
   // repère pointillé jusqu'à la droite graduée
@@ -1297,18 +1301,18 @@ function drawVehicle() {
     const pickD = a0 => { const ab = alt(a0); return ab >= SPACE - .5 ? DRONE.space : ab > .2 ? DRONE.air : ab <= GROUND - .01 ? DRONE.dig : DRONE.sea; };
     { const m = { boat: [BOAT, 18, 17], sub: [SUB, 18, 12], heli: [HELI[0], 18, 11], rocket: [ROCKET, 12, 15], drill: [DRILL[0], 18, 18] }[v0.form] || [BOAT, 18, 17];
       const dt0 = tp.out ? T - tp.tO : -9, door = dt0 < -.25 || dt0 > .95 ? 0 : dt0 < .8 ? Math.min(1, (dt0 + .25) / .13) : Math.max(0, 1 - (dt0 - .8) / .13);      // la trappe s'ouvre pour laisser sortir le drone
-      const inv = v0.ORG + v0.pos < -ER; if (inv) { ctx.save(); ctx.translate(0, 2 * vy); ctx.scale(1, -1); }
-      spr(v0.form === 'rocket' && door > 0 ? ROCKET_OPEN : m[0], VX - m[1], vy - m[2]); if (door > 0) hatchArt(v0.form, VX, vy, vy - m[2], 0, door); if (inv) ctx.restore(); }
+      const inv = v0.ORG + v0.pos < -ER; ctx.save(); ctx.translate(VX, vy); ctx.scale(ZS, inv ? -ZS : ZS); ctx.translate(-VX, -vy);
+      spr(v0.form === 'rocket' && door > 0 ? ROCKET_OPEN : m[0], VX - m[1], vy - m[2]); if (door > 0) hatchArt(v0.form, VX, vy, vy - m[2], 0, door); ctx.restore(); }
     cs.stack.forEach((f, i) => { if (!i || !cs.stack[i - 1].out) return;      // drones des crochets du dessus : ils attendent là où ils en sont
-      const fy = sy(f.ORG + f.pos), d = pickD(f.ORG + f.pos); ctx.globalAlpha = .7; ctx.drawImage(tintSpr(d, cs.stack[i - 1].c), VX - (d.w >> 1), fy - (d.h >> 1)); ctx.globalAlpha = 1; });
+      const fy = sy(f.ORG + f.pos), d = pickD(f.ORG + f.pos); ctx.globalAlpha = .7; dimg(tintSpr(d, cs.stack[i - 1].c), VX, fy); ctx.globalAlpha = 1; });
     const d = pickD(pos + ORG);
     top = y - (d.h >> 1) + bob;
     if (tp.out) { // le drone du crochet sort par la trappe du véhicule, en grossissant, puis rejoint sa place
       const e = Math.max(0, Math.min(1, (T - tp.tO) / .7)), im = tintSpr(d, lvCol(cs.stack.length));
-      if (e >= 1) { ctx.drawImage(im, VX - (d.w >> 1), top);
+      if (e >= 1) { dimg(im, VX, top + d.h / 2);
         if (cs.res) { const k = Math.min(1, (1 - cs.wait / cs.res.dur) * 8), al = Math.round(8 * k), ay = top - al;      // une antenne fine et longue sort par le haut, avec un petit voyant qui bipe
           ctx.fillStyle = BLACK; ctx.fillRect(VX, ay, 1, al); ctx.fillRect(VX - 1, ay - 2, 3, 3); ctx.fillStyle = ((T * 8) | 0) % 2 ? lvCol(cs.stack.length) : WHITE; ctx.fillRect(VX, ay - 1, 1, 1); } }
-      else if (e > 0) { const hd = hatchOf(v0.form), k = ease(e), sc = Math.min(1, .25 + e * 1.6);
+      else if (e > 0) { const hd = hatchOf(v0.form), k = ease(e), sc = Math.min(1, .25 + e * 1.6) * ZS;
         const cxp = VX + hd[0] * (1 - k) + Math.sin(Math.PI * e) * 12, cyp = vy + hd[1] + (y + bob - vy - hd[1]) * k - Math.sin(Math.PI * e) * 5, w = Math.max(1, Math.round(im.width * sc)), h = Math.max(1, Math.round(im.height * sc));
         ctx.drawImage(im, Math.round(cxp - w / 2), Math.round(cyp - h / 2), w, h);
         if (e < .5) { ctx.fillStyle = WHITE; for (let i = 0; i < 4; i++) ctx.fillRect(Math.round(VX + hd[0] + Math.cos(i * 1.6 + T * 9) * (3 + e * 14)), Math.round(vy + hd[1] + Math.sin(i * 1.6 + T * 9) * (3 + e * 14)), 1, 1); } } }
@@ -1317,7 +1321,7 @@ function drawVehicle() {
       else if (run.stage !== 'pre' && dd && run.k > 0 && !s.quiet) { const str = (dd > 0 ? '+' : '-') + run.k; text(str, VX - (tw(str) >> 1), top - 11, LC); } }
     return;
   }
-  const inv = pos + ORG < -ER; if (inv) { ctx.save(); ctx.translate(0, 2 * y); ctx.scale(1, -1); }      // de l'autre côté de la Terre, le véhicule est retourné, comme tout le reste
+  const inv = pos + ORG < -ER; ctx.save(); ctx.translate(VX, y); ctx.scale(ZS, inv ? -ZS : ZS); ctx.translate(-VX, -y);      // de l'autre côté de la Terre, le véhicule est retourné, comme tout le reste
   if (form === 'boat') { top = y - 17 + bob; spr(BOAT, VX - 18, top);
     const k = (T * 2) % 1; ctx.fillStyle = '#BCBCBC'; ctx.fillRect(VX + 3 + ((k * 6) | 0), top - 3 - ((k * 9) | 0), 3, 3); }
   else if (form === 'sub') { top = y - 12 + bob;
@@ -1335,7 +1339,7 @@ function drawVehicle() {
   if (drone.door > 0) hatchArt(form, VX, y, top, form === 'rocket' || form === 'drill' ? 0 : bob, drone.door);
   if (puff > 0) { const r = Math.round(4 + (0.3 - puff) * 40);
     for (let i = 0; i < 6; i++) { const an = i * 1.047 + 0.4; disc(Math.round(VX + Math.cos(an) * r), Math.round(y + Math.sin(an) * r * .7), puff > .15 ? 3 : 2, WHITE); } }
-  if (inv) { ctx.restore(); top = y - 28; }
+  ctx.restore(); top = Math.round(y + ((inv ? y - 28 : top) - y) * ZS);
   // compteur : unités parcourues (somme, différence) ou numéro du saut (produit)
   if (run && run.stage !== 'flip' && run.i < segs.length) { const s = segs[run.i], d = Math.sign(s.to - s.from);
     if (mode === 'prod') { const jn = s.jn === undefined ? run.i + 1 : s.jn, k = run.stage === 'pre' ? jn - 1 : jn; if (k > 0) { const str = 'x' + k; text(str, VX - (tw(str) >> 1), top - 11, C2); } }
@@ -1773,7 +1777,7 @@ function draw() {
   segs.forEach((q, i) => { if (ends[i] !== null && ends[i] !== undefined && !q.noArrow) { hitA({ ci: q.ci, from: q.afrom !== undefined ? q.afrom : q.from, src: q.src }, ORG, ends[i]); arrow(CX(q.ci), q.afrom !== undefined ? q.afrom : q.from, ends[i], q.fuseT > T && ((T * 12) | 0) % 2 ? WHITE : AC(q, SC)); } });
   if (drone.on) { const dv = alt(drone.v + ORG), d = dv >= SPACE - .5 ? DRONE.space : dv > .2 ? DRONE.air : dv <= GROUND - .01 ? DRONE.dig : DRONE.sea, g = drone.ang || 0;
     const dx = drone.x + drone.dir * 8 * Math.sin(g), dy = CY - (drone.v + ORG - cam) * U - drone.dir * 8 * Math.cos(g);
-    if (!(form === 'scan' && cs.stack.length)) spr(d, dx - (d.w >> 1), dy - (d.h >> 1)); }      // dans un crochet, rien ne sort pendant les calculs : la bulle ne vient qu'à la fin, pour le résultat
+    if (!(form === 'scan' && cs.stack.length)) dimg(d.c, dx, dy); }      // dans un crochet, rien ne sort pendant les calculs : la bulle ne vient qu'à la fin, pour le résultat
 
   if (cs.res && dp) {             // le crochet est calculé : la petite bulle part de l'antenne du drone et va simplement montrer le nombre trouvé sur la droite graduée
     const r = cs.res, p = Math.max(0, Math.min(1, 1 - cs.wait / r.dur)), zs = 1, tx = AX - 9 - tw(lab(r.v), zs) - 3 - zs - 9, yv = sy(ORG + r.v), ya = yv - 14;      // à gauche du nombre, comme le drone du véhicule
