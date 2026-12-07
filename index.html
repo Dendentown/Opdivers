@@ -1396,15 +1396,15 @@ function drawHUD() {
       const pm = hot && cs.cur !== null && r[cs.cur] && (r[cs.cur].o === '+' || r[cs.cur].o === '-');     // somme ou différence : les deux termes en jaune
       // on suit le tracé : un nombre ne passe en jaune que lorsque sa flèche commence à être tracée, et il clignote pendant qu'elle se trace
       const sg = run && run.i < segs.length ? segs[run.i] : null, sOf = q => q && q.src && q.src.row === row ? q.src : null, inS = (sc, grp) => sc && (sc.us.includes(k.u) || (grp && sc.extra.some(e => i >= e.i0 && i <= e.i1)));
-      const follow = hot && cs.cur !== null && run && segs.some(q => sOf(q)), single = follow && segs.some(q => sOf(q) && q.src.us.length);
-      const live = follow && run.stage !== 'flip' && sg && !sg.noArrow && inS(sOf(sg), true);
+      const follow = hot && run && segs.some(q => sOf(q)), single = follow && segs.some(q => sOf(q) && q.src.us.length);
+      const live = follow && (run.stage !== 'flip' || !single) && sg && !sg.noArrow && inS(sOf(sg), true);
       const begun = !follow || !single || k.t !== 'n' ? true : segs.some((q, j) => j <= run.i && (j < run.i || run.stage !== 'flip') && inS(sOf(q), false));
       const base = lastL && cs.phase === 'end' ? (onR ? CR : SCRW) : row.lvl ? row.c : lastL || cs.phase === 'edit' ? SCRW : GREY;
       const col = k.sid ? k.sc             // nombre venu d'un crochet : couleur de son sous-programme
-          : hot ? (!begun ? base : cs.cur === null ? C2 : i === cs.cur ? (on ? SCRW : '#F878F8')
-          : ((i < cs.cur) !== sw ? C2 : (isX && mvB ? SCRW : C2))) : lastL && cs.phase === 'end' ? (onR ? CR : SCRW) : row.lvl ? row.c : lastL || cs.phase === 'edit' ? SCRW : GREY;
+          : hot ? (k.t === 'n' || cs.cur === null ? base : i === cs.cur ? (on ? SCRW : '#F878F8')      // plus de jaune : ce qui se trace clignote, c'est tout
+          : base) : lastL && cs.phase === 'end' ? (onR ? CR : SCRW) : row.lvl ? row.c : lastL || cs.phase === 'edit' ? SCRW : GREY;
       const fl = cs.flash && T < cs.flash.t && cs.flash.list.some(f => f.row === row && i >= f.i0 && i <= f.i1);      // l'opération (ou le crochet) d'une flèche touchée clignote
-      return [txt(k, cs.phase === 'edit' && i === r.length - 1), fl ? (((T * 5) | 0) % 2 ? WHITE : k.sid ? k.sc : row.lvl ? row.c : C2) : live || (cs.pop && T < cs.pop.t && k.t === 'n' && k.u === cs.pop.u) ? (((T * 6) | 0) % 2 ? WHITE : k.sid ? k.sc : row.lvl ? row.c : C2) : row.lvl && col === C2 ? row.c : col, k.sid, !!fl]; };
+      return [txt(k, cs.phase === 'edit' && i === r.length - 1), fl ? (((T * 5) | 0) % 2 ? WHITE : k.sid ? k.sc : row.lvl ? row.c : C2) : live || (cs.pop && T < cs.pop.t && k.t === 'n' && k.u === cs.pop.u) ? (((T * 6) | 0) % 2 ? WHITE : k.sid ? k.sc : row.lvl ? row.c : GREY) : row.lvl && col === C2 ? row.c : col, k.sid, !!fl]; };
     // ligne composée (crochets écrits à la suite) : chaque élément garde la couleur et le clignotement de l'élément d'origine ; le crochet prend la couleur de son scanner
     const mk = rows => { const lastD = rows[rows.length - 1], blink = ((T * 5) | 0) % 2; return rows.map(row => { if (!row.comp) return row.K.map((k, i) => tokItem(row, i));
         const its = row.K.map((k, j) => tokItem(row.src[j].row, row.src[j].i)), open = {};
