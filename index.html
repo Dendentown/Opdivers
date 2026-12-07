@@ -153,7 +153,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 8 h</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 8 h 15</div>
 </div>
 <script>
 "use strict";
@@ -162,7 +162,8 @@ const W = 288, H = 270, HUD = 0, CY = 135, AX0 = 104, VX0 = AX0 + 32;
 let AX = AX0, VX = VX0, axF = AX0, vxF = VX0;   // la droite graduée et le véhicule peuvent se décaler pour laisser la place aux flèches
 const CX = ci => AX + 13 + 11 * ci;             // abscisse d'une colonne de flèches
 let ORG = 0, baseCi = 0;                        // sous-programme : origine déplacée sur le véhicule figé, première colonne libre
-const LV = ['#FC74B4', '#A878FC', '#FCA044', '#3CBCFC', '#D8D8D8', '#FC7C5C'], lvCol = d => cs.stack[d - 1].c;   // une couleur par sous-programme, pour ne pas les confondre
+const BUB = '#58F898';      // la bulle des drones : toujours ce vert, pour trancher sur les couleurs des crochets
+const LV = ['#A878FC', '#FC74B4', '#FCA044', '#3CBCFC', '#D8D8D8', '#FC7C5C'], lvCol = d => cs.stack[d - 1].c;   // une couleur par sous-programme, pour ne pas les confondre
 let traces = [], nextCi = 0;                    // flèches des étapes précédentes (suite de calculs) et prochaine colonne libre
 let mode = 'sum';                      // 'sum', 'diff', 'prod' ou 'quot'
 const SPACE = 20, GROUND = -20;         // l'espace commence à +20, le fond de la mer est à -20 (en dessous : on creuse)
@@ -1311,7 +1312,7 @@ function drawVehicle() {
       const e = Math.max(0, Math.min(1, (T - tp.tO) / .7)), im = tintSpr(d, lvCol(cs.stack.length));
       if (e >= 1) { dimg(im, VX, top + d.h / 2);
         if (cs.res || (drone.on && run)) { const k = cs.res ? Math.min(1, (1 - cs.wait / cs.res.dur) * 8) : 1, al = Math.round(8 * k), ay = top - al;      // une antenne fine et longue sort par le haut, avec un petit voyant qui bipe
-          ctx.fillStyle = BLACK; ctx.fillRect(VX, ay, 1, al); ctx.fillRect(VX - 1, ay - 2, 3, 3); ctx.fillStyle = ((T * 8) | 0) % 2 ? lvCol(cs.stack.length) : WHITE; ctx.fillRect(VX, ay - 1, 1, 1); } }
+          ctx.fillStyle = BLACK; ctx.fillRect(VX, ay, 1, al); ctx.fillRect(VX - 1, ay - 2, 3, 3); ctx.fillStyle = ((T * 8) | 0) % 2 ? BUB : WHITE; ctx.fillRect(VX, ay - 1, 1, 1); } }
       else if (e > 0) { const hd = hatchOf(v0.form), k = ease(e), sc = Math.min(1, .25 + e * 1.6) * ZS;
         const cxp = VX + hd[0] * (1 - k) + Math.sin(Math.PI * e) * 12, cyp = vy + hd[1] + (y + bob - vy - hd[1]) * k - Math.sin(Math.PI * e) * 5, w = Math.max(1, Math.round(im.width * sc)), h = Math.max(1, Math.round(im.height * sc));
         ctx.drawImage(im, Math.round(cxp - w / 2), Math.round(cyp - h / 2), w, h);
@@ -1822,8 +1823,8 @@ function draw() {
     const dx = drone.x + drone.dir * 8 * Math.sin(g), dy = CY - (drone.v + ORG - cam) * U - drone.dir * 8 * Math.cos(g);
     if (!(form === 'scan' && cs.stack.length)) dimg(d.c, dx, dy);
     else if (run) { const bx = Math.round(dx), by = Math.round(dy);      // dans un scanner, la petite bulle du drone fait le travail d'un drone : c'est elle qui trace les flèches à retourner
-      for (let i = 0; i < 2; i++) { const rr = 2 + ((T * 10 + i * 3) % 6); ctx.globalAlpha = 1 - (rr - 2) / 7; ring(bx, by, rr, i ? WHITE : SC); }
-      ctx.globalAlpha = 1; disc(bx, by, 2, BLACK); ctx.fillStyle = SC; ctx.fillRect(bx - 1, by - 1, 3, 3); ctx.fillStyle = WHITE; ctx.fillRect(bx - 1, by - 1, 1, 1); } }      // dans un crochet, rien ne sort pendant les calculs : la bulle ne vient qu'à la fin, pour le résultat
+      for (let i = 0; i < 2; i++) { const rr = 2 + ((T * 10 + i * 3) % 6); ctx.globalAlpha = 1 - (rr - 2) / 7; ring(bx, by, rr, i ? WHITE : BUB); }
+      ctx.globalAlpha = 1; disc(bx, by, 2, BLACK); ctx.fillStyle = BUB; ctx.fillRect(bx - 1, by - 1, 3, 3); ctx.fillStyle = WHITE; ctx.fillRect(bx - 1, by - 1, 1, 1); } }      // dans un crochet, rien ne sort pendant les calculs : la bulle ne vient qu'à la fin, pour le résultat
 
   if (cs.res && dp) {             // le crochet est calculé : la petite bulle part de l'antenne du drone et va simplement montrer le nombre trouvé sur la droite graduée
     const r = cs.res, p = Math.max(0, Math.min(1, 1 - cs.wait / r.dur)), zs = 1, tx = AX - 9 - tw(lab(r.v), zs) - 3 - zs - 9, yv = sy(ORG + r.v), ya = yv - 14;      // à gauche du nombre, comme le drone du véhicule
@@ -1831,8 +1832,8 @@ function draw() {
     if (p >= .3 && p < .85 && ((T * 4) | 0) % 2 === 0) { const px = tx + 5; ctx.fillStyle = BLACK; ctx.fillRect(px - 1, yv - 3, 3, 7); ctx.fillRect(px + 1, yv - 2, 2, 5); ctx.fillRect(px + 2, yv - 1, 2, 3);      // petit pointeur clignotant vers le nombre
       ctx.fillStyle = SC; ctx.fillRect(px, yv - 2, 1, 5); ctx.fillRect(px + 1, yv - 1, 1, 3); ctx.fillRect(px + 2, yv, 1, 1); }
     bx = Math.round(bx); by = Math.round(by);
-    for (let i = 0; i < 2; i++) { const rr = 2 + ((T * 10 + i * 3) % 6); ctx.globalAlpha = 1 - (rr - 2) / 7; ring(bx, by, rr, i ? WHITE : SC); }
-    ctx.globalAlpha = 1; disc(bx, by, 2, BLACK); ctx.fillStyle = SC; ctx.fillRect(bx - 1, by - 1, 3, 3); ctx.fillStyle = WHITE; ctx.fillRect(bx - 1, by - 1, 1, 1);
+    for (let i = 0; i < 2; i++) { const rr = 2 + ((T * 10 + i * 3) % 6); ctx.globalAlpha = 1 - (rr - 2) / 7; ring(bx, by, rr, i ? WHITE : BUB); }
+    ctx.globalAlpha = 1; disc(bx, by, 2, BLACK); ctx.fillStyle = BUB; ctx.fillRect(bx - 1, by - 1, 3, 3); ctx.fillStyle = WHITE; ctx.fillRect(bx - 1, by - 1, 1, 1);
   }
   if (drone.on && drone.pinged && ((T * 4) | 0) % 2 === 0) {    // petit pointeur clignotant vers le résultat
     const px = Math.round(drone.x) + 9, py = Math.round(CY - (drone.v + ORG - cam) * U);
