@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Opdivers</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #20242C; overflow: hidden; }
+  html, body { margin: 0; height: var(--vh, 100%); background: #20242C; overflow: hidden; }
   body { display: flex; flex-direction: row; align-items: stretch; justify-content: center;
          font-family: "Courier New", monospace; user-select: none; -webkit-user-select: none; }
   canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
 
   /* hublot rectangulaire : cadre de métal riveté */
-  #port { flex: none; height: 100vh; box-sizing: border-box; padding: 22px; border-radius: 30px;
+  #port { flex: none; height: var(--vh, 100vh); box-sizing: border-box; padding: 22px; border-radius: 30px;
           background-color: #8C929C; border: 4px solid #000;
           background-image:
             radial-gradient(circle at 11px 11px, #E8E8E8 0 2px, #4A4F58 3px 5px, transparent 6px),
@@ -31,10 +31,21 @@
           margin: 0 0 0 10px; padding: 22px 26px 26px; box-sizing: border-box; gap: 18px;
           background: #C8C4B4; border: 4px solid #000; border-radius: 14px 14px 46px 14px;
           box-shadow: inset 6px 6px 0 #E8E4D4, inset -6px -6px 0 #8C8878; }
-  .crt { position: relative; flex: 1; min-height: 0; background: #000; border: 6px solid #2C2C2C; border-radius: 22px;
-         box-shadow: 0 0 0 4px #6C6858, inset 0 0 28px #0A2A12; padding: 16px 18px; display: flex; align-items: flex-start; justify-content: center; overflow: hidden; }
-  .crt::after { content: ""; position: absolute; inset: 0; pointer-events: none;
-                background: repeating-linear-gradient(to bottom, transparent 0 3px, rgba(0, 0, 0, .28) 3px 4px); }
+  /* écran vert rétro : fond phosphore, petite grille de pixels, lignes de balayage qui respirent, bande claire qui descend lentement */
+  .crt { position: relative; flex: 1; min-height: 0; border: 6px solid #2C2C2C; border-radius: 22px;
+         background: radial-gradient(ellipse at 50% 40%, #12381C 0%, #0A2412 55%, #04120A 100%);
+         box-shadow: 0 0 0 4px #6C6858, inset 0 0 26px #000, inset 0 0 60px rgba(40, 200, 90, .10);
+         padding: 16px 18px; display: flex; align-items: flex-start; justify-content: center; overflow: hidden; }
+  .crt::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+                background: repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0, 0, 0, .30) 2px 3px),
+                            repeating-linear-gradient(to right, transparent 0 2px, rgba(0, 0, 0, .14) 2px 3px);
+                animation: crtFlicker 3.2s steps(8) infinite; }
+  .crt::before { content: ""; position: absolute; left: 0; right: 0; top: -30%; height: 30%; pointer-events: none; z-index: 1;
+                 background: linear-gradient(to bottom, transparent, rgba(120, 255, 160, .07), transparent);
+                 animation: crtRoll 7s linear infinite; }
+  @keyframes crtFlicker { 0%, 100% { opacity: .95; } 35% { opacity: .82; } 50% { opacity: .9; } 70% { opacity: .78; } }
+  @keyframes crtRoll { from { transform: translateY(0); } to { transform: translateY(440%); } }
+  @media (prefers-reduced-motion: reduce) { .crt::after, .crt::before { animation: none; } }
   .scr { width: 100%; height: 100%; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; touch-action: none; cursor: grab; }
   .scr::-webkit-scrollbar { display: none; }
   /* jauge pour monter et descendre dans les lignes de calcul (souris ou doigt) */
@@ -80,7 +91,7 @@
   /* téléphone tenu en paysage : tout tient sur une ligne, console compacte, l'écran de calcul reste visible */
   @media (max-height: 520px) {
     #port { padding: 9px; border-radius: 16px; } #c { border-radius: 8px; }
-    #side { padding: 8px 10px 10px; gap: 8px; margin-left: 4px; border-radius: 10px 10px 24px 10px; }
+    #side { padding: 8px 10px 10px; gap: 8px; margin-left: 4px; margin-right: max(2px, env(safe-area-inset-right)); border-radius: 10px 10px 24px 10px; }
     .plate { display: none; } .crt { padding: 8px 10px; border-radius: 12px; border-width: 4px; min-height: 64px; }
     #bar { zoom: .62; padding: 10px; gap: 8px; }
   }
@@ -97,8 +108,8 @@
   }
   /* téléphone tenu en portrait : on affiche quand même en paysage, il suffit de tourner le téléphone */
   @media (orientation: portrait) and (max-width: 700px) {
-    body { position: fixed; top: 0; left: 0; width: 100vh; height: 100vw; transform-origin: top left; transform: rotate(90deg) translateY(-100%); }
-    #port { height: 100vw; padding: 9px; border-radius: 16px; } #c { max-width: 60vh; border-radius: 8px; }
+    body { position: fixed; top: 0; left: 0; width: var(--vh, 100vh); height: var(--vw, 100vw); transform-origin: top left; transform: rotate(90deg) translateY(-100%); }
+    #port { height: var(--vw, 100vw); padding: 9px; border-radius: 16px; } #c { max-width: calc(var(--vh, 100vh) * .58); border-radius: 8px; }
     #side { padding: 8px 10px 10px; gap: 8px; margin-left: 4px; border-radius: 10px 10px 24px 10px; }
     .plate { display: none; } .crt { padding: 8px 10px; border-radius: 12px; border-width: 4px; min-height: 64px; }
     #bar { zoom: .62; padding: 10px; gap: 8px; }
@@ -1016,12 +1027,18 @@ function sizeCalc(toEnd) {
     cc.style.width = Math.floor(cc.width * k) + 'px'; cc.style.height = Math.floor(cc.height * k) + 'px'; }
   if (toEnd) { stick = true; sc.scrollTop = sc.scrollHeight; sc.scrollLeft = 0; }
 }
+// dimensions réellement visibles : sur téléphone, 100vh compte la barre du navigateur et le coin droit de la console passait dessous
+function fitView() { const v = window.visualViewport, st = document.documentElement.style;
+  st.setProperty('--vh', Math.round(v ? v.height : innerHeight) + 'px'); st.setProperty('--vw', Math.round(v ? v.width : innerWidth) + 'px'); }
+fitView(); addEventListener('resize', fitView); addEventListener('orientationchange', () => setTimeout(fitView, 300));
+if (window.visualViewport) visualViewport.addEventListener('resize', fitView);
 addEventListener('resize', () => sizeCalc(false));
 // le calcul s'écrit à part, en haut à droite, une ligne par étape comme dans le cahier
+const SCRW = '#D4FCD4';        // « blanc » de l'écran vert
 function drawHUD() {
   const on = ((T * 5) | 0) % 2 === 0, onR = ((T * 4) | 0) % 2 === 0, diff = mode === 'diff', prod = mode === 'prod';
   if (calc) {                 // calculatrice : une ligne par étape, chaque « = » revient à la ligne ; l'écran défile
-    const cur = ((T * 3) | 0) % 2 ? '_' : ' ', GREY = '#BCBCBC';
+    const cur = ((T * 3) | 0) % 2 ? '_' : ' ', GREY = '#6CA878';
     const txt = (k, act) => k.t === 'o' ? ' ' + (k.o === '/' ? '/' : k.o) + ' ' : k.t === '(' ? '[' : k.t === ')' ? ']'
       : k.edit ? (k.s === '' ? (k.neg ? '(-' + (act ? cur : ' ') + ')' : (act ? cur : ' ')) : fmt((k.neg ? -1 : 1) * parseInt(k.s, 10))) : fmtD(k.v);
     const rows = cs.phase === 'edit' ? [cs.toks] : cs.hist;
@@ -1029,10 +1046,10 @@ function drawHUD() {
       const lastL = li === rows.length - 1, hot = lastL && cs.phase === 'run' && cs.hot && i >= cs.hot[0] && i <= cs.hot[1];
       const sw = hot && cs.cur !== null && r[cs.cur] && r[cs.cur].o === 'x' && r[cs.cur - 1] && r[cs.cur + 1] && r[cs.cur - 1].v < 0 && r[cs.cur + 1].v > 0;   // produit de signes contraires : longueur à gauche, nombre de fois à droite
       const mvB = run && run.stage === 'move' && !on, isX = hot && cs.cur !== null && r[cs.cur] && r[cs.cur].o === 'x';
-      const col = hot ? (cs.cur === null ? (cs.comb && cs.comb.move ? C1 : C2) : i === cs.cur ? (on ? WHITE : '#F878F8')
-          : ((i < cs.cur) !== sw ? C1 : (isX && mvB ? WHITE : C2))) : lastL && cs.phase === 'end' ? (onR ? CR : WHITE) : lastL || cs.phase === 'edit' ? WHITE : GREY;
+      const col = hot ? (cs.cur === null ? (cs.comb && cs.comb.move ? C1 : C2) : i === cs.cur ? (on ? SCRW : '#F878F8')
+          : ((i < cs.cur) !== sw ? C1 : (isX && mvB ? SCRW : C2))) : lastL && cs.phase === 'end' ? (onR ? CR : SCRW) : lastL || cs.phase === 'edit' ? SCRW : GREY;
       return [txt(k, cs.phase === 'edit' && i === r.length - 1), col]; }));
-    if (cs.phase === 'edit') { const l = cs.toks[cs.toks.length - 1]; if (!l || !(l.t === 'n' && l.edit && l.s === '')) lines[0].push([cur, WHITE]); }
+    if (cs.phase === 'edit') { const l = cs.toks[cs.toks.length - 1]; if (!l || !(l.t === 'n' && l.edit && l.s === '')) lines[0].push([cur, SCRW]); }
     // chaque ligne tient en largeur : plus le calcul est long, plus sa police est petite (et elle regrossit quand il se simplifie)
     const sc = document.getElementById('scr'), Wp = Math.max(60, sc.clientWidth - 26), big = Math.max(1.5, Math.min(Wp / 83, sc.clientHeight / 40));   // au moins trois lignes visibles
     const geo = lines.map(l => { const n = l.reduce((q, p) => q + p[0].length, 0) + 2, k = Math.max(1, Math.min(big, Wp / (n * 6 + 4))); return { k, h: Math.ceil(12 * k) }; });
@@ -1040,7 +1057,7 @@ function drawHUD() {
     if (cc.width !== Wp || cc.height !== Hp) { cc.width = Wp; cc.height = Hp; cc.style.width = Wp + 'px'; cc.style.height = Hp + 'px'; stick = true; }
     if (stick && cs.phase !== 'edit' && sc.scrollTop < sc.scrollHeight - sc.clientHeight - 1) sc.scrollTop = sc.scrollHeight;   // on suit la dernière ligne
     if (cs.phase === 'edit') sc.scrollTop = 0;
-    cx.fillStyle = BLACK; cx.fillRect(0, 0, Wp, Hp);
+    cx.clearRect(0, 0, Wp, Hp);
     const put = (st, x, y, c, k) => { cx.fillStyle = c; const d = Math.ceil(k);
       for (const ch of st) { const g = FONT[ch]; if (g) for (let i = 0; i < 35; i++) if (g[i] === '#') cx.fillRect(Math.round(x + (i % 5) * k), Math.round(y + ((i / 5) | 0) * k), d, d); x += 6 * k; } return x; };
     let y = 3;
@@ -1052,38 +1069,38 @@ function drawHUD() {
   const chars = 2 + Math.max(9, s1.length + 3 + Math.max(s2.length, so.length), s3.length);
   const w = chars * 6 + 5, h = lines * 12 + 2;
   if (cc.width !== w || cc.height !== h) { cc.width = w; cc.height = h; sizeCalc(false); }
-  cx.fillStyle = BLACK; cx.fillRect(0, 0, w, h);
+  cx.clearRect(0, 0, w, h);
   let x, y = 3;
   const put = (s, c) => { glyphs(s, x, y, c, 1, cx); x += s.length * 6; };
   const line = n => { x = 3; y = 3 + n * 12; };
-  const bl = (cond, c) => cond && !on ? WHITE : c;
+  const bl = (cond, c) => cond && !on ? SCRW : c;
   const g = run && run.g, ft = run && run.stage === 'flip' ? run.t : -1, moving = run && run.stage !== 'flip';
   line(0); x += 12;
   if (quot) {                 // a : b, puis « combien de fois b pour faire a ? », puis le quotient
-    put(s1, bl(g && ft >= 0 && ft < g.t1, C1)); put(' / ', WHITE); put(s2, bl(g && ft >= g.tc0 && ft < g.te, C2));
+    put(s1, bl(g && ft >= 0 && ft < g.t1, C1)); put(' / ', SCRW); put(s2, bl(g && ft >= g.tc0 && ft < g.te, C2));
   }
   else if (prod) {
     const neg = lines === 3, turned = done || (run && (moving || ft >= g.tr));
-    if (neg) { put(s1, bl(ft >= 0 && ft < g.te, C1)); put(' x ', WHITE); put(s2, bl(run && ft >= 0 && ft < g.tr, C2)); }
+    if (neg) { put(s1, bl(ft >= 0 && ft < g.te, C1)); put(' x ', SCRW); put(s2, bl(run && ft >= 0 && ft < g.tr, C2)); }
     else {                      // la longueur d'un saut prend la couleur des flèches et clignote pendant chaque saut ; le nombre de sauts clignote quand un saut est compté
       const sw = a < 0 && b > 0, mv = run && run.stage === 'move', ct = run && run.stage === 'post';
-      put(s1, sw ? bl(mv, C2) : bl(ct, C1)); put(' x ', WHITE); put(s2, sw ? bl(ct, C1) : bl(mv, C2)); }
-    if (neg && turned) { line(1); put('= ', WHITE); put(sa, bl(g && ft >= g.tr, C1)); put(' x ', WHITE); put(so, bl(!!run, C2)); }
+      put(s1, sw ? bl(mv, C2) : bl(ct, C1)); put(' x ', SCRW); put(s2, sw ? bl(ct, C1) : bl(mv, C2)); }
+    if (neg && turned) { line(1); put('= ', SCRW); put(sa, bl(g && ft >= g.tr, C1)); put(' x ', SCRW); put(so, bl(!!run, C2)); }
   }
   else {
     put(s1, bl(run && run.i === 0, C1));
-    if (!diff) { put(' + ', WHITE); put(s2, bl(run && run.i === 1, C2)); }
+    if (!diff) { put(' + ', SCRW); put(s2, bl(run && run.i === 1, C2)); }
     else {
-      put(' - ', ft >= 1.6 && ft < 3.1 && !on ? '#F878F8' : WHITE);
+      put(' - ', ft >= 1.6 && ft < 3.1 && !on ? '#F878F8' : SCRW);
       put(s2, bl(ft >= 0 && ft < 2.1, C2));
       if (done || (run && run.i === 1 && (ft < 0 || ft >= 2.1))) {
-        line(1); put('= ', WHITE); put(s1, C1);
-        put(' + ', ft >= 2.1 && !on ? '#F878F8' : WHITE);
+        line(1); put('= ', SCRW); put(s1, C1);
+        put(' + ', ft >= 2.1 && !on ? '#F878F8' : SCRW);
         put(so, bl(run && run.i === 1, C2));
       }
     }
   }
-  if (done) { line(lines - 1); put('= ', WHITE); put(s3, onR ? CR : WHITE); }
+  if (done) { line(lines - 1); put('= ', SCRW); put(s3, onR ? CR : SCRW); }
 }
 
 /* ---------- logique ---------- */
