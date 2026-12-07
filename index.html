@@ -632,8 +632,9 @@ function mkPat(base, specks, n) {
   for (let i = 0; i < n; i++) { g.fillStyle = specks[i % specks.length]; g.fillRect((hsh(i * 1.7) * 32) | 0, (hsh(i * 2.9 + 5) * 32) | 0, 1 + ((hsh(i * 4.1) * 3) | 0), 1); }
   return ctx.createPattern(c, 'repeat');
 }
+const LAVA = -60;      // la lave commence à -60
 const PAT = [[-33, mkPat('#4A3020', ['#3A2418', '#5C4030', '#3A2418', '#7C7C7C'], 90)],       // croûte, avec des ossements
-             [-45, mkPat('#3A1410', ['#541C10', '#2A0C08', '#541C10', '#C84C0C'], 90)],       // roche brûlante
+             [LAVA, mkPat('#3A1410', ['#541C10', '#2A0C08', '#541C10', '#C84C0C'], 90)],       // roche brûlante
              [-1e9, mkPat('#D83000', ['#F8B800', '#A81000', '#FCA044', '#A81000', '#F83800'], 150)]];   // presque plus que de la lave
 // ossements de dinosaures pris dans la croûte
 const SKULL = S([
@@ -786,11 +787,11 @@ function drawGround() {
   if (k >= .25) {
     const ell = (x, y, rx, ry, c) => { ctx.fillStyle = c; for (let d = -ry; d <= ry; d++) { const w = Math.round(rx * Math.sqrt(1 - d * d / (ry * ry + .01))); ctx.fillRect(x - w, y + d, 2 * w + 1, 1); } };
     // la lave bouillonne tout en bas
-    const yl = Math.max(HUD, sy(-45));
+    const yl = Math.max(HUD, sy(LAVA));
     if (yl < H) { ctx.fillStyle = '#F8F878'; for (let i = 0; i < 26; i++) { const y = yl + ((hsh(i * 2.3 + Math.floor(T * 3 + i * .37)) * (H - yl)) | 0); ctx.fillRect((hsh(i * 7.1 + Math.floor(T * 3 + i * .37) * 1.9) * W) | 0, y, 2, 1); } }
     // blocs de roche qui flottent dans la lave
-    for (let n = Math.floor(Math.min(vTop, -45) / 4); n >= Math.floor(vBot / 4) - 1; n--) {
-      const v = n * 4 + .5 + hsh(n + .3) * 3; if (v > -46 || hsh(n) > .75) continue;
+    for (let n = Math.floor(Math.min(vTop, LAVA) / 4); n >= Math.floor(vBot / 4) - 1; n--) {
+      const v = n * 4 + .5 + hsh(n + .3) * 3; if (v > LAVA - 1 || hsh(n) > .75) continue;
       const left = hsh(n + .7) < .45, x = Math.round(left ? 12 + hsh(n + .9) * 44 : ZR + 14 + hsh(n + .9) * (W - ZR - 28)), y = sy(v);
       const r = (5 + hsh(n + .2) * 7) * k, sh = Math.floor(hsh(n + .5) * 4);
       const rx = Math.round(sh === 1 ? r * 2 : sh === 2 ? r * .7 : r) + 1, ry = Math.round(sh === 1 ? r * .6 : sh === 2 ? r * 1.7 : r) + 1;
@@ -863,8 +864,8 @@ function disc(cx, cy, r, col) {
   for (let dy = -r; dy <= r; dy++) { const w = Math.round(Math.sqrt(r * r - dy * dy)); ctx.fillRect(cx - w, cy + dy, 2 * w + 1, 1); }
 }
 
-// espace lointain : au-dessus de +35 une planète avec ses soucoupes en orbite, puis vers +45 le bord courbe du Soleil et ses éruptions
-const SUN = 45, sunV = x => SUN + 3.4 * Math.pow((x - W / 2) / (W / 2), 2);     // le limbe est bombé : plus bas au milieu, il remonte sur les côtés
+// espace lointain : au-dessus de +35 une planète avec ses soucoupes en orbite, puis de +60 à +100 le Soleil, une énorme boule qu'on finit par dépasser
+const SUN = 60, SUNR = 20;
 function drawCosmos() {
   const k = Math.min(1, U / 10);
   // planète et soucoupes
@@ -878,23 +879,21 @@ function drawCosmos() {
       ctx.fillStyle = '#9878F8'; for (let d = -r; d <= r; d++) { const w = Math.round(Math.sqrt(r * r - d * d)), t = (d + r) / (2 * r); if (t < .22 || (t > .42 && t < .56) || (t > .74 && t < .8)) ctx.fillRect(px - w, py + d, 2 * w + 1, 1); }
       if (r > 5) { ctx.fillStyle = '#D8C8FC'; ctx.fillRect(px - Math.round(r * .5), py - Math.round(r * .55), Math.max(1, Math.round(r * .3)), 1); ctx.fillRect(px - Math.round(r * .6), py - Math.round(r * .4), 1, Math.max(1, Math.round(r * .25))); }
       ufo(true); } }
-  // Soleil
-  if (sy(SUN) >= H + 8) { ctx.fillStyle = '#F8B800'; ctx.fillRect(0, HUD, W, H - HUD); }
-  else if (sy(SUN + 3.4) > HUD) {
-    const d = Math.max(1, Math.round(2 * k));
-    for (let x = 0; x < W; x++) { const y = sy(sunV(x)); if (y <= HUD) continue; const yy = Math.min(H, y);
-      ctx.fillStyle = '#F8B800'; ctx.fillRect(x, HUD, 1, yy - HUD);
-      if (y <= H + 6) { ctx.fillStyle = '#F8F878'; ctx.fillRect(x, y - 6 * d, 1, 2 * d); ctx.fillStyle = '#F87800'; ctx.fillRect(x, y - 2 * d, 1, d); ctx.fillStyle = '#F83800'; ctx.fillRect(x, y - d, 1, d);
-        if ((x + ((T * 6) | 0)) % 3 === 0) { ctx.fillStyle = '#A81000'; ctx.fillRect(x, y + (x % 2), 1, 1); } } }     // halo qui frémit
-    // éruptions : des arches de matière qui s'élèvent du bord puis retombent, et des jets projetés
-    if (k >= .3) [[18, 10, 4.4, .21], [50, 7, 3, .33], [214, 9, 5, .27], [258, 12, 3.6, .17]].forEach(([fx, fw, fh, sp], i) => {
-      const p = (T * sp + hsh(i + 3) ) % 1.6; if (p > 1) return; const hh = fh * Math.sin(Math.PI * Math.min(1, p * 1.4)), wdt = fw * k;
-      for (let a = 0; a <= 40; a++) { const an = a / 40 * Math.PI, x = fx - wdt * Math.cos(an), y = sy(sunV(x) - hh * Math.sin(an) * (i % 2 ? 1 : .8));
-        ctx.fillStyle = a % 5 === ((T * 8) | 0) % 5 ? '#F8F878' : '#F87800'; ctx.fillRect(Math.round(x), y, d, d); ctx.fillStyle = '#F83800'; ctx.fillRect(Math.round(x), y + d, d, 1); }
-      if (i % 2 === 0) for (let j = 0; j < 5; j++) { const q = (p * 1.3 + j * .13) % 1, x = fx + (j - 2) * 3 * k * q * 2, y = sy(sunV(fx) - (fh + 2.5) * q); ctx.fillStyle = q < .5 ? '#F8F878' : '#F87800'; if (q < .9) ctx.fillRect(Math.round(x), y, d, d); } });
+  // Soleil : une boule plus large que le hublot ; ses éruptions (arches et jets) partent du bord, tout autour
+  if (sy(SUN - 8) > HUD && sy(SUN + 2 * SUNR + 8) < H) {
+    const cxp = W / 2, cyp = sy(SUN + SUNR), R = SUNR * U, d = Math.max(1, Math.round(2 * k));
+    const ball = (rad, col) => { if (rad <= 0) return; ctx.fillStyle = col; for (let x = Math.max(0, Math.ceil(cxp - rad)); x < Math.min(W, cxp + rad); x++) { const h = Math.sqrt(rad * rad - (x - cxp) * (x - cxp)), y0 = Math.max(HUD, Math.round(cyp - h)), y1 = Math.min(H, Math.round(cyp + h)); if (y1 > y0) ctx.fillRect(x, y0, 1, y1 - y0); } };
+    ball(R + 1, '#A81000'); ball(R, '#F83800'); ball(R - d, '#F87800'); ball(R - 2 * d, '#F8B800'); ball(R - 4 * d, '#F8F878'); ball(R - 6 * d, '#F8B800');
+    if (k >= .3) [.42, -.42, .66, -.66, Math.PI + .42, Math.PI - .42, Math.PI + .66, Math.PI - .66].forEach((th, i) => {
+      const fw = [10, 7, 9, 12][i % 4] * k, fh = [4.4, 3, 5, 3.6][i % 4], sp = [.21, .33, .27, .17][i % 4];
+      const p = (T * sp + hsh(i + 3)) % 1.6; if (p > 1) return; const hh = fh * U * Math.sin(Math.PI * Math.min(1, p * 1.4));
+      const pt = (ph, ro) => [Math.round(cxp + ro * Math.sin(ph)), Math.round(cyp + ro * Math.cos(ph))];
+      for (let a = 0; a <= 40; a++) { const an = a / 40 * Math.PI, [x, y] = pt(th - fw / R * Math.cos(an), R + hh * Math.sin(an) * (i % 2 ? 1 : .8)); if (y < HUD || y >= H) continue;
+        ctx.fillStyle = '#F83800'; ctx.fillRect(x, y, d + 1, d + 1); ctx.fillStyle = a % 5 === ((T * 8) | 0) % 5 ? '#F8F878' : '#F87800'; ctx.fillRect(x, y, d, d); }
+      if (i % 2 === 0) for (let j = 0; j < 5; j++) { const q = (p * 1.3 + j * .13) % 1, [x, y] = pt(th + (j - 2) * .03 * q, R + (fh + 2.5) * U * q); ctx.fillStyle = q < .5 ? '#F8F878' : '#F87800'; if (q < .9 && y >= HUD && y < H) ctx.fillRect(x, y, d, d); } });
+    // la surface bouillonne
+    ctx.fillStyle = '#F8F878'; for (let i = 0; i < 30; i++) { const tt = Math.floor(T * 3 + i * .37), x = (hsh(i * 7.1 + tt * 1.9) * W) | 0, y = HUD + ((hsh(i * 2.3 + tt) * (H - HUD)) | 0); if (Math.hypot(x - cxp, y - cyp) < R - 8 * d) ctx.fillRect(x, y, 2, 1); }
   }
-  // la surface bouillonne
-  { const yb = Math.min(H, sy(SUN + 3.4)); if (yb > HUD) { ctx.fillStyle = '#F8F878'; for (let i = 0; i < 30; i++) { const tt = Math.floor(T * 3 + i * .37), x = (hsh(i * 7.1 + tt * 1.9) * W) | 0, y = HUD + ((hsh(i * 2.3 + tt) * (yb - HUD)) | 0); if (y < sy(sunV(x)) - 8) ctx.fillRect(x, y, 2, 1); } } }
 }
 function drawBackground() {
   let prev = -1, y0 = HUD;
