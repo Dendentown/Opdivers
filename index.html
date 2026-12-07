@@ -822,6 +822,7 @@ const SPACECAR = (() => { const c = document.createElement('canvas'); c.width = 
   [14, 46].forEach(x => { dsc(x, 20, 5, BLACK); dsc(x, 20, 3, '#585858'); dsc(x, 20, 1, '#BCBCBC'); });
   return c; })();
 const CAR_V = 112;
+let digTail = null;       // bout du boyau encore ouvert derrière l'engin de forage (il se referme peu à peu)
 let digMin = 0, quakeT = 0, quakeNext = 5;
 function drawGround() {
   if (sy(GROUND) >= H) return;
@@ -858,12 +859,16 @@ function drawGround() {
     if (y > HUD - 30 && y < H + 30) ctx.drawImage(CAVE[((T * 1.5) | 0) % 2], Math.round(CAVE_X - w / 2), y - (h >> 1), w, h);
     { const w = Math.round(100 * k), h = Math.round(50 * k), y = sy(CULT_V); if (y > HUD - 30 && y < H + 30) ctx.drawImage(CULT[((T * 1.6) | 0) % 2], Math.round(CAVE_X - 3 * k - w / 2), y - (h >> 1), w, h); }
   }
-  // pas de galerie : l'engin de forage se creuse une petite poche autour de lui, et la roche se referme derrière
+  // le tunnel colle à l'engin de forage ; juste derrière lui il reste un court boyau où la terre s'écroule et se referme doucement
   { const fr = cs.stack.length ? cs.stack[0] : null, fm = fr ? fr.form : form, pv = fr ? fr.pos : pos, px = fr ? fr.vx : VX;
-    if (fm === 'drill') { const yc = sy(pv), yg = sy(GROUND), ry = 17, rx = 18;
-      for (let d = -ry; d <= ry; d++) { const y = yc + d; if (y < Math.max(HUD, yg) || y >= H) continue;
-        const w = Math.round(rx * Math.sqrt(1 - d * d / (ry * ry + .01))) + (hsh(Math.round(-vAt(y) * U) * 1.3) < .4 ? 1 : 0) - (hsh(Math.round(-vAt(y) * U) * 2.7) < .3 ? 1 : 0);
-        ctx.fillStyle = BLACK; ctx.fillRect(px - w - 1, y, 2 * w + 2, 1); ctx.fillStyle = '#140808'; ctx.fillRect(px - w, y, 2 * w, 1); } } }
+    if (fm === 'drill') { const yc = sy(pv), yMin = Math.max(HUD, sy(GROUND)), row = (y, w) => { if (y < yMin || y >= H || w < 1) return; ctx.fillStyle = BLACK; ctx.fillRect(px - w - 1, y, 2 * w + 2, 1); ctx.fillStyle = '#140808'; ctx.fillRect(px - w, y, 2 * w, 1); };
+      for (let d = -13; d <= 13; d++) row(yc + d, 13);
+      const tl = digTail === null ? pv : digTail, up = tl > pv, len = Math.abs(sy(tl) - yc) - 13;        // longueur du boyau, en pixels
+      for (let i = 1; i <= len; i++) { const y = yc + (up ? -13 - i : 13 + i), t = i / Math.max(len, 39), n = Math.round(-vAt(y) * U);
+        row(y, Math.round(13 * (1 - .9 * t * t)) - (hsh(n * 1.3) < .2 + .5 * t ? 1 : 0) - (hsh(n * 2.7 + ((T * 3) | 0)) < .5 * t ? 1 : 0)); }
+      if (len > 2) for (let i = 0; i < 7; i++) { const q = (T * (.5 + hsh(i) * .5) + hsh(i * 3.1)) % 1, i0 = 2 + hsh(i * 5.3) * (len - 2), yy = yc + (up ? -13 - i0 + q * 6 : 13 + i0 + q * 3), xx = px + Math.round((hsh(i * 7.7) - .5) * 20 * (1 - i0 / Math.max(len, 39)));
+        if (yy >= yMin && yy < H) { ctx.fillStyle = i % 2 ? '#8C6844' : '#5C4028'; ctx.fillRect(xx, Math.round(yy), 1 + (i % 3 === 0), 1); } }   // mottes de terre qui tombent
+    } }
 }
 // le continent : une plage au bord de l'eau, puis la terre qui monte vers la gauche
 function landH(x) { return x >= 58 ? 0 : x >= 34 ? (58 - x) / 24 * .6 : .6 + (34 - x) / 34 * 2.2 + Math.sin(x * .35) * .25; }
@@ -1391,6 +1396,9 @@ function update(dt) {
   if (drone.on && !flying && !waitQ && drone.home && Math.abs(drone.x - hx) < 1.5 && Math.abs(drone.v - hv) * U < 1.5) drone.on = false;
   const f = form === 'scan' ? 'scan' : pos >= SPACE - .5 ? 'rocket' : pos > .3 ? 'heli' : pos <= GROUND - .01 ? 'drill' : pos < -.3 ? 'sub' : 'boat';
   if (form !== 'scan' && pos < digMin) digMin = pos;
+  if (form === 'drill') { if (digTail === null) digTail = GROUND; const mx = 52 / U, d = pos - digTail, st = 5 / U * dt;
+    digTail = Math.abs(d) <= st ? pos : digTail + Math.sign(d) * st; if (Math.abs(pos - digTail) > mx) digTail = pos - Math.sign(pos - digTail) * mx; }
+  else if (form !== 'scan') digTail = null;
   if (f !== form) { form = f; puff = .3; beep(990, .05, .03); beep(1320, .07, .03, .05); }
   if (puff > 0) puff -= dt;
   // caméra : si tout le trajet tient à l'écran on le cadre en entier, sinon on suit le véhicule
