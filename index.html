@@ -160,7 +160,7 @@ const W = 288, H = 270, HUD = 0, CY = 135, AX0 = 104, VX0 = AX0 + 26;
 let AX = AX0, VX = VX0, axF = AX0, vxF = VX0;   // la droite graduée et le véhicule peuvent se décaler pour laisser la place aux flèches
 const CX = ci => AX + 13 + 11 * ci;             // abscisse d'une colonne de flèches
 let ORG = 0, baseCi = 0;                        // sous-programme : origine déplacée sur le véhicule figé, première colonne libre
-const LV = ['#30E0C0', '#A878FC', '#FC7C5C', '#3CBCFC', '#F878F8', '#D8D8D8'], lvCol = d => cs.stack[d - 1].c;   // une couleur par sous-programme, pour ne pas les confondre
+const LV = ['#FC74B4', '#A878FC', '#3CBCFC', '#FCA044', '#D8D8D8', '#FC7C5C'], lvCol = d => cs.stack[d - 1].c;   // une couleur par sous-programme, pour ne pas les confondre
 let traces = [], nextCi = 0;                    // flèches des étapes précédentes (suite de calculs) et prochaine colonne libre
 let mode = 'sum';                      // 'sum', 'diff', 'prod' ou 'quot'
 const SPACE = 20, GROUND = -20;         // l'espace commence à +20, le fond de la mer est à -20 (en dessous : on creuse)
@@ -1183,7 +1183,7 @@ function drawHUD() {
       const col = k.sid ? k.sc             // nombre venu d'un crochet : couleur de son sous-programme
           : hot ? (cs.cur === null ? C2 : i === cs.cur ? (on ? SCRW : '#F878F8')
           : ((i < cs.cur) !== sw ? C2 : (isX && mvB ? SCRW : C2))) : lastL && cs.phase === 'end' ? (onR ? CR : SCRW) : row.lvl ? row.c : lastL || cs.phase === 'edit' ? SCRW : GREY;
-      return [txt(k, cs.phase === 'edit' && i === r.length - 1), col, k.sid]; }); });
+      return [txt(k, cs.phase === 'edit' && i === r.length - 1), row.lvl && col === C2 ? row.c : col, k.sid]; }); });      // dans un sous-programme, jamais de jaune : tout reste de sa couleur
     const fit = (lines, Wa) => lines.reduce((q, l) => Math.min(q, Wa / ((l.reduce((n, p) => n + p[0].length, 0) + 2) * 6 + 4)), 99);
     // une seule taille de police par page, tous les « = » alignés ; rend la liste des nombres qu'on peut toucher
     const paint = (g, rows, lines, k, ox, oy) => { const hs = [], h = Math.ceil(12 * k), d = Math.ceil(k); let y = oy;
