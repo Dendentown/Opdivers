@@ -162,7 +162,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 14 h</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 14 h 10</div>
 </div>
 <script>
 "use strict";
@@ -462,6 +462,37 @@ const plane = p => [
   "....kkkkkkkggk......",
   "...........kk......."];
 const PLANE = [S(plane("k")), S(plane("."))];
+// nuages de formes et de tailles différentes : petit, effiloché, moyen, long, gros cumulus
+const CLOUDS = [S([
+  "...kkkk....",
+  "..kwwwwkkk.",
+  ".kwwwwwwwwk",
+  "kwwcwwwcwwk",
+  ".kkkkkkkkk."]), S([
+  "....kkkkkk.........",
+  ".kkkwwwwwwkkkkk....",
+  "kwwwwwwwwwwwwwwkkk.",
+  ".kkkwwcwwwwwcwwwwwk",
+  "....kkkkkkkkkkkkkk."]), null, S([
+  "..........kkkkk....................",
+  "....kkkk.kwwwwwkk.....kkkk.........",
+  "..kkwwwwkwwwwwwwwkkkkkwwwwkk.......",
+  ".kwwwwwwwwwwwwwwwwwwwwwwwwwwkkkk...",
+  "kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkk.",
+  "kwcwwwwwccwwwwwwwcwwwwwwccwwwwwwcwk",
+  ".kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk."]), S([
+  "...........kkkkk..............",
+  ".........kkwwwwwkk............",
+  "....kkk.kwwwwwwwwwk..kkkk.....",
+  "...kwwwkwwwwwwwwwwwkkwwwwk....",
+  "..kwwwwwwwwwwwwwwwwwwwwwwwk...",
+  ".kwwwwwwwwwwwwwwwwwwwwwwwwwkk.",
+  "kwwwwwwwwwwwwwwwwwwwwwwwwwwwwk",
+  "kwwwwwwwwwwwwwwwwwwwwwwwwwwwwk",
+  "kwwcwwwwwwcwwwwwwwwcwwwwwwcwwk",
+  ".kccwwwwcccwwwwwwcccwwwwcccwk.",
+  "..kkccccckkccccckkkccccckkkk..",
+  "....kkkkk..kkkkk...kkkkk......"])];
 const CLOUD = S([
   ".......kkkk.............",
   ".....kkwwwwkk..kkk......",
@@ -1058,7 +1089,8 @@ function E(frames, v, sp, o = {}) {
   ents.push(Object.assign({ frames, x: rnd(Math.max(lo, 0), Math.min(hi, W)), v, vx: sp * (Math.random() < .5 ? 1 : -1), lo, hi,
     amp: 0, freq: 1, ph: rnd(0, 6.28), fps: 4 }, o));
 }
-for (let i = 0; i < 3; i++) E(CLOUD, 3 + i * 5.5, rnd(1.5, 3), { back: true, noflip: true });
+CLOUDS[2] = CLOUD;
+[[4, 2.5, 3.2], [2, 5, 1.6], [0, 7.5, 2.6], [3, 10, 1.3], [1, 12.5, 2.2], [0, 15, 3], [2, 16.5, 1.8]].forEach(([i, v, sp]) => E(CLOUDS[i], v, sp, { back: true, noflip: true }));
 for (let i = 0; i < 2; i++) E(BIRD, 2 + i * 4.5, rnd(14, 22), { amp: .3, fps: 6 });
 E(PLANE, 11.5, 36, { fps: 14, veh: true });
 E(SAT, 24.5, 6, { amp: .15, freq: .5, noflip: true, side: 'R', veh: true });        // un ou deux satellites seulement, à droite, entre +20 et +35
@@ -1068,7 +1100,7 @@ E(JELLY, -5, 2, { amp: .4, freq: .9, fps: 2, noflip: true, side: 'R' });
 E(FISH[2], -8, 12, { amp: .2, freq: 2, side: 'R' });
 E(OCTO, -11, 8, { amp: .5, freq: 1.2, fps: 2, noflip: true, side: 'R' });
 E(MONSTER, -17.2, 9, { amp: .2, freq: 1.5, side: 'R' });        // nage à mi-hauteur des collines sous-marines
-for (let i = 0; i < 2; i++) E(CLOUD, 4 + i * 7, rnd(1.5, 3), { back: true, noflip: true, far: true });
+[[3, 4, 1.4], [0, 7, 2.6], [1, 11, 2], [4, 14, 1.2]].forEach(([i, v, sp]) => E(CLOUDS[i], v, sp, { back: true, noflip: true, far: true }));
 E(BALLOON, 9, 3, { amp: .4, freq: .6, noflip: true, far: true, side: 'R', veh: true });
 E(STATION, 27, 5, { amp: .15, freq: .5, noflip: true, far: true, side: 'R', veh: true });
 E(FISH[3], -2.5, 13, { amp: .2, freq: 2, side: 'R', far: true });
