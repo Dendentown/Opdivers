@@ -508,6 +508,30 @@ const fmt = n => n > 0 ? '(+' + n + ')' : n < 0 ? '(-' + (-n) + ')' : '0';
 
 /* ---------- son ---------- */
 let ac = null, mute = false;
+// Fond sonore discret selon le milieu : vagues près de la surface, oiseaux dans l'air bas, vent léger plus haut,
+// eau et ronron de sous-marin sous l'eau, nappe douce dans l'espace. Rien sous terre (il y a les séismes).
+let ambA = null, birdNext = 3;
+function initAmb() {
+  const n = ac.sampleRate * 2, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination);
+  const lfo = (prm, rate, depth) => { const o = ac.createOscillator(), a = ac.createGain(); o.frequency.value = rate; a.gain.value = depth; o.connect(a); a.connect(prm); o.start(); };
+  const out = (src, rate, depth) => { const m = ac.createGain(), g = ac.createGain(); m.gain.value = 1 - depth; g.gain.value = 0; src.connect(m); m.connect(g); g.connect(master); if (depth) lfo(m.gain, rate, depth); return g; };
+  const noise = (type, f, q, rate, depth) => { const sr = ac.createBufferSource(); sr.buffer = buf; sr.loop = true; const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; sr.connect(fl); sr.start(); return out(fl, rate, depth); };
+  const tone = (f, rate, depth) => { const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.start(); return out(o, rate, depth); };
+  ambA = { master, waves: noise('lowpass', 480, .4, .17, .45), wind: noise('bandpass', 620, .8, .11, .4), water: noise('lowpass', 200, .6, .07, .2), hum: tone(58, 1.7, .3),
+    sp1: tone(98, .07, .35), sp2: tone(146.8, .11, .35), sp3: tone(1568, .23, .5) };
+}
+function ambSound(dt) {
+  if (!ac) return; if (!ambA) { try { initAmb(); } catch (e) { ambA = {}; } } if (!ambA.master) return;
+  const v = pos + ORG, t = ac.currentTime, set = (g, val) => g.gain.setTargetAtTime(val, t, .5), cl = x => Math.max(0, Math.min(1, x));
+  set(ambA.master, mute || document.hidden ? 0 : 1);
+  set(ambA.waves, v > -.6 && v < 8 ? .05 * cl(1 - Math.max(0, v) / 8) : 0);                // vagues : sur l'eau et juste au-dessus
+  set(ambA.wind, v > 9 && v < SPACE ? .035 * cl((v - 9) / 4) * cl((SPACE - v) / 2) : 0);    // vent léger : plus haut dans le ciel
+  const w = v < -.6 && v > GROUND ? cl((-v - .6) / 2) : 0; set(ambA.water, .06 * w); set(ambA.hum, .022 * w);      // sous l'eau : fond sourd et ronron du sous-marin
+  const sp = v >= SPACE - .5 ? cl((v - SPACE + .5) / 3) : 0; set(ambA.sp1, .028 * sp); set(ambA.sp2, .018 * sp); set(ambA.sp3, .003 * sp);   // espace : nappe douce
+  if (v > .8 && v < 13 && !mute) { birdNext -= dt; if (birdNext <= 0) { birdNext = rnd(2.5, 6);      // petits oiseaux, de temps en temps
+      const n = 2 + ((Math.random() * 3) | 0), f0 = 2600 + Math.random() * 1200; for (let i = 0; i < n; i++) { beep(f0 + i * 180, .05, .012, i * .11, 'sine'); beep(f0 * 1.22 + i * 180, .04, .01, i * .11 + .045, 'sine'); } } }
+}
 function beep(f, d = 0.09, vol = 0.05, when = 0, type = 'square') {
   if (mute) return;
   try {
@@ -1467,10 +1491,8 @@ function update(dt) {
   // séismes quand on creuse sous le fond
   if (quakeT > 0) quakeT -= dt;
   if (amb && (amb.t += dt) >= amb.dur) amb = null;
-  if (form !== 'scan' && !amb && pos >= GROUND - .5 && Math.abs(pos) > .3) { ambNext -= dt; if (ambNext <= 0) { ambNext = rnd(7, 12);
-    if (pos >= SPACE - .5) { amb = { kind: 'meteor', t: 0, dur: 1.8, seed: Math.random() * 99 }; for (let i = 0; i < 7; i++) beep(2400 - i * 190, .09, .025, i * .08 + (i > 3 ? .25 : 0), 'triangle'); }
-    else if (pos > 0) { amb = { kind: 'wind', t: 0, dur: 1.7, seed: Math.random() * 99 }; for (let i = 0; i < 14; i++) { const u = i / 13; beep(260 + 520 * Math.sin(Math.PI * u), .16, .012 + .02 * Math.sin(Math.PI * u), i * .11, 'sine'); } }
-    else { amb = { kind: 'current', t: 0, dur: 2.4, seed: Math.random() * 99 }; for (let i = 0; i < 9; i++) beep(230 - i * 9 + (i % 3) * 14, .34, .035, i * .2, 'sine'); beep(1250, .22, .035, .15, 'sine'); beep(1250, .3, .012, .6, 'sine'); } } }
+  if (form !== 'scan' && !amb && pos >= SPACE - .5) { ambNext -= dt; if (ambNext <= 0) { ambNext = rnd(7, 12); amb = { kind: 'meteor', t: 0, dur: 1.8, seed: Math.random() * 99 }; } }   // étoiles filantes, sans bruit
+  ambSound(dt);
   if (form !== 'scan' && pos < GROUND - .5) { quakeNext -= dt; if (quakeNext <= 0) { quakeT = .8; quakeNext = rnd(6, 11); for (let i = 0; i < 8; i++) beep(45 + Math.random() * 25, .13, .07, i * .09, 'sawtooth'); } }
   // bulles
   if (Math.random() < dt * 1.5) { const v = cam + rnd(-9, 8); if (v < -1) bubbles.push({ x: Math.random() < .5 ? rnd(0, ZL) : rnd(ZR, W), v, sp: rnd(1, 2.5), ph: rnd(0, 6), big: true }); }
