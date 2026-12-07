@@ -153,7 +153,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 8 h 15</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 8 h 30</div>
 </div>
 <script>
 "use strict";
@@ -1932,7 +1932,10 @@ const pushLine = () => { cs.view = []; if (!cs.orig) { cs.orig = {}; cs.uN = 0; 
 // ou « - forme » quand la forme vaut l'opposé et qu'un « - » la précède. La page d'un crochet ne s'ouvre que si elle vaut exactement la flèche.
 const evS = K => { try { return evalToks(K); } catch (e) { return NaN; } };
 let liveTok = [], liveC = null;      // ce qui clignote en ce moment sur l'écran de calcul (pour les tests)
-const liveList = src => { if (!liveC || liveC.src !== src || liveC.n !== cs.hist.length) liveC = { src, n: cs.hist.length, list: related(src).list }; return liveC.list; };
+// Tant que le drone (ou la bulle) trace la flèche qui va être retournée, c'est le nombre seul qui clignote ; dès qu'elle commence à tourner, c'est « - nombre » : le retournement, c'est le « - »
+const liveList = src => { const pre = !!(run && run.stage === 'flip' && run.g && !run.g.noRot && run.g.tr !== undefined && run.t < run.g.tr && src.val !== undefined);
+  if (!liveC || liveC.src !== src || liveC.n !== cs.hist.length || liveC.pre !== pre) { let list = pre ? related(Object.assign({}, src, { val: -src.val })).list : null; if (!list || !list.length) list = related(src).list; liveC = { src, n: cs.hist.length, pre, list }; }
+  return liveC.list; };
 function related(src) {
   const pages = [], byL = {}; for (const r of cs.hist) (byL[r.lvl] = byL[r.lvl] || []).push(r); for (const l in byL) pages.push({ rows: byL[l], sid: null }); for (const k in cs.subs) pages.push({ rows: cs.subs[k], sid: +k });
   const pageOf = new Map(); for (const pg of pages) pg.rows.forEach((r, i) => pageOf.set(r, [pg, i]));
