@@ -162,7 +162,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 10 h 15</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 10 h 30</div>
 </div>
 <script>
 "use strict";
@@ -1093,7 +1093,7 @@ function drawCosmos() {
   // planète et soucoupes
   { const px = Math.round(AX0 + 140 * k), py = sy(40), r = Math.max(2, Math.round(28 * k));   // bien plus grosse que la Lune, à droite
     if (py > HUD - 50 && py < H + 50) {
-      const kv = k < 1 ? zsc() : k, ufo = front => { for (let i = 0; i < 2; i++) { const a = T * .9 + i * Math.PI, sn = Math.sin(a); if ((sn > 0) !== front) continue;
+      const kv = k < 1 ? zsc() : k * VB, ufo = front => { for (let i = 0; i < 2; i++) { const a = T * .9 + i * Math.PI, sn = Math.sin(a); if ((sn > 0) !== front) continue;
         const f = UFO[((T * 6 + i) | 0) % 2], w = Math.max(1, Math.round(f.w * kv * .8)), h = Math.max(1, Math.round(f.h * kv * .8));
         ctx.drawImage(f.c, Math.round(px + Math.cos(a) * 50 * k - w / 2), Math.round(py + sn * 12 * k - 8 * k * Math.cos(a) - h / 2), w, h); } };
       // anneaux inclinés : la moitié arrière passe derrière la planète, la moitié avant devant
@@ -1108,7 +1108,7 @@ function drawCosmos() {
       if (r > 5) { ctx.fillStyle = '#FCFCFC'; ctx.fillRect(px - Math.round(r * .5), py - Math.round(r * .55), Math.max(1, Math.round(r * .3)), 1); ctx.fillRect(px - Math.round(r * .6), py - Math.round(r * .4), 1, Math.max(1, Math.round(r * .25))); }
       ring(true); ufo(true); } }
   // la voiture de l'espace, au-delà du Soleil
-  { const y = sy(CAR_V + Math.sin(T * .5) * .4); if (y > HUD - 30 && y < H + 30) { const kv = k < 1 ? zsc() : k, w = Math.round(60 * kv), h = Math.round(26 * kv);
+  { const y = sy(CAR_V + Math.sin(T * .5) * .4); if (y > HUD - 30 && y < H + 30) { const kv = k < 1 ? zsc() : k * VB, w = Math.round(60 * kv), h = Math.round(26 * kv);
       ctx.save(); ctx.translate(Math.round(AX0 + Math.max((132 + Math.sin(T * .23) * 6) * k, 85 * kv)), y); ctx.rotate(-.18 + Math.sin(T * .31) * .07); ctx.drawImage(SPACECAR, -(w >> 1), -(h >> 1), w, h); ctx.restore(); } }
   // Soleil : une boule plus large que le hublot ; ses éruptions (arches et jets) partent du bord, tout autour
   if (sy(SUN - 8) > HUD && sy(SUN + 2 * SUNR + 8) < H) {
@@ -1224,7 +1224,7 @@ function drawWorld() {
 }
 
 function drawEnts(back) {
-  const k0 = Math.min(2, U / 10), kv = k0 < 1 ? zsc() : k0;          // le décor suit le zoom ; les autres engins (avion, satellites, ballon, station) rapetissent doucement, comme le véhicule
+  const k0 = Math.min(2, U / 10), kv = k0 < 1 ? zsc() : k0 * VB;          // le décor suit le zoom ; les autres engins (avion, satellites, ballon, station) rapetissent doucement, comme le véhicule
   for (const e of ents) {
     if (!!e.back !== back || !!e.far !== MIR) continue;
     const k = e.veh ? kv : k0; if (k < .15) continue;
@@ -1291,7 +1291,8 @@ function hatchArt(fm, vx, y, top, bobv, door) {
   else { ctx.fillStyle = BLACK; ctx.fillRect(hx, hy + 3, 9, 3); ctx.fillStyle = '#BCBCBC'; ctx.fillRect(hx + 1, hy + 4, 7, 1); }
 }
 // plus on dézoome, plus le véhicule et les drones rapetissent, mais tout doucement, et jamais en dessous d'une taille minimale
-const zsc = () => Math.max(.45, 1 - .11 * Math.max(0, zi));
+const VB = .8;      // taille de base de tous les engins (véhicule, drones, engins du décor)
+const zsc = () => VB * Math.max(.45, 1 - .11 * Math.max(0, zi));
 function dimg(im, cxp, cyp) { const z = zsc(), w = Math.max(1, Math.round(im.width * z)), h = Math.max(1, Math.round(im.height * z)); ctx.drawImage(im, Math.round(cxp - w / 2), Math.round(cyp - h / 2), w, h); }
 function drawVehicle() {
   const ZS = zsc();
