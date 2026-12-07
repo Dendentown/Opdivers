@@ -162,7 +162,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 10 h 45</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 11 h</div>
 </div>
 <script>
 "use strict";
@@ -1405,9 +1405,9 @@ function drawHUD() {
       const sg = run && run.i < segs.length ? segs[run.i] : null;
       const live = lastL && cs.phase === 'run' && sg && !sg.noArrow && sg.src && liveList(sg.src).some(f => f.row === row && i >= f.i0 && i <= f.i1);
       if (live || (cs.pop && T < cs.pop.t && k.t === 'n' && k.u === cs.pop.u)) liveTok.push((live ? 'T:' : 'N:') + (k.t === 'n' ? k.v : k.t === 'o' ? k.o : k.t));
-      const base = lastL && cs.phase === 'end' ? (onR ? CR : SCRW) : row.lvl ? row.c : lastL || cs.phase === 'edit' ? SCRW : GREY;
+      const base = lastL && cs.phase === 'end' && row === cs.hist[cs.hist.length - 1] ? (onR ? CR : SCRW) : row.lvl ? row.c : cs.phase === 'edit' ? SCRW : GREY;      // pendant le calcul, rien ne reste en blanc sur la ligne en cours : seul ce qui clignote passe au blanc
       const col = k.sid ? k.sc             // nombre venu d'un crochet : couleur de son sous-programme
-          : hot ? base : lastL && cs.phase === 'end' ? (onR ? CR : SCRW) : row.lvl ? row.c : lastL || cs.phase === 'edit' ? SCRW : GREY;
+          : base;
       const fl = cs.flash && T < cs.flash.t && cs.flash.list.some(f => f.row === row && i >= f.i0 && i <= f.i1);      // l'opération (ou le crochet) d'une flèche touchée clignote
       return [txt(k, cs.phase === 'edit' && i === r.length - 1), fl ? (((T * 5) | 0) % 2 ? WHITE : k.sid ? k.sc : row.lvl ? row.c : GREY) :      /* tout clignote pareil, signes compris : blanc, couleur de base, blanc… */
         live || (cs.pop && T < cs.pop.t && k.t === 'n' && k.u === cs.pop.u) ? (((T * 6) | 0) % 2 ? WHITE : k.sid ? k.sc : row.lvl ? row.c : GREY) : row.lvl && col === C2 ? row.c : col, k.sid, !!fl]; };
