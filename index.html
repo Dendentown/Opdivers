@@ -1569,7 +1569,7 @@ function play(keep, comb) { pan = 0; let swT = false;      // keep : dans une su
   if (calc && cs.phase === 'run' && cs.hist.length) { const row = cs.hist[cs.hist.length - 1], h = cs.hot, op = h ? { row, i0: h[0], i1: h[1] } : null;      // d'où vient chaque flèche : son opération, ou le crochet qui a donné le nombre
     // somme ou différence : chaque flèche vient d'un seul nombre (avec son « - » pour le terme qu'on soustrait) ; si ce nombre vient d'un crochet, tout le calcul du crochet compte aussi.
     // produit ou quotient : les flèches qui se répètent viennent de l'opération entière
-    const pmS = h && srcSid && segs.length === 2 && (mode === 'sum' || mode === 'diff'), one = pmS ? [0, 1].map(i => { const ti = (i === 0) !== swT ? h[0] : h[1]; return { parts: [{ row, i0: mode === 'diff' && ti === h[1] ? ti - 1 : ti, i1: ti }], sid: srcSid[i] || null }; }) : null, all = op ? { parts: [op], sid: null } : null;
+    const pmS = h && srcSid && segs.length === 2 && (mode === 'sum' || mode === 'diff'), one = pmS ? [0, 1].map(i => { const ti = (i === 0) !== swT ? h[0] : h[1]; return { us: [row.K[ti] && row.K[ti].u], extra: mode === 'diff' && ti === h[1] ? [{ row, i0: ti - 1, i1: ti - 1 }] : [], row }; }) : null, all = op ? { us: row.K.slice(h[0], h[1] + 1).filter(k => k.t === 'n').map(k => k.u), extra: [op], row } : null;
     segs.forEach((q, i) => { q.src = one ? one[i] : all; }); }
   ends = segs.map(() => null); if (p0 !== 0 && segs.length && segs[0].afrom !== undefined) ends[0] = p0;
   const vals = [0, p0, endPos()].concat(...segs.map(q => [q.from, q.to]), g && !comb ? [-endPos()] : [], g ? g.parts.map(q => q.to) : [], g && g.kind === 'quot' ? [g.o + a] : [], extra);
@@ -1780,7 +1780,7 @@ function draw() {
   for (const q of traces) { arrow(CX(q.ci), q.from, q.to, AC(q, SC)); hitA(q, ORG, q.to); }                  // traces des étapes précédentes
   segs.forEach((q, i) => { if (ends[i] !== null && ends[i] !== undefined && !q.noArrow) { hitA({ ci: q.ci, from: q.afrom !== undefined ? q.afrom : q.from, src: q.src }, ORG, ends[i]); arrow(CX(q.ci), q.afrom !== undefined ? q.afrom : q.from, ends[i], q.fuseT > T && ((T * 12) | 0) % 2 ? WHITE : AC(q, SC)); } });
   for (const h of arrowHits) {      // la flèche touchée clignote (avec ses répétitions) ; la flèche survolée s'illumine
-    if (cs.flash && T < cs.flash.t && h.src === cs.flash.src) { if (((T * 5) | 0) % 2) arrow(h.x, h.from, h.to, WHITE, h.o); }
+    if (cs.flash && T < cs.flash.t && (h.src === cs.flash.src || h.src.us.some(u => cs.flash.us.has(u)))) { if (((T * 5) | 0) % 2) arrow(h.x, h.from, h.to, WHITE, h.o); }
     else if (h.src === hovA) { ctx.globalAlpha = .55; arrow(h.x, h.from, h.to, WHITE, h.o); ctx.globalAlpha = 1; } }
   if (drone.on) { const dv = alt(drone.v + ORG), d = dv >= SPACE - .5 ? DRONE.space : dv > .2 ? DRONE.air : dv <= GROUND - .01 ? DRONE.dig : DRONE.sea, g = drone.ang || 0;
     const dx = drone.x + drone.dir * 8 * Math.sin(g), dy = CY - (drone.v + ORG - cam) * U - drone.dir * 8 * Math.cos(g);
@@ -1812,7 +1812,7 @@ function drawSnap(sn) {
 }
 let snapCam = 0;
 function frame(ts) { const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; update(dt);
-  const sn = calc && cs.view.length && !cs.noSnap ? cs.snaps[cs.view[cs.view.length - 1]] : null; if (sn) drawSnap(sn); else { snapCam = cam; draw(); }
+  const sn = cs.snaps[snapSid()] || null; if (sn) drawSnap(sn); else { snapCam = cam; draw(); }
   requestAnimationFrame(frame); }
 
 /* ---------- interface ---------- */
@@ -1845,10 +1845,10 @@ function setMode(m) {
   $('m-calc').classList.toggle('sel', calc); document.body.classList.toggle('calc', calc);
   a = clampA(a); b = clampB(b); refresh();
   $('menu').classList.remove('open'); reset();
-  traces = []; nextCi = 0; baseCi = 0; ORG = 0; cs.stack = []; if (form === 'scan') form = 'boat'; cs.toks = []; cs.hist = []; cs.subs = {}; cs.snaps = {}; cs.subMeta = {}; cs.flash = null; cs.view = []; cs.colN = 0; cs.res = null; cs.phase = 'edit'; cs.cur = null; cs.wait = 0; setTimeout(() => sizeCalc(true), 0);
+  traces = []; nextCi = 0; baseCi = 0; ORG = 0; cs.stack = []; if (form === 'scan') form = 'boat'; cs.toks = []; cs.hist = []; cs.subs = {}; cs.snaps = {}; cs.subMeta = {}; cs.orig = {}; cs.uN = 0; cs.flash = null; cs.view = []; cs.colN = 0; cs.res = null; cs.phase = 'edit'; cs.cur = null; cs.wait = 0; setTimeout(() => sizeCalc(true), 0);
 }
 // ---- calculatrice : on tape toute l'expression (crochets permis), puis « = ». Chaque étape respecte les priorités et joue son animation.
-function calcClear() { traces = []; nextCi = 0; baseCi = 0; ORG = 0; cs.stack = []; if (form === 'scan') form = 'boat'; cs.last = null; cs.toks = []; cs.hist = []; cs.subs = {}; cs.snaps = {}; cs.subMeta = {}; cs.flash = null; cs.view = []; cs.colN = 0; cs.res = null; cs.phase = 'edit'; cs.cur = null; cs.wait = 0; reset(); sizeCalc(true); }
+function calcClear() { traces = []; nextCi = 0; baseCi = 0; ORG = 0; cs.stack = []; if (form === 'scan') form = 'boat'; cs.last = null; cs.toks = []; cs.hist = []; cs.subs = {}; cs.snaps = {}; cs.subMeta = {}; cs.orig = {}; cs.uN = 0; cs.flash = null; cs.view = []; cs.colN = 0; cs.res = null; cs.phase = 'edit'; cs.cur = null; cs.wait = 0; reset(); sizeCalc(true); }
 const numOK = k => k && k.t === 'n' && (!k.edit || k.s !== '');
 const depth = () => cs.toks.reduce((d, k) => d + (k.t === '(' ? 1 : k.t === ')' ? -1 : 0), 0);
 const r4 = v => Math.round(v * 1e4) / 1e4;
@@ -1877,7 +1877,27 @@ function termParts(T, sg) {
 // Choix de l'étape suivante. Le véhicule porte toujours le dernier résultat : on avance terme après terme, de gauche à droite.
 // Un terme compliqué (produit ou crochet), surtout après un « − », est d'abord tracé par le drone, qui peut retourner tout le paquet de flèches.
 const topC = () => cs.stack.length ? cs.stack[cs.stack.length - 1].c : null;
-const pushLine = () => { cs.view = []; cs.hist.push({ K: cloneK(cs.toks), lvl: cs.stack.length, c: topC() }); };
+// Chaque nombre a une identité (u) qu'il garde de ligne en ligne et de page en page tant qu'il n'est pas remplacé.
+// Quand une ligne s'écrit, tout nombre nouveau vient de ce qui a disparu de la ligne précédente de la même page (une opération, un crochet entier, ou le nombre réécrit) : c'est son origine.
+const pushLine = () => { cs.view = []; if (!cs.orig) { cs.orig = {}; cs.uN = 0; }
+  const lvl = cs.stack.length; let prev = null; for (let i = cs.hist.length - 1; i >= 0; i--) if (cs.hist[i].lvl === lvl) { prev = cs.hist[i]; break; }
+  const fresh = cs.toks.filter(k => k.u === undefined); for (const k of cs.toks) if (k.u === undefined) k.u = ++cs.uN;
+  if (prev) { const now = new Set(cs.toks.map(k => k.u)), gone = prev.K.map((k, i) => now.has(k.u) ? -1 : i).filter(i => i >= 0);
+    if (gone.length) for (const k of fresh) if (k.t === 'n') cs.orig[k.u] = { row: prev, i0: gone[0], i1: gone[gone.length - 1] }; }
+  cs.hist.push({ K: cloneK(cs.toks), lvl, c: topC() }); };
+// tout ce qui se rapporte à une flèche : ses nombres partout où ils sont écrits (lignes suivantes, pages des crochets), d'où ils viennent (opération ou crochet, en remontant les réécritures), et la page entière du crochet qui les a calculés
+function related(src) { const rowsAll = cs.hist.concat(...Object.values(cs.subs)), list = src.extra.slice(), us = new Set(), subs = [];
+  const add = u => { if (u === undefined || us.has(u)) return; us.add(u);
+    for (const row of rowsAll) row.K.forEach((k, i) => { if (k.u !== u) return; list.push({ row, i0: i, i1: i });
+      if (k.sid && cs.subs[k.sid] && !subs.includes(k.sid)) { subs.push(k.sid); for (const r of cs.subs[k.sid]) list.push({ row: r, i0: 0, i1: 999 }); } });
+    const o = cs.orig[u]; if (o) { list.push(o); if (o.i0 === o.i1 && o.row.K[o.i0].t === 'n') add(o.row.K[o.i0].u); } };
+  src.us.forEach(add);
+  for (const e of src.extra) if (e.i1 > e.i0) for (const u in cs.orig) { const o = cs.orig[u]; if (o.row === e.row && o.i0 >= e.i0 && o.i1 <= e.i1) add(+u); }      // flèches répétées d'un produit ou d'un quotient : le résultat qu'elles forment ensemble en fait partie
+  // fenêtres à ouvrir : la page du crochet d'origine, sinon celle où se trouve l'opération ; avec les pages qui la contiennent
+  const home = r => { for (const k in cs.subs) if (cs.subs[k].includes(r)) return +k; return null; }, parent = sid => { for (const k in cs.subs) if (cs.subs[k].some(r => r.K.some(q => q.sid === sid))) return +k; return null; };
+  let tgt = subs.length ? subs[0] : home(src.row); if (tgt === null) for (const f of list) { const h = home(f.row); if (h !== null) { tgt = h; break; } }
+  const view = []; for (let q = tgt, n = 0; q !== null && n < 8; q = parent(q), n++) view.unshift(q);
+  return { list, us, view }; }
 // ---- sous-programmes : un crochet n'est jamais calculé directement. La scène se fige (« mode scanner »), l'origine est déplacée
 // sur le véhicule, et un drone fait le calcul du crochet comme le ferait le véhicule. Au retour, le crochet est remplacé par le nombre obtenu.
 function openSub(b, m) {
@@ -2001,7 +2021,7 @@ function calcKey(k) {
     if (!(numOK(l) || (l && l.t === ')'))) return;
     while (depth() > 0) K.push({ t: ')' });
     for (const q of K) if (q.t === 'n' && q.edit) { q.v = (q.neg ? -1 : 1) * parseInt(q.s, 10); delete q.edit; }
-    cs.last = null; cs.started = false; cs.hot = null; cs.hist = []; cs.subs = {}; cs.snaps = {}; cs.subMeta = {}; cs.flash = null; cs.view = []; cs.colN = 0; cs.res = null; pushLine(); cs.phase = 'run';
+    cs.last = null; cs.started = false; cs.hot = null; cs.hist = []; cs.subs = {}; cs.snaps = {}; cs.subMeta = {}; cs.orig = {}; cs.uN = 0; cs.flash = null; cs.view = []; cs.colN = 0; cs.res = null; pushLine(); cs.phase = 'run';
     stripK(K);
     // un nombre tout seul : le véhicule monte ou descend simplement jusqu'à lui
     if (K.length === 1 && K[0].t === 'n' && K[0].v) { cs.comb = { move: true, single: true }; cs.cur = null; cs.hot = [0, 0]; mode = 'sum'; a = K[0].v; b = 0; play(false, cs.comb); cs.started = true; }
@@ -2036,8 +2056,8 @@ for (const el of document.querySelectorAll('#pad button')) el.onclick = () => ca
     const r = scr.getBoundingClientRect(), t = turned(), px = (t ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width) * scr.clientWidth, py = (t ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height) * scr.clientHeight;
     const near = (hs, x, y) => { let best = null, bd = 14; for (const h of hs) { const q = Math.hypot(Math.max(h.x0 - x, 0, x - h.x1), Math.max(h.y0 - y, 0, y - h.y1)); if (q < bd) { bd = q; best = h; } } return best; };
     const top = wins[wins.length - 1], best = top ? near(top.hits, px, py) : near(hits, px - (cc.offsetLeft - scr.offsetLeft), py + scr.scrollTop);
-    if (best) { cs.noSnap = false; cs.view.push(best.sid); beep(1200, .05, .04, 0, 'triangle'); }
-    else if (cs.view.length) { cs.noSnap = false; cs.view.pop(); beep(800, .05, .04, 0, 'triangle'); } });
+    if (best) { cs.noSnap = false; cs.snapKeep = null; cs.view.push(best.sid); beep(1200, .05, .04, 0, 'triangle'); }
+    else if (cs.view.length) { cs.noSnap = false; cs.snapKeep = null; cs.view.pop(); beep(800, .05, .04, 0, 'triangle'); } });
   scr.addEventListener('wheel', () => { setTimeout(() => { stick = scr.scrollTop >= over() - 2; }, 50); }, { passive: true });
 }
 $('m-calc').onclick = () => { calc = true; setMode('sum'); calcClear(); };
@@ -2053,11 +2073,13 @@ cv.addEventListener('pointerdown', () => $('menu').classList.remove('open'));
 let dragT = 0;
 cv.addEventListener('click', e => { if (performance.now() - dragT < 250) return;      // on vient de faire glisser l'image : ce n'est pas un toucher
   const best = pickArrow(e); if (!best) return;
-  const src = best.src, p0 = src.parts[0], list = src.parts.slice(), sub = src.sid && cs.subs[src.sid] ? src.sid : null; let sidRow = null;
-  for (const k in cs.subs) if (cs.subs[k].includes(p0.row)) sidRow = +k;      // l'opération est-elle dans un crochet déjà refermé ? on rouvre sa page
-  if (sub) for (const r of cs.subs[sub]) list.push({ row: r, i0: 0, i1: 999 });      // le nombre vient d'un crochet : sa page s'ouvre et tout son calcul clignote aussi
-  cs.noSnap = true;      // on garde le hublot tel quel, pour voir la flèche clignoter
-  cs.view = [sidRow, sub].filter(Boolean); cs.flash = { list, row: p0.row, src, t: T + 4, scroll: true }; beep(1400, .05, .04, 0, 'triangle'); beep(1800, .06, .04, .06, 'triangle'); });
+  const src = best.src, rel = related(src);
+  const cur = snapSid(), inSnap = cur !== null && cs.snaps[cur];      // on regarde l'image d'un sous-programme : on y reste
+  if (inSnap) { cs.snapKeep = cur; if (rel.view.includes(cur)) cs.view = rel.view; }      // et les pages plus profondes qui s'y rapportent s'ouvrent par-dessus
+  else { cs.noSnap = true; cs.view = rel.view; }      // sinon on garde le hublot tel quel, pour voir la flèche clignoter, et les pages concernées s'ouvrent
+  cs.flash = { list: rel.list, us: rel.us, row: src.row, src, t: T + 5, scroll: true }; beep(1400, .05, .04, 0, 'triangle'); beep(1800, .06, .04, .06, 'triangle'); });
+// image de sous-programme montrée dans le hublot : celle de la dernière fenêtre ouverte, ou celle où l'on a touché une flèche (on y reste)
+function snapSid() { return !calc || !cs.view.length || cs.noSnap ? null : cs.snapKeep && cs.view.includes(cs.snapKeep) ? cs.snapKeep : cs.view[cs.view.length - 1]; }
 function pickArrow(e) { if (!calc || !arrowHits.length) return null;
   const r = cv.getBoundingClientRect(), t = matchMedia('(orientation: portrait) and (max-width: 700px)').matches;
   const x = (t ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width) * W, y = (t ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height) * H;
