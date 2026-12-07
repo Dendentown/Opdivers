@@ -1589,6 +1589,7 @@ function update(dt) {
     if (run.stage === 'flip') {          // les flèches transparentes apparaissent puis font demi-tour : « moins » = opposé
       if (run.t >= run.g.leave && !run.sw) { run.sw = true; beep(1500, .06, .04, 0, 'triangle'); beep(1100, .08, .04, .07, 'triangle'); }
       if (run.g.kind === 'quot') { const c = Math.min(run.g.nb - 1, Math.max(0, Math.floor((run.t - run.g.tc0) / (run.g.tc1 - run.g.tc0) * run.g.nb))); if (c > run.g.cuts) { run.g.cuts = c; beep(1900, .03, .05); beep(900, .04, .04, .03); } }
+      if (calc && mode === 'diff' && !cs.comb && !run.oppL && run.t >= (run.g.te || run.g.leave)) { run.oppL = true; oppLine(); }      // le drone vient de retourner la flèche : la soustraction s'écrit comme l'addition de l'opposé
       if (calc && cs.comb && cs.comb.s !== undefined) { if (run.t >= (run.g.td1 || run.g.t1)) termLines(0); if (!run.g.noRot && run.t >= run.g.te) termLines(1); }   // les lignes s'écrivent au fil du tracé
       if (run.g.phases && run.t >= run.g.next) { chainStep(); gPhase(run.g, run.g.ph + 1); run.t = 0; run.g.fuseT = T + .5; beep(988, .07, .05); beep(1319, .1, .05, .07); }   // tout devient une seule flèche : le saut suivant
       else if (run.g.kind === 'quot' && run.g.phN && run.t >= run.g.next) {            // division suivante : la part gardée est la nouvelle flèche à couper
@@ -1887,31 +1888,40 @@ const pushLine = () => { cs.view = []; if (!cs.orig) { cs.orig = {}; cs.uN = 0; 
   if (prev) { const now = new Set(cs.toks.map(k => k.u)), gone = prev.K.map((k, i) => now.has(k.u) ? -1 : i).filter(i => i >= 0);
     if (gone.length) for (const k of fresh) if (k.t === 'n') cs.orig[k.u] = { row: prev, i0: gone[0], i1: gone[gone.length - 1] }; }
   cs.hist.push({ K: cloneK(cs.toks), lvl, c: topC() }); };
-// tout ce qui se rapporte à une flèche : ses nombres partout où ils sont écrits (lignes suivantes, pages des crochets), d'où ils viennent (opération ou crochet, en remontant les réécritures), et la page entière du crochet qui les a calculés
+// Tout ce qui représente exactement une flèche. La flèche vaut un nombre (val, avec son sens) et correspond à un morceau du calcul (un nombre, un produit, un crochet…).
+// On suit ce morceau partout : sa forme sur la ligne d'avant et sur la ligne d'après de la même page (tant qu'il n'est pas absorbé dans un calcul plus grand),
+// dans la page du crochet qui le calcule, et dans la ligne d'où ce crochet a été ouvert. Parmi toutes ces formes, clignotent celles qui valent exactement la flèche,
+// ou « - forme » quand la forme vaut l'opposé et qu'un « - » la précède. La page d'un crochet ne s'ouvre que si elle vaut exactement la flèche.
 const evS = K => { try { return evalToks(K); } catch (e) { return NaN; } };
-function related(src) { const rowsAll = cs.hist.concat(...Object.values(cs.subs)), list = [], us = new Set(), subs = [];
-  // On ne garde que ce qui vaut exactement la flèche (val) : le nombre s'il lui est égal, ou « - nombre » / « - [crochet] » s'il est son opposé.
-  // La page d'un crochet ne s'ouvre que si le crochet vaut exactement la flèche (pas son opposé).
-  const val = src.val, eq = (x, y) => Math.abs(x - y) < 6e-4, minus = (row, i) => i > 0 && row.K[i - 1].t === 'o' && row.K[i - 1].o === '-',
-    lead = (row, i0, i1) => { while (i0 > 0 && row.K[i0 - 1].t === '(' && row.K[i1 + 1] && row.K[i1 + 1].t === ')') { i0--; i1++; } return minus(row, i0) ? { row, i0: i0 - 1, i1 } : null; };      // « - nombre », en comptant les crochets qui l'entourent
-  const add = u => { if (u === undefined || us.has(u)) return; us.add(u);
-    for (const row of rowsAll) row.K.forEach((k, i) => { if (k.u !== u) return;
-      if (val === undefined) { list.push({ row, i0: i, i1: i }); return; }
-      if (eq(k.v, val)) { list.push({ row, i0: i, i1: i });
-        if (k.sid && cs.subs[k.sid] && !subs.includes(k.sid)) { subs.push(k.sid); for (const r of cs.subs[k.sid]) list.push({ row: r, i0: 0, i1: 999 }); } }
-      else if (eq(k.v, -val) && lead(row, i, i)) list.push(lead(row, i, i)); });
-    const o = cs.orig[u]; if (!o) return; const single = o.i0 === o.i1 && o.row.K[o.i0].t === 'n';
-    if (single) return add(o.row.K[o.i0].u);
-    if (val === undefined) { list.push(o); return; }
-    const vo = evS(o.row.K.slice(o.i0, o.i1 + 1));
-    if (eq(vo, val)) list.push(o); else if (eq(vo, -val) && lead(o.row, o.i0, o.i1)) list.push(lead(o.row, o.i0, o.i1)); };
-  src.us.forEach(add);
-  for (const e of src.extra) { if (val === undefined) { list.push(e); continue; } const ve = evS(e.row.K.slice(e.i0, e.i1 + 1));
-    if (eq(ve, -val) && lead(e.row, e.i0, e.i1)) list.push(lead(e.row, e.i0, e.i1)); else list.push(e); }
-  for (const e of src.extra) if (e.i1 > e.i0) for (const u in cs.orig) { const o = cs.orig[u]; if (o.row === e.row && o.i0 >= e.i0 && o.i1 <= e.i1) add(+u); }      // flèches répétées d'un produit ou d'un quotient : le résultat qu'elles forment ensemble en fait partie
-  // fenêtres à ouvrir : la page du crochet d'origine, sinon celle où se trouve l'opération ; avec les pages qui la contiennent
+function related(src) {
+  const pages = [], byL = {}; for (const r of cs.hist) (byL[r.lvl] = byL[r.lvl] || []).push(r); for (const l in byL) pages.push({ rows: byL[l], sid: null }); for (const k in cs.subs) pages.push({ rows: cs.subs[k], sid: +k });
+  const pageOf = new Map(); for (const pg of pages) pg.rows.forEach((r, i) => pageOf.set(r, [pg, i]));
+  const mate = (K, i) => { let d = 0; for (let j = i; j < K.length; j++) { if (K[j].t === '(') d++; else if (K[j].t === ')' && --d === 0) return j; } return -1; };
+  const rid = new Map(), seen = new Set(), spans = [], Q = [];
+  const push = (row, i0, i1) => { while (i1 > i0 && row.K[i0].t === '(' && mate(row.K, i0) === i1) { i0++; i1--; }      // sans les crochets qui l'entourent
+    if (!rid.has(row)) rid.set(row, rid.size); const key = rid.get(row) + ':' + i0 + ':' + i1; if (seen.has(key)) return; seen.add(key); const sp = { row, i0, i1 }; spans.push(sp); Q.push(sp); };
+  if (src.us.length) { for (const pg of pages) for (const row of pg.rows) row.K.forEach((k, i) => { if (src.us.includes(k.u)) push(row, i, i); }); }
+  for (const e of src.extra) push(e.row, e.i0, e.i1);
+  while (Q.length) { const { row, i0, i1 } = Q.shift(), at = pageOf.get(row); if (!at) continue; const [pg, ri] = at, us = new Set(row.K.slice(i0, i1 + 1).map(k => k.u));
+    if (ri > 0) { const prev = pg.rows[ri - 1], idx = [];                                                     // la forme d'avant
+      for (let j = i0; j <= i1; j++) { const u = row.K[j].u, q = prev.K.findIndex(k => k.u === u); if (q >= 0) idx.push(q); else { const o = cs.orig[u]; if (o && o.row === prev) idx.push(o.i0, o.i1); } }
+      if (idx.length) push(prev, Math.min(...idx), Math.max(...idx)); }
+    if (ri < pg.rows.length - 1) { const next = pg.rows[ri + 1], idx = []; let absorbed = false;               // la forme d'après, sauf si le morceau est absorbé dans un calcul plus grand
+      next.K.forEach((k, j) => { if (us.has(k.u)) idx.push(j); else { const o = cs.orig[k.u]; if (o && o.row === row) { if (o.i0 >= i0 && o.i1 <= i1) idx.push(j); else if (o.i1 >= i0 && o.i0 <= i1) absorbed = true; } } });
+      if (!absorbed && idx.length) push(next, Math.min(...idx), Math.max(...idx)); }
+    for (const q of pages) if (q !== pg) for (const r2 of q.rows) { const idx = []; r2.K.forEach((k, j) => { if (us.has(k.u)) idx.push(j); }); if (idx.length === i1 - i0 + 1) push(r2, idx[0], idx[idx.length - 1]); }      // la même chose écrite dans une autre page (la ligne d'où le crochet a été ouvert)
+    if (i0 === i1 && row.K[i0].sid && cs.subs[row.K[i0].sid]) for (const r of cs.subs[row.K[i0].sid]) push(r, 0, r.K.length - 1);      // un nombre venu d'un crochet : toutes les lignes de sa page
+    if (pg.sid !== null && i0 === 0 && i1 === row.K.length - 1) for (const q of pages) for (const r2 of q.rows) r2.K.forEach((k, j) => { if (k.sid === pg.sid) push(r2, j, j); });   // une ligne entière d'une page de crochet : le nombre que cette page a donné
+  }
+  const val = src.val, eq = (x, y) => Math.abs(x - y) < 6e-4, list = [], us = new Set(src.us), subs = [];
+  const wrap = (row, i0, i1) => { while (i0 > 0 && row.K[i0 - 1].t === '(' && mate(row.K, i0 - 1) === i1 + 1) { i0--; i1++; } return [i0, i1]; };
+  for (const { row, i0, i1 } of spans) { const v = i0 === i1 ? row.K[i0].v : evS(row.K.slice(i0, i1 + 1)), [a0, a1] = wrap(row, i0, i1), pg = pageOf.get(row)[0];
+    if (val === undefined || eq(v, val)) { list.push({ row, i0: a0, i1: a1 }); if (i0 === i1) us.add(row.K[i0].u);
+      if (pg.sid !== null && i0 === 0 && i1 === row.K.length - 1 && !subs.includes(pg.sid)) subs.push(pg.sid); }
+    else if (eq(v, -val) && a0 > 0 && row.K[a0 - 1].t === 'o' && row.K[a0 - 1].o === '-') list.push({ row, i0: a0 - 1, i1: a1 }); }
+  // fenêtres à ouvrir : la page d'un crochet qui vaut exactement la flèche, sinon celle où se trouve l'opération ; avec les pages qui la contiennent
   const home = r => { for (const k in cs.subs) if (cs.subs[k].includes(r)) return +k; return null; }, parent = sid => { for (const k in cs.subs) if (cs.subs[k].some(r => r.K.some(q => q.sid === sid))) return +k; return null; };
-  let tgt = subs.length ? subs[0] : home(src.row); if (tgt === null) for (const f of list) { const h = home(f.row); if (h !== null) { tgt = h; break; } }
+  const tgt = subs.length ? subs[0] : home(src.row);
   const view = []; for (let q = tgt, n = 0; q !== null && n < 8; q = parent(q), n++) view.unshift(q);
   return { list, us, view }; }
 // ---- sous-programmes : un crochet n'est jamais calculé directement. La scène se fige (« mode scanner »), l'origine est déplacée
@@ -2003,6 +2013,9 @@ function termLines(upto) {
 // chaîne de multiplications tracée par le drone : une multiplication vient de finir, la ligne suivante s'écrit sans arrêter l'animation
 function chainStep() { const K = cs.toks, k = cs.cur, x = K[k].o === 'x'; cs.last = { t: 'n', v: r4(x ? K[k - 1].v * K[k + 1].v : K[k - 1].v / K[k + 1].v) + 0, pr: x }; K.splice(k - 1, 3, cs.last); pushLine();
   a = K[k - 1].v; b = K[k + 1].v; cs.hot = [k - 1, k + 1]; sizeCalc(true); }
+// a − b devient a + (−b) : une ligne de plus, au moment où le drone retourne la flèche
+function oppLine() { const K = cs.toks, k = cs.cur; if (k === null || !K[k] || K[k].t !== 'o' || K[k].o !== '-' || !K[k + 1] || K[k + 1].t !== 'n') return;
+  K[k].o = '+'; K[k + 1].v = -K[k + 1].v; delete K[k + 1].sid; pushLine(); sizeCalc(true); }
 function calcDone() {            // l'étape est finie : le calcul partiel est remplacé par son résultat, sur une nouvelle ligne
   const K = cs.toks, k = cs.cur, r = res(), c = cs.comb;
   if (c && c.single) { cs.last = K[0]; cs.comb = null; cs.hot = null; pushLine(); cs.phase = 'end'; return; }
