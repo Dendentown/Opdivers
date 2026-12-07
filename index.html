@@ -91,7 +91,7 @@
   /* téléphone tenu en paysage : tout tient sur une ligne, console compacte, l'écran de calcul reste visible */
   @media (max-height: 520px) {
     #port { padding: 9px; border-radius: 16px; } #c { border-radius: 8px; }
-    #side { padding: 8px 10px 10px; gap: 8px; margin-left: 4px; margin-right: max(2px, env(safe-area-inset-right)); border-radius: 10px 10px 24px 10px; }
+    #side { padding: 8px 10px 10px; gap: 8px; margin-left: 4px; margin-right: max(14px, env(safe-area-inset-right)); border-radius: 10px 10px 24px 10px; }
     .plate { display: none; } .crt { padding: 8px 10px; border-radius: 12px; border-width: 4px; min-height: 64px; }
     #bar { zoom: .62; padding: 10px; gap: 8px; }
   }
@@ -110,7 +110,7 @@
   @media (orientation: portrait) and (max-width: 700px) {
     body { position: fixed; top: 0; left: 0; width: var(--vh, 100vh); height: var(--vw, 100vw); transform-origin: top left; transform: rotate(90deg) translateY(-100%); }
     #port { height: var(--vw, 100vw); padding: 9px; border-radius: 16px; } #c { max-width: calc(var(--vh, 100vh) * .58); border-radius: 8px; }
-    #side { padding: 8px 10px 10px; gap: 8px; margin-left: 4px; border-radius: 10px 10px 24px 10px; }
+    #side { padding: 8px 10px 10px; gap: 8px; margin-left: 4px; margin-right: max(16px, env(safe-area-inset-bottom)); border-radius: 10px 10px 24px 10px; }
     .plate { display: none; } .crt { padding: 8px 10px; border-radius: 12px; border-width: 4px; min-height: 64px; }
     #bar { zoom: .62; padding: 10px; gap: 8px; }
     #menu { transform: translate(-50%, -50%) scale(.8); }
@@ -530,7 +530,7 @@ function fmtD(q) {            // nombre relatif, éventuellement décimal (virgu
 }
 const SPEEDS = [.45, .75, 1.2]; let spd = 1;   // vitesse de l'animation : lente, normale, rapide
 let calc = false, autoZ = false, stick = true;
-const cs = { toks: [], hist: [], stack: [], phase: 'edit', cur: null, wait: 0 };   // calculatrice : expression saisie, lignes déjà écrites, étape en cours
+const cs = { toks: [], hist: [], subs: {}, sidN: 0, stack: [], phase: 'edit', cur: null, wait: 0 };   // calculatrice : expression saisie, lignes déjà écrites, étape en cours
 let run = null, done = false, segs = [], ends = [], ext = [0, 0];
 let form = 'boat', puff = 0;
 const drone = { x: VX, v: 0, on: false, dir: 0, door: 0, home: false, snd: 0 };
@@ -1038,17 +1038,19 @@ function drawBubbles() {
 // et on fait défiler vers le bas ; l'écran descend tout seul sur la dernière ligne. Autres modes : tout le calcul tient à l'écran.
 function sizeCalc(toEnd) {
   const sc = document.getElementById('scr');
-  if (!calc) { const k = Math.max(.5, Math.min((sc.clientWidth - 2) / cc.width, (sc.clientHeight - 2) / cc.height));
+  if (!calc) { const k = Math.max(.5, Math.min((sc.clientWidth - 2) * .9 / cc.width, (sc.clientHeight - 2) / cc.height));
     cc.style.width = Math.floor(cc.width * k) + 'px'; cc.style.height = Math.floor(cc.height * k) + 'px'; }
   if (toEnd) { stick = true; sc.scrollTop = sc.scrollHeight; sc.scrollLeft = 0; }
 }
 // dimensions réellement visibles : sur téléphone, 100vh compte la barre du navigateur et le coin droit de la console passait dessous
 function fitView() { const v = window.visualViewport, st = document.documentElement.style;
-  st.setProperty('--vh', Math.round(v ? v.height : innerHeight) + 'px'); st.setProperty('--vw', Math.round(v ? v.width : innerWidth) + 'px'); }
+  const de = document.documentElement, mn = (...q) => Math.round(Math.min(...q.filter(x => x > 50)));   // la plus petite mesure : certaines comptent les barres du navigateur
+  st.setProperty('--vh', mn(v ? v.height : 1e9, innerHeight, de.clientHeight) + 'px'); st.setProperty('--vw', mn(v ? v.width : 1e9, innerWidth, de.clientWidth) + 'px'); }
 fitView(); addEventListener('resize', fitView); addEventListener('orientationchange', () => setTimeout(fitView, 300));
 if (window.visualViewport) visualViewport.addEventListener('resize', fitView);
 addEventListener('resize', () => sizeCalc(false));
 // le calcul s'écrit à part, en haut à droite, une ligne par étape comme dans le cahier
+let hits = [], fold = false;   // nombres de l'écran de calcul qu'on peut toucher pour rouvrir leur sous-programme
 const SCRW = '#D4FCD4';        // « blanc » de l'écran vert
 function drawHUD() {
   const on = ((T * 5) | 0) % 2 === 0, onR = ((T * 4) | 0) % 2 === 0, diff = mode === 'diff', prod = mode === 'prod';
@@ -1056,28 +1058,40 @@ function drawHUD() {
     const cur = ((T * 3) | 0) % 2 ? '_' : ' ', GREY = '#6CA878';
     const txt = (k, act) => k.t === 'o' ? ' ' + (k.o === '/' ? '/' : k.o) + ' ' : k.t === '(' ? '[' : k.t === ')' ? ']'
       : k.edit ? (k.s === '' ? (k.neg ? '(-' + (act ? cur : ' ') + ')' : (act ? cur : ' ')) : fmt((k.neg ? -1 : 1) * parseInt(k.s, 10))) : fmtD(k.v);
-    const rows = cs.phase === 'edit' ? [{ K: cs.toks, lvl: 0 }] : cs.hist;
+    // lignes affichées : celles du calcul, celles des sous-programmes en cours, et celles des sous-programmes rouverts d'un toucher sur leur nombre
+    const items = [], live = [], lastRow = cs.hist[cs.hist.length - 1];
+    const add = (row, g) => { items.push({ row, g }); if (row.open) for (const q of row.K) if (q.sid && row.open[q.sid] && cs.subs[q.sid]) { const g2 = { p: g, k: 99 }; for (const r2 of cs.subs[q.sid]) add(r2, g2); } };
+    if (cs.phase === 'edit') add({ K: cs.toks, lvl: 0 }, { k: 99 });
+    else for (const row of cs.hist) add(row, live[row.lvl] || (live[row.lvl] = { p: live[row.lvl - 1], k: 99 }));
+    const rows = items.map(it => it.row);
     const lines = rows.map((row, li) => { const r = row.K; return r.map((k, i) => {
-      const lastL = li === rows.length - 1, hot = lastL && cs.phase === 'run' && cs.hot && i >= cs.hot[0] && i <= cs.hot[1];
+      const lastL = row === lastRow, hot = lastL && cs.phase === 'run' && cs.hot && i >= cs.hot[0] && i <= cs.hot[1];
       const sw = hot && cs.cur !== null && r[cs.cur] && r[cs.cur].o === 'x' && r[cs.cur - 1] && r[cs.cur + 1] && r[cs.cur - 1].v < 0 && r[cs.cur + 1].v > 0;   // produit de signes contraires : longueur à gauche, nombre de fois à droite
       const mvB = run && run.stage === 'move' && !on, isX = hot && cs.cur !== null && r[cs.cur] && r[cs.cur].o === 'x';
-      const col = hot ? (cs.cur === null ? (cs.comb && cs.comb.move ? C1 : C2) : i === cs.cur ? (on ? SCRW : '#F878F8')
+      const col = k.sid && !(hot && run) ? lvCol(row.lvl + 1)             // nombre venu d'un crochet : couleur de son scanner
+          : hot ? (cs.cur === null ? (cs.comb && cs.comb.move ? C1 : C2) : i === cs.cur ? (on ? SCRW : '#F878F8')
           : ((i < cs.cur) !== sw ? C1 : (isX && mvB ? SCRW : C2))) : lastL && cs.phase === 'end' ? (onR ? CR : SCRW) : row.lvl ? lvCol(row.lvl) : lastL || cs.phase === 'edit' ? SCRW : GREY;
-      return [txt(k, cs.phase === 'edit' && i === r.length - 1), col]; }); });
+      return [txt(k, cs.phase === 'edit' && i === r.length - 1), col, k.sid]; }); });
     if (cs.phase === 'edit') { const l = cs.toks[cs.toks.length - 1]; if (!l || !(l.t === 'n' && l.edit && l.s === '')) lines[0].push([cur, SCRW]); }
-    // chaque ligne tient en largeur : plus le calcul est long, plus sa police est petite (et elle regrossit quand il se simplifie)
-    const sc = document.getElementById('scr'), Wp = Math.max(60, sc.clientWidth - 26), big = Math.max(1.5, Math.min(Wp / 83, sc.clientHeight / 40));   // au moins trois lignes visibles
-    const geo = lines.map((l, li) => { const n = l.reduce((q, p) => q + p[0].length, 0) + 2 + 2 * rows[li].lvl, k = Math.max(1, Math.min(big, Wp / (n * 6 + 4))); return { k, h: Math.ceil(12 * k) }; });
+    // une seule taille de police par calcul : toutes les lignes du calcul ont la même, toutes celles d'un même sous-programme aussi
+    const sc = document.getElementById('scr'), Wp = Math.max(60, sc.clientWidth - 30), big = Math.max(1.5, Math.min(Wp / 83, sc.clientHeight / 40));   // au moins trois lignes visibles
+    lines.forEach((l, li) => { const n = l.reduce((q, p) => q + p[0].length, 0) + 2 + 2 * rows[li].lvl, g = items[li].g; g.k = Math.min(g.k, Wp / (n * 6 + 4)); });
+    const gk = g => g.K || (g.K = Math.max(1, Math.min(g.k, g.p ? gk(g.p) : big)));
+    const geo = lines.map((l, li) => { const k = gk(items[li].g); return { k, h: Math.ceil(12 * k) }; });
     const Hp = Math.max(1, geo.reduce((q, g) => q + g.h, 0) + 6);
-    if (cc.width !== Wp || cc.height !== Hp) { cc.width = Wp; cc.height = Hp; cc.style.width = Wp + 'px'; cc.style.height = Hp + 'px'; stick = true; }
+    if (cc.width !== Wp || cc.height !== Hp) { cc.width = Wp; cc.height = Hp; cc.style.width = Wp + 'px'; cc.style.height = Hp + 'px'; if (!fold) stick = true; fold = false; }
     if (stick && cs.phase !== 'edit' && sc.scrollTop < sc.scrollHeight - sc.clientHeight - 1) sc.scrollTop = sc.scrollHeight;   // on suit la dernière ligne
     if (cs.phase === 'edit') sc.scrollTop = 0;
     cx.clearRect(0, 0, Wp, Hp);
     const put = (st, x, y, c, k) => { cx.fillStyle = c; const d = Math.ceil(k);
       for (const ch of st) { const g = FONT[ch]; if (g) for (let i = 0; i < 35; i++) if (g[i] === '#') cx.fillRect(Math.round(x + (i % 5) * k), Math.round(y + ((i / 5) | 0) * k), d, d); x += 6 * k; } return x; };
-    let y = 3;
-    // les lignes d'un sous-programme sont décalées et colorées
-    lines.forEach((l, li) => { const k = geo[li].k, lv = rows[li].lvl; let x = 2 * k + 12 * k * lv; if (li && !rows[li].head) put('=', x, y, lv ? lvCol(lv) : GREY, k); x += 12 * k; for (const [st, c] of l) x = put(st, x, y, c, k); y += geo[li].h; });
+    let y = 3; hits = [];
+    // les lignes d'un sous-programme sont décalées et colorées ; un nombre rouvert est souligné
+    lines.forEach((l, li) => { const k = geo[li].k, row = rows[li], lv = row.lvl; let x = 2 * k + 12 * k * lv; if (li && !row.head) put('=', x, y, lv ? lvCol(lv) : GREY, k); x += 12 * k;
+      for (const [st, c, sid] of l) { const x0 = x; x = put(st, x, y, c, k);
+        if (sid && cs.phase !== 'edit') { hits.push({ x0, x1: x, y0: y - 2, y1: y + geo[li].h - 2, row, sid }); cx.fillStyle = c; const uy = Math.round(y + 8 * k), d = Math.ceil(k);
+          if (row.open && row.open[sid]) cx.fillRect(Math.round(x0), uy, Math.round(x - x0 - k), d); else for (let u = x0; u < x - 2 * k; u += 2 * k) cx.fillRect(Math.round(u), uy, d, d); } }
+      y += geo[li].h; });
     return;
   }
   const quot = mode === 'quot', s1 = fmt(a), s2 = fmt(b), so = fmt(-b), s3 = fmtD(res()), sa = fmt(-a);
@@ -1374,10 +1388,10 @@ function setMode(m) {
   $('m-calc').classList.toggle('sel', calc); document.body.classList.toggle('calc', calc);
   a = clampA(a); b = clampB(b); refresh();
   $('menu').classList.remove('open'); reset();
-  traces = []; nextCi = 0; baseCi = 0; ORG = 0; cs.stack = []; if (form === 'scan') form = 'boat'; cs.toks = []; cs.hist = []; cs.phase = 'edit'; cs.cur = null; cs.wait = 0; setTimeout(() => sizeCalc(true), 0);
+  traces = []; nextCi = 0; baseCi = 0; ORG = 0; cs.stack = []; if (form === 'scan') form = 'boat'; cs.toks = []; cs.hist = []; cs.subs = {}; cs.phase = 'edit'; cs.cur = null; cs.wait = 0; setTimeout(() => sizeCalc(true), 0);
 }
 // ---- calculatrice : on tape toute l'expression (crochets permis), puis « = ». Chaque étape respecte les priorités et joue son animation.
-function calcClear() { traces = []; nextCi = 0; baseCi = 0; ORG = 0; cs.stack = []; if (form === 'scan') form = 'boat'; cs.last = null; cs.toks = []; cs.hist = []; cs.phase = 'edit'; cs.cur = null; cs.wait = 0; reset(); sizeCalc(true); }
+function calcClear() { traces = []; nextCi = 0; baseCi = 0; ORG = 0; cs.stack = []; if (form === 'scan') form = 'boat'; cs.last = null; cs.toks = []; cs.hist = []; cs.subs = {}; cs.phase = 'edit'; cs.cur = null; cs.wait = 0; reset(); sizeCalc(true); }
 const numOK = k => k && k.t === 'n' && (!k.edit || k.s !== '');
 const depth = () => cs.toks.reduce((d, k) => d + (k.t === '(' ? 1 : k.t === ')' ? -1 : 0), 0);
 const r4 = v => Math.round(v * 1e4) / 1e4;
@@ -1419,7 +1433,9 @@ function openSub(b, m) {
 function closeSub() {
   const v = cs.toks[0].v, f = cs.stack.pop();
   ORG = f.ORG; pos = f.pos; traces = f.traces; nextCi = f.nextCi; baseCi = f.baseCi; form = f.form; puff = .3;
-  f.toks.splice(f.b, f.m - f.b + 1, { t: 'n', v, sub: true });           // sub : nombre venu d'un crochet, sa flèche sera tracée par le drone
+  let h0 = cs.hist.length - 1; while (h0 > 0 && !(cs.hist[h0].head && cs.hist[h0].lvl === cs.stack.length + 1)) h0--;
+  const sid = ++cs.sidN; cs.subs[sid] = cs.hist.splice(h0);              // ses lignes sont repliées : on les rouvre en touchant le nombre
+  f.toks.splice(f.b, f.m - f.b + 1, { t: 'n', v, sub: true, sid });           // sub : nombre venu d'un crochet, sa flèche sera tracée par le drone
   cs.toks = f.toks; cs.last = f.last; cs.started = f.started; cs.comb = null; cs.cur = null; cs.hot = [f.b, f.b];
   run = null; done = false; segs = []; ends = []; offEnd = null; drone.on = false;
   pushLine(); [2, 1, 0].forEach((i, n) => beep(900 + i * 300, .06, .04, n * .07, 'triangle')); cs.wait = 1.4;
@@ -1473,8 +1489,8 @@ function calcStep() {
 // lignes écrites pendant qu'un terme est traité : 0 = le terme devient un nombre ; 1 = « − v » devient « + (−v) » ; 2 = le résultat
 function termLines(upto) {
   const c = cs.comb, K = cs.toks, push = pushLine;
-  if (!c.l0) { c.l0 = true; c.tok = { t: 'n', v: r4(c.v) }; const same = c.e === c.i0; K.splice(c.i0, c.e - c.i0 + 1, c.tok); cs.cur = null; cs.hot = [c.i0, c.i0]; if (!same) push(); }
-  if (upto >= 1 && !c.l1 && c.s < 0) { c.l1 = true; K[c.i0 - 1].o = '+'; c.tok.v = -c.tok.v; push(); }
+  if (!c.l0) { c.l0 = true; c.tok = { t: 'n', v: r4(c.v) }; const same = c.e === c.i0; if (same && K[c.i0].sid && K[c.i0].v === c.tok.v) c.tok.sid = K[c.i0].sid; K.splice(c.i0, c.e - c.i0 + 1, c.tok); cs.cur = null; cs.hot = [c.i0, c.i0]; if (!same) push(); }
+  if (upto >= 1 && !c.l1 && c.s < 0) { c.l1 = true; K[c.i0 - 1].o = '+'; c.tok.v = -c.tok.v; delete c.tok.sid; push(); }
   if (upto >= 2) { const L = K[c.i0 - 2].v, v = r4(K[c.i0 - 1].o === '+' ? L + c.tok.v : L - c.tok.v);
     cs.last = { t: 'n', v }; K.splice(c.i0 - 2, 3, cs.last); stripK(K); cs.hot = null; push(); }
 }
@@ -1510,7 +1526,7 @@ function calcKey(k) {
     if (!(numOK(l) || (l && l.t === ')'))) return;
     while (depth() > 0) K.push({ t: ')' });
     for (const q of K) if (q.t === 'n' && q.edit) { q.v = (q.neg ? -1 : 1) * parseInt(q.s, 10); delete q.edit; }
-    cs.last = null; cs.started = false; cs.hot = null; cs.hist = []; pushLine(); cs.phase = 'run'; calcStep();
+    cs.last = null; cs.started = false; cs.hot = null; cs.hist = []; cs.subs = {}; pushLine(); cs.phase = 'run'; calcStep();
   }
   sizeCalc(true);
 }
@@ -1529,9 +1545,13 @@ for (const el of document.querySelectorAll('#pad button')) el.onclick = () => ca
   gauge.addEventListener('pointerdown', e => { gd = true; gauge.setPointerCapture(e.pointerId); gset(e); e.preventDefault(); });
   gauge.addEventListener('pointermove', e => { if (gd) gset(e); });
   for (const ev of ['pointerup', 'pointercancel']) gauge.addEventListener(ev, () => { gd = false; });
-  scr.addEventListener('pointerdown', e => { sd = { p: along(e), top: scr.scrollTop }; scr.setPointerCapture(e.pointerId); });
-  scr.addEventListener('pointermove', e => { if (!sd) return; scr.scrollTop = sd.top - (along(e) - sd.p); stick = scr.scrollTop >= over() - 2; upd(); });
-  for (const ev of ['pointerup', 'pointercancel']) scr.addEventListener(ev, () => { sd = null; });
+  scr.addEventListener('pointerdown', e => { sd = { p: along(e), top: scr.scrollTop, mv: 0, e0: e }; scr.setPointerCapture(e.pointerId); });
+  scr.addEventListener('pointermove', e => { if (!sd) return; sd.mv = Math.max(sd.mv, Math.abs(along(e) - sd.p)); if (sd.mv < 5) return; scr.scrollTop = sd.top - (along(e) - sd.p); stick = scr.scrollTop >= over() - 2; upd(); });
+  for (const ev of ['pointerup', 'pointercancel']) scr.addEventListener(ev, e => { const d = sd; sd = null; if (!d || d.mv >= 5 || ev !== 'pointerup' || !calc) return;
+    // simple toucher sur un nombre venu d'un crochet : on ouvre (ou referme) le calcul qui l'a donné
+    const r = $('calc').getBoundingClientRect(), t = turned(), px = (t ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width) * cc.width, py = (t ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height) * cc.height;
+    let best = null, bd = 14; for (const h of hits) { const dx = Math.max(h.x0 - px, 0, px - h.x1), dy = Math.max(h.y0 - py, 0, py - h.y1), q = Math.hypot(dx, dy); if (q < bd) { bd = q; best = h; } }
+    if (best) { const o = best.row.open || (best.row.open = {}); o[best.sid] = !o[best.sid]; fold = true; stick = false; beep(o[best.sid] ? 1200 : 800, .05, .04, 0, 'triangle'); } });
   scr.addEventListener('wheel', () => { setTimeout(() => { stick = scr.scrollTop >= over() - 2; }, 50); }, { passive: true });
 }
 $('m-calc').onclick = () => { calc = true; setMode('sum'); calcClear(); };
