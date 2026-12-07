@@ -162,7 +162,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 13 h 40</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 13 h 50</div>
 </div>
 <script>
 "use strict";
@@ -563,6 +563,21 @@ const BALLOON = S([
   "....kkk....",
   "....knk....",
   "....kkk...."]);
+const ISS = S([            // la station spatiale internationale : une longue poutre, huit panneaux solaires dorés, les modules au milieu
+  "lllll.lllll.............lllll.lllll",
+  "lyoyl.lyoyl.............lyoyl.lyoyl",
+  "lyoyl.lyoyl.....lll.....lyoyl.lyoyl",
+  "lyoyl.lyoyl....lwwwl....lyoyl.lyoyl",
+  "lllll.lllll....lwdwl....lllll.lllll",
+  "..l.....l..lll.lwwwl.lll..l.....l..",
+  "lllllllllllllllllwlllllllllllllllll",
+  "lllllllllllllllllwlllllllllllllllll",
+  "..l.....l..lwl.lwwwl.lwl..l.....l..",
+  "lllll.lllll....lwdwl....lllll.lllll",
+  "lyoyl.lyoyl....lwwwl....lyoyl.lyoyl",
+  "lyoyl.lyoyl.....lwl.....lyoyl.lyoyl",
+  "lyoyl.lyoyl.....lll.....lyoyl.lyoyl",
+  "lllll.lllll.............lllll.lllll"]);
 const STATION = S([
   "cc.cc.....k.....cc.cc",
   "cc.cc....kkk....cc.cc",
@@ -1047,7 +1062,7 @@ for (let i = 0; i < 3; i++) E(CLOUD, 3 + i * 5.5, rnd(1.5, 3), { back: true, nof
 for (let i = 0; i < 2; i++) E(BIRD, 2 + i * 4.5, rnd(14, 22), { amp: .3, fps: 6 });
 E(PLANE, 11.5, 36, { fps: 14, veh: true });
 E(SAT, 24.5, 6, { amp: .15, freq: .5, noflip: true, side: 'R', veh: true });        // un ou deux satellites seulement, à droite, entre +20 et +35
-E(SAT, 31, 8, { amp: .15, freq: .5, noflip: true, side: 'R', veh: true });
+E(ISS, 31, 6, { amp: .15, freq: .5, noflip: true, side: 'R', veh: true });      // le deuxième satellite est l'ISS
 E(FISH[0], -2, 14, { amp: .2, freq: 2, side: 'R' });
 E(JELLY, -5, 2, { amp: .4, freq: .9, fps: 2, noflip: true, side: 'R' });
 E(FISH[2], -8, 12, { amp: .2, freq: 2, side: 'R' });
