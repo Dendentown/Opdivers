@@ -53,12 +53,13 @@
            background: #06140A; border: 2px solid #2C5C34; border-radius: 9px; touch-action: none; cursor: pointer; }
   #thumb { position: absolute; left: 2px; right: 2px; top: 0; min-height: 22px; background: #B8F818; border-radius: 6px; }
   #calc { margin: 0 auto; }
-  #sv { display: none; position: absolute; left: 6px; top: 5px; z-index: 3; width: 22px; height: 20px; padding: 0; font-size: 13px; line-height: 18px; color: #D4FCD4; background: rgba(0,0,0,.35); border: 1px solid #6CA878; border-radius: 4px; cursor: pointer; }
+  #sv { display: none; position: absolute; left: 7px; top: 6px; z-index: 3; width: 14px; height: 14px; padding: 0; margin: 0; background: none; border: 0; box-shadow: none; cursor: pointer; opacity: .85; }
+  #sv:hover { opacity: 1; } #sv canvas, #svl canvas { display: block; image-rendering: pixelated; }
   body.calc #sv { display: block; }
-  #svl { display: none; position: absolute; left: 6px; top: 28px; z-index: 4; max-width: calc(100% - 16px); max-height: calc(100% - 36px); overflow: auto; background: #062410; border: 1px solid #6CA878; border-radius: 4px; font: 12px monospace; color: #D4FCD4; }
+  #svl { display: none; position: absolute; left: 7px; top: 24px; z-index: 4; max-width: calc(100% - 18px); max-height: calc(100% - 32px); overflow: auto; background: #04200C; border: 2px solid #6CA878; }
   #svl.open { display: block; }
-  #svl div { display: flex; align-items: center; gap: 8px; padding: 4px 6px; cursor: pointer; white-space: nowrap; border-bottom: 1px solid #0E3A1C; }
-  #svl div:hover { background: #0E3A1C; } #svl b { margin-left: auto; padding: 0 4px; color: #FC7C5C; font-weight: normal; } #svl i { opacity: .7; font-style: normal; }
+  #svl div { display: flex; align-items: center; gap: 10px; padding: 4px 6px; cursor: pointer; border-bottom: 2px solid #0E3A1C; }
+  #svl div:last-child { border-bottom: 0; } #svl div:hover { background: #0E3A1C; } #svl .del { margin-left: auto; padding: 2px; }
   #wins { position: absolute; pointer-events: none; z-index: 1; }   /* petites fenêtres des sous-programmes, par-dessus la page de calcul */
   .plate { display: flex; align-items: center; justify-content: space-between; color: #5C5848; font: bold 15px "Courier New", monospace; letter-spacing: 4px; }
   .led { width: 10px; height: 10px; background: #F83800; border: 2px solid #000; border-radius: 50%; box-shadow: 0 0 6px #F83800; }
@@ -132,7 +133,7 @@
 <div id="port"><canvas id="c" width="288" height="270"></canvas></div>
 <div id="side">
   <div class="plate"><span>OPDIVERS</span><span class="led"></span></div>
-  <div class="crt"><div class="scr" id="scr"><canvas id="calc" width="84" height="38"></canvas></div><canvas id="wins" width="1" height="1"></canvas><div id="gauge"><div id="thumb"></div></div><button id="sv" title="Calculs enregistrés">★</button><div id="svl"></div></div>
+  <div class="crt"><div class="scr" id="scr"><canvas id="calc" width="84" height="38"></canvas></div><canvas id="wins" width="1" height="1"></canvas><div id="gauge"><div id="thumb"></div></div><button id="sv" title="Calculs enregistrés"></button><div id="svl"></div></div>
   <div id="bar">
     <div id="steps">
       <div class="grp"><button id="a-">−</button><span class="val" id="v1"></span><button id="a+">+</button></div>
@@ -159,7 +160,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 8 h 45</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 9 h</div>
 </div>
 <script>
 "use strict";
@@ -2217,11 +2218,17 @@ function randCalc() {
       while (K.length && (K[K.length - 1].t === 'o' || K[K.length - 1].t === '(')) K.pop(); let d = 0; for (const q of K) d += q.t === '(' ? 1 : q.t === ')' ? -1 : 0; while (d-- > 0) K.push({ t: ')' }); }
     else K = (cs.expr || []).map(q => q.t === 'n' ? { t: 'n', v: q.v } : q.t === 'o' ? { t: 'o', o: q.o } : { t: q.t });
     return K.length ? K : null; };
-  const L = $('svl'), show = () => { L.innerHTML = ''; const cur = current(), txt = cur && fmt(cur), add = (html, fn) => { const d = document.createElement('div'); d.innerHTML = html; d.onclick = fn; L.appendChild(d); return d; };
-    if (cur && !saved.some(K => fmt(K) === txt)) add('<i>＋ enregistrer</i> ' + txt, e => { saved.push(cur); keep(); show(); });
-    saved.forEach((K, i) => { const d = add(fmt(K) + ' <b title="Retirer">×</b>', e => { if (e.target.tagName === 'B') { saved.splice(i, 1); keep(); show(); return; }
-      cs.expr = null; calcClear(); cs.toks = K.map(q => Object.assign({}, q)); sizeCalc(true); L.classList.remove('open'); beep(1200, .05, .04, 0, 'triangle'); }); });
-    if (!L.children.length) add('<i>aucun calcul : écris-en un, puis ★</i>', () => {}); };
+  // tout est dessiné avec les mêmes caractères en pixels que l'écran de calcul
+  const pix = (str, col, sc = 2) => { const c = document.createElement('canvas'); c.width = Math.max(1, str.length * 6 - 1); c.height = 7; glyphs(str, 0, 0, col, 1, c.getContext('2d')); c.style.width = c.width * sc + 'px'; c.style.height = 7 * sc + 'px'; return c; };
+  const scrTxt = K => K.map(k => k.t === 'n' ? '(' + (k.v < 0 ? '-' : '+') + String(Math.abs(k.v)).replace('.', ',') + ')' : k.t === 'o' ? ' ' + k.o + ' ' : k.t === '(' ? '[' : ']').join('');
+  { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 7; c.style.width = c.style.height = '14px'; g.fillStyle = '#D4FCD4';
+    ["...#...", "...#...", "#######", ".#####.", "..###..", ".##.##.", ".#...#."].forEach((r, y) => { for (let x = 0; x < 7; x++) if (r[x] === '#') g.fillRect(x, y, 1, 1); }); $('sv').appendChild(c); }
+  const L = $('svl'), show = () => { L.innerHTML = ''; const cur = current(), txt = cur && fmt(cur), add = (parts, fn) => { const d = document.createElement('div'); for (const q of parts) d.appendChild(q); d.onclick = fn; L.appendChild(d); return d; };
+    if (cur && !saved.some(K => fmt(K) === txt)) { const d = add([pix('+', '#58F898'), pix(scrTxt(cur), '#6CA878')], e => { saved.push(cur); keep(); show(); }); d.title = 'Enregistrer ce calcul'; }
+    saved.forEach((K, i) => { const x = pix('x', '#FC7C5C'); x.className = 'del'; x.title = 'Retirer';
+      add([pix(scrTxt(K), '#D4FCD4'), x], e => { if (e.target === x) { saved.splice(i, 1); keep(); show(); return; }
+        cs.expr = null; calcClear(); cs.toks = K.map(q => Object.assign({}, q)); sizeCalc(true); L.classList.remove('open'); beep(1200, .05, .04, 0, 'triangle'); }); });
+    if (!L.children.length) add([pix('?', '#6CA878')], () => {}).title = 'Aucun calcul : écris-en un, puis touche l’étoile'; };
   $('sv').onclick = e => { e.stopPropagation(); if (L.classList.toggle('open')) show(); };
   L.addEventListener('pointerdown', e => e.stopPropagation()); L.addEventListener('pointerup', e => e.stopPropagation());
   document.addEventListener('pointerdown', e => { if (e.target !== $('sv') && !L.contains(e.target)) L.classList.remove('open'); }); }
