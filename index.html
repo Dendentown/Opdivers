@@ -771,6 +771,50 @@ const CAVE = [0, 1].map(f => {
   return c;
 });
 const CAVE_V = -35.5, CAVE_X = Math.round((ZR + W) / 2) + 2;
+// vers -110, sous la lave : une grotte où des reptiliens encapuchonnés célèbrent leur culte autour d'une pyramide à l'œil (deux images)
+const REPT = S([
+  "...kkk....",
+  "..kvvvk...",
+  ".kvvvvvk..",
+  ".kvggggkk.",
+  ".kvgyggggk",
+  ".kvggggkk.",
+  ".kvvvvvk..",
+  "kvvvvvvvk.",
+  "kvvvvvvvk.",
+  "kvvvvvvvk.",
+  "kvvvvvvvk.",
+  "kkkkkkkkk."]);
+const CULT = [0, 1].map(f => {
+  const Wc = 100, Hc = 50, c = document.createElement('canvas'); c.width = Wc; c.height = Hc; const g = c.getContext('2d'), R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  for (let y = 0; y < 46; y++) { const w = Math.round(50 * Math.sqrt(Math.max(0, 1 - Math.pow((y - 30) / 30, 2)))); R(50 - w - 1, y, 2 * w + 2, 1, BLACK); R(50 - w, y, 2 * w, 1, '#10081C'); }
+  R(4, 45, 92, 1, '#541C10');
+  // pyramide à degrés, pierre de faîte dorée qui flotte, œil ouvert qui rayonne une image sur deux
+  for (let r = 7; r < 26; r++) { const h = Math.round(20 * (r + 1) / 26); R(50 - h - 1, 19 + r, 2 * h + 2, 1, BLACK); R(50 - h, 19 + r, 2 * h, 1, r % 4 === 2 ? '#585858' : '#7C7C7C'); R(50 - h, 19 + r, 2, 1, '#BCBCBC'); }
+  for (let r = 0; r < 6; r++) { R(50 - r - 2, 17 + r - (f ? 1 : 0), 2 * r + 4, 1, BLACK); R(50 - r - 1, 17 + r - (f ? 1 : 0), 2 * r + 2, 1, '#F8B800'); }
+  { const ey = 20 - (f ? 1 : 0); R(48, ey, 4, 1, WHITE); R(49, ey, 2, 1, BLACK); R(47, 25 - (f ? 1 : 0), 6, 1, f ? '#F8F878' : '#C84C0C');
+    if (f) { g.fillStyle = '#F8F878'; [[50, 12], [43, 15], [57, 15], [40, 20], [60, 20]].forEach(([x, y]) => g.fillRect(x, y, 1, 2)); } }
+  // fidèles : bras levés à tour de rôle ; torches
+  [[10, 0], [24, 1], [66, 1], [80, 0]].forEach(([x, ph], i) => { const left = x < 50; g.drawImage(left ? REPT.c : REPT.f, x, 45 - REPT.h + 1);
+    if ((f + ph) % 2) { R(x + (left ? 9 : 0), 45 - 9, 1, 3, '#00A800'); R(x + (left ? 10 : -1), 45 - 11, 1, 3, '#00A800'); } });
+  [37, 62].forEach((x, i) => { R(x, 37, 1, 8, '#C84C0C'); R(x - 1, 34 + ((f + i) % 2), 3, 3 - ((f + i) % 2), '#F83800'); R(x, 33 + ((f + i) % 2), 1, 2, '#F8B800'); });
+  return c;
+});
+const CULT_V = -110;
+// au-delà du Soleil : un gros cabriolet rouge à la dérive, un mannequin en scaphandre au volant
+const SPACECAR = (() => { const c = document.createElement('canvas'); c.width = 60; c.height = 26; const g = c.getContext('2d'), R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  const dsc = (cx, cy, r, col) => { g.fillStyle = col; for (let d = -r; d <= r; d++) { const w = Math.round(Math.sqrt(r * r - d * d)); g.fillRect(cx - w, cy + d, 2 * w + 1, 1); } };
+  R(3, 11, 54, 9, BLACK); R(1, 13, 58, 6, BLACK); R(8, 9, 20, 3, BLACK);                 // contour
+  R(4, 12, 52, 7, '#F83800'); R(2, 14, 56, 4, '#F83800'); R(9, 10, 18, 2, '#F83800');    // carrosserie
+  R(2, 17, 56, 1, '#A81000'); R(6, 12, 46, 1, '#FCA044'); R(24, 12, 1, 6, '#A81000'); R(38, 12, 1, 6, '#A81000');
+  R(27, 11, 13, 2, '#2C2C2C');                                                            // habitacle ouvert
+  for (let i = 0; i < 7; i++) { R(40 + Math.round(i * .6), 11 - i, 2, 1, BLACK); R(41 + Math.round(i * .6), 11 - i, 1, 1, '#3CBCFC'); }   // pare-brise
+  dsc(32, 7, 4, BLACK); dsc(32, 7, 3, WHITE); R(33, 6, 3, 3, '#2C2C2C'); R(34, 6, 1, 1, '#3CBCFC');   // casque et visière
+  R(28, 10, 8, 3, BLACK); R(29, 10, 6, 2, WHITE); R(35, 11, 5, 2, BLACK); R(35, 11, 4, 1, WHITE);      // buste, bras vers le volant
+  R(56, 14, 2, 2, '#F8F878'); R(2, 14, 1, 2, '#FCA044');
+  [14, 46].forEach(x => { dsc(x, 20, 5, BLACK); dsc(x, 20, 3, '#585858'); dsc(x, 20, 1, '#BCBCBC'); });
+  return c; })();
+const CAR_V = 112;
 let digMin = 0, quakeT = 0, quakeNext = 5;
 function drawGround() {
   if (sy(GROUND) >= H) return;
@@ -791,7 +835,7 @@ function drawGround() {
     if (yl < H) { ctx.fillStyle = '#F8F878'; for (let i = 0; i < 26; i++) { const y = yl + ((hsh(i * 2.3 + Math.floor(T * 3 + i * .37)) * (H - yl)) | 0); ctx.fillRect((hsh(i * 7.1 + Math.floor(T * 3 + i * .37) * 1.9) * W) | 0, y, 2, 1); } }
     // blocs de roche qui flottent dans la lave
     for (let n = Math.floor(Math.min(vTop, LAVA) / 4); n >= Math.floor(vBot / 4) - 1; n--) {
-      const v = n * 4 + .5 + hsh(n + .3) * 3; if (v > LAVA - 1 || hsh(n) > .75) continue;
+      const v = n * 4 + .5 + hsh(n + .3) * 3; if (v > LAVA - 1 || hsh(n) > .75 || Math.abs(v - CULT_V) < 5) continue;
       const left = hsh(n + .7) < .45, x = Math.round(left ? 12 + hsh(n + .9) * 44 : ZR + 14 + hsh(n + .9) * (W - ZR - 28)), y = sy(v);
       const r = (5 + hsh(n + .2) * 7) * k, sh = Math.floor(hsh(n + .5) * 4);
       const rx = Math.round(sh === 1 ? r * 2 : sh === 2 ? r * .7 : r) + 1, ry = Math.round(sh === 1 ? r * .6 : sh === 2 ? r * 1.7 : r) + 1;
@@ -805,6 +849,7 @@ function drawGround() {
     { const w = Math.round(66 * k), h = Math.round(34 * k), y = sy(TREX_V); if (y > HUD - 20 && y < H + 20) ctx.drawImage(TREX, Math.round(TREX_X - w / 2), y - (h >> 1), w, h); }
     const w = Math.round(96 * k), h = Math.round(46 * k), y = sy(CAVE_V);
     if (y > HUD - 30 && y < H + 30) ctx.drawImage(CAVE[((T * 1.5) | 0) % 2], Math.round(CAVE_X - w / 2), y - (h >> 1), w, h);
+    { const w = Math.round(100 * k), h = Math.round(50 * k), y = sy(CULT_V); if (y > HUD - 30 && y < H + 30) ctx.drawImage(CULT[((T * 1.6) | 0) % 2], Math.round(CAVE_X - w / 2), y - (h >> 1), w, h); }
   }
   // galerie creusée par le véhicule
   if (digMin < GROUND) { const y0 = Math.max(HUD, sy(GROUND)), y1 = Math.min(H, sy(digMin) + 10);
@@ -869,16 +914,25 @@ const SUN = 60, SUNR = 20;
 function drawCosmos() {
   const k = Math.min(1, U / 10);
   // planète et soucoupes
-  { const px = Math.round(AX0 + 150 * k), py = sy(40), r = Math.max(2, Math.round(28 * k));   // bien plus grosse que la Lune, à droite
+  { const px = Math.round(AX0 + 140 * k), py = sy(40), r = Math.max(2, Math.round(28 * k));   // bien plus grosse que la Lune, à droite
     if (py > HUD - 50 && py < H + 50) {
       const ufo = front => { if (k < .3) return; for (let i = 0; i < 2; i++) { const a = T * .9 + i * Math.PI, sn = Math.sin(a); if ((sn > 0) !== front) continue;
         const f = UFO[((T * 6 + i) | 0) % 2], w = Math.max(1, Math.round(f.w * k * .8)), h = Math.max(1, Math.round(f.h * k * .8));
-        ctx.drawImage(f.c, Math.round(px + Math.cos(a) * 38 * k - w / 2), Math.round(py + sn * 9 * k - 6 * k * Math.cos(a) - h / 2), w, h); } };
-      ufo(false);
-      disc(px, py, r + 1, BLACK); disc(px, py, r, '#6844FC');
-      ctx.fillStyle = '#9878F8'; for (let d = -r; d <= r; d++) { const w = Math.round(Math.sqrt(r * r - d * d)), t = (d + r) / (2 * r); if (t < .22 || (t > .42 && t < .56) || (t > .74 && t < .8)) ctx.fillRect(px - w, py + d, 2 * w + 1, 1); }
-      if (r > 5) { ctx.fillStyle = '#D8C8FC'; ctx.fillRect(px - Math.round(r * .5), py - Math.round(r * .55), Math.max(1, Math.round(r * .3)), 1); ctx.fillRect(px - Math.round(r * .6), py - Math.round(r * .4), 1, Math.max(1, Math.round(r * .25))); }
-      ufo(true); } }
+        ctx.drawImage(f.c, Math.round(px + Math.cos(a) * 50 * k - w / 2), Math.round(py + sn * 12 * k - 8 * k * Math.cos(a) - h / 2), w, h); } };
+      // anneaux inclinés : la moitié arrière passe derrière la planète, la moitié avant devant
+      const ring = front => { if (r < 6) return; const n = 7 * r; for (let t = 0; t < n; t++) { const an = t / n * 2 * Math.PI, sn = Math.sin(an), cs2 = Math.cos(an); if ((sn > 0) !== front) continue;
+        [[1.42, '#C84C0C'], [1.52, '#FCE0A8'], [1.6, '#FCE0A8'], [1.72, '#C84C0C']].forEach(([f, c]) => { ctx.fillStyle = c; ctx.fillRect(Math.round(px + cs2 * f * r), Math.round(py + sn * f * r * .22 - cs2 * f * r * .16), 2, 1); }); } };
+      ufo(false); ring(false);
+      disc(px, py, r + 1, BLACK); disc(px, py, r, '#FCA044');
+      for (let d = -r; d <= r; d++) { const w = Math.round(Math.sqrt(r * r - d * d)), t = (d + r) / (2 * r), c = t < .12 || (t > .3 && t < .38) || (t > .56 && t < .7) || t > .9 ? '#C84C0C' : (t > .2 && t < .26) || (t > .46 && t < .52) || (t > .78 && t < .84) ? '#FCE0A8' : null; if (c) { ctx.fillStyle = c; ctx.fillRect(px - w, py + d, 2 * w + 1, 1); } }
+      if (r > 8) { const sx = px + Math.round(r * .3), sy2 = py + Math.round(r * .26), rx = Math.round(r * .24), ry = Math.max(1, Math.round(r * .11));     // la grande tache : un cyclone ovale
+        for (let d = -ry - 1; d <= ry + 1; d++) { const w = Math.round((rx + 1) * Math.sqrt(Math.max(0, 1 - d * d / ((ry + 1) * (ry + 1) + .01)))); ctx.fillStyle = '#FCE0A8'; ctx.fillRect(sx - w, sy2 + d, 2 * w + 1, 1); }
+        for (let d = -ry; d <= ry; d++) { const w = Math.round(rx * Math.sqrt(1 - d * d / (ry * ry + .01))); ctx.fillStyle = '#F83800'; ctx.fillRect(sx - w, sy2 + d, 2 * w + 1, 1); } ctx.fillStyle = '#A81000'; ctx.fillRect(sx - Math.round(rx * .5), sy2, rx, 1); }
+      if (r > 5) { ctx.fillStyle = '#FCFCFC'; ctx.fillRect(px - Math.round(r * .5), py - Math.round(r * .55), Math.max(1, Math.round(r * .3)), 1); ctx.fillRect(px - Math.round(r * .6), py - Math.round(r * .4), 1, Math.max(1, Math.round(r * .25))); }
+      ring(true); ufo(true); } }
+  // la voiture de l'espace, au-delà du Soleil
+  { const y = sy(CAR_V + Math.sin(T * .5) * .4); if (k >= .2 && y > HUD - 30 && y < H + 30) { const w = Math.round(60 * k), h = Math.round(26 * k);
+      ctx.save(); ctx.translate(Math.round(AX0 + (132 + Math.sin(T * .23) * 6) * k), y); ctx.rotate(-.18 + Math.sin(T * .31) * .07); ctx.drawImage(SPACECAR, -(w >> 1), -(h >> 1), w, h); ctx.restore(); } }
   // Soleil : une boule plus large que le hublot ; ses éruptions (arches et jets) partent du bord, tout autour
   if (sy(SUN - 8) > HUD && sy(SUN + 2 * SUNR + 8) < H) {
     const cxp = W / 2, cyp = sy(SUN + SUNR), R = SUNR * U, d = Math.max(1, Math.round(2 * k));
@@ -936,8 +990,8 @@ function drawBackground() {
   const R = r => Math.max(1, Math.round(r * k));
   let y = sy(6.3); if (y > HUD - 20 && y < H + 20) { disc(36, y, R(10), BLACK); disc(36, y, R(9), '#F8B800'); if (k >= 1) disc(34, y - 2, 4, '#FCE0A8'); }
   y = sy(25.5); if (y > HUD - 20 && y < H + 20) { disc(W - 28, y, R(9), '#BCBCBC'); if (k >= 1) { disc(W - 31, y - 3, 2, '#7C7C7C'); disc(W - 24, y + 2, 3, '#7C7C7C'); disc(W - 30, y + 5, 1, '#7C7C7C'); } }
-  y = sy(32); if (y > HUD - 20 && y < H + 20) { disc(52, y, R(8), '#FCA044'); if (k >= 1) { ctx.fillStyle = '#C84C0C'; ctx.fillRect(46, y - 3, 13, 1); ctx.fillRect(45, y + 2, 15, 1);
-    ctx.fillStyle = '#FCE0A8'; ctx.fillRect(38, y, 29, 1); ctx.fillStyle = '#FCA044'; ctx.fillRect(46, y, 13, 1); } }
+  y = sy(32); if (y > HUD - 20 && y < H + 20) { disc(52, y, R(8), '#3CBCFC'); if (k >= 1) { ctx.fillStyle = '#0058F8'; ctx.fillRect(46, y - 3, 13, 1); ctx.fillRect(45, y + 2, 15, 1);
+    ctx.fillStyle = '#D4ECFC'; ctx.fillRect(38, y, 29, 1); ctx.fillStyle = '#3CBCFC'; ctx.fillRect(46, y, 13, 1); } }      // petite planète bleue à anneau
 }
 
 function drawEnts(back) {
