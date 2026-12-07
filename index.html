@@ -828,6 +828,7 @@ const SPACECAR = (() => { const c = document.createElement('canvas'); c.width = 
 const CAR_V = 112;
 let digTail = null;       // [bas, haut] : portion de tunnel encore ouverte autour de l'engin de forage (elle se referme peu à peu)
 let digMin = 0, quakeT = 0, quakeNext = 5;
+let amb = null, ambNext = 6;       // ambiance des autres milieux : rafale de vent (air), courant et chant lointain (eau), étoiles filantes (espace)
 function drawGround() {
   if (sy(GROUND) >= H) return;
   const o = mod(Math.round(cam * U), 32); let top = GROUND;
@@ -1467,6 +1468,11 @@ function update(dt) {
   for (let i = fire.length - 1; i >= 0; i--) { const q = fire[i]; q.x += q.vx * dt; q.v += q.vv * dt; q.vv -= 6 * dt; q.life -= dt; if (q.life <= 0 || fire.length > 80) fire.splice(i, 1); }
   // séismes quand on creuse sous le fond
   if (quakeT > 0) quakeT -= dt;
+  if (amb && (amb.t += dt) >= amb.dur) amb = null;
+  if (form !== 'scan' && !amb && pos >= GROUND - .5 && Math.abs(pos) > .3) { ambNext -= dt; if (ambNext <= 0) { ambNext = rnd(7, 12);
+    if (pos >= SPACE - .5) { amb = { kind: 'meteor', t: 0, dur: 1.8, seed: Math.random() * 99 }; for (let i = 0; i < 7; i++) beep(2400 - i * 190, .09, .025, i * .08 + (i > 3 ? .25 : 0), 'triangle'); }
+    else if (pos > 0) { amb = { kind: 'wind', t: 0, dur: 1.7, seed: Math.random() * 99 }; for (let i = 0; i < 14; i++) { const u = i / 13; beep(260 + 520 * Math.sin(Math.PI * u), .16, .012 + .02 * Math.sin(Math.PI * u), i * .11, 'sine'); } }
+    else { amb = { kind: 'current', t: 0, dur: 2.4, seed: Math.random() * 99 }; for (let i = 0; i < 9; i++) beep(230 - i * 9 + (i % 3) * 14, .34, .035, i * .2, 'sine'); beep(1250, .22, .035, .15, 'sine'); beep(1250, .3, .012, .6, 'sine'); } } }
   if (form !== 'scan' && pos < GROUND - .5) { quakeNext -= dt; if (quakeNext <= 0) { quakeT = .8; quakeNext = rnd(6, 11); for (let i = 0; i < 8; i++) beep(45 + Math.random() * 25, .13, .07, i * .09, 'sawtooth'); } }
   // bulles
   if (Math.random() < dt * 1.5) { const v = cam + rnd(-9, 8); if (v < -1) bubbles.push({ x: Math.random() < .5 ? rnd(0, ZL) : rnd(ZR, W), v, sp: rnd(1, 2.5), ph: rnd(0, 6), big: true }); }
@@ -1504,13 +1510,27 @@ function tintSpr(d, col) { const key = col + '|' + (d.id || (d.id = TINT.size + 
     tg.putImageData(im, 0, 0); g.drawImage(t, 1, 1); TINT.set(key, c); }
   return TINT.get(key); }
 function draw() {
-  const q = quakeT > 0;
-  if (q) { ctx.save(); ctx.translate(Math.round((Math.random() - .5) * 4), Math.round((Math.random() - .5) * 3)); }
+  const env = amb ? Math.sin(Math.PI * amb.t / amb.dur) : 0, sway = amb && amb.kind !== 'meteor';
+  const q = quakeT > 0 || sway;
+  if (quakeT > 0) { ctx.save(); ctx.translate(Math.round((Math.random() - .5) * 4), Math.round((Math.random() - .5) * 3)); }
+  else if (sway) { ctx.save(); if (amb.kind === 'wind') ctx.translate(Math.round(Math.sin(T * 11) * 1.6 * env), 0); else ctx.translate(Math.round(Math.sin(T * 4.2) * 2.4 * env), Math.round(Math.cos(T * 3.1) * 1.2 * env)); }      // le décor tangue : rafale ou courant
   drawBackground();
   drawEnts(true); drawRock(); drawGround(); drawLand(); drawMagma(); drawEnts(false);
   drawBubbles();
   drawWaves();
   if (q) ctx.restore();
+  if (amb) {                      // effets d'ambiance, derrière la droite graduée, les flèches et le véhicule
+    const p = amb.t / amb.dur, sd = amb.seed;
+    if (amb.kind === 'wind') { ctx.fillStyle = WHITE; for (let i = 0; i < 9; i++) { const x = -70 + (p * 1.5 + hsh(i + sd) * .5) * (W + 140) - i * 12, y = 14 + Math.round(hsh(i * 3.7 + sd) * (H - 40)), l = 16 + ((hsh(i * 5.1 + sd) * 22) | 0);
+        if (sy(.3) < y + 4) continue; ctx.globalAlpha = .55 * env; ctx.fillRect(Math.round(x), y, l, 1); ctx.globalAlpha = .3 * env; ctx.fillRect(Math.round(x) - 8, y + 2, l >> 1, 1); } }
+    else if (amb.kind === 'current') { for (let i = 0; i < 16; i++) { const x = -20 + ((p * 1.2 + hsh(i + sd)) % 1) * (W + 40), y = 20 + hsh(i * 2.9 + sd) * (H - 40) + Math.sin(T * 5 + i) * 3;
+        if (y < sy(-.3) + 3 || y > sy(GROUND) - 2) continue; ctx.globalAlpha = .7 * env; ring(Math.round(x), Math.round(y), 1 + (i % 3 === 0), '#D4ECFC'); ctx.globalAlpha = .18 * env; ctx.fillStyle = '#D4ECFC'; ctx.fillRect(Math.round(x) - 14, Math.round(y), 12, 1); } }
+    else { for (let i = 0; i < 4; i++) { const u = (amb.t - i * .28) / .75; if (u < 0 || u > 1) continue;      // étoiles filantes, de part et d'autre du couloir
+        const dx = i % 2 ? -1 : 1, x0 = (i % 2 ? 215 : 8) + hsh(i * 4.3 + sd) * 50, y0 = 8 + hsh(i * 6.1 + sd) * 110, x = x0 + dx * u * 44, y = y0 + u * 62;
+        if (y > sy(SPACE) - 4) continue;
+        for (let j = 0; j < 10; j++) { ctx.globalAlpha = (1 - j / 10) * (1 - u * .5); ctx.fillStyle = j < 2 ? WHITE : j < 5 ? '#F8F878' : '#F8B800'; ctx.fillRect(Math.round(x - dx * j * 1.5), Math.round(y - j * 2.1), j < 2 ? 2 : 1, j < 2 ? 2 : 1); } } }
+    ctx.globalAlpha = 1;
+  }
   const dp = cs.stack.length, SC = dp ? lvCol(dp) : null;
   if (dp) {                      // mode scanner : de grands crochets isolent le morceau du monde où se calcule la parenthèse
     const tp = cs.stack[dp - 1]; cs.stack.forEach(f => { if (f.lo === undefined) { f.lo = 0; f.hi = 0; f.t0 = T; } });
@@ -1803,6 +1823,11 @@ function randCalc() {
     () => N(9) + pm() + N(9) + pm() + N(9),
     () => N(9) + pm() + F(5) + 'x' + F(4),
     () => F(4) + 'x' + F(5) + pm() + F(4) + 'x' + F(5),
+    () => F(3) + 'x' + F(3) + 'x' + F(3),                                   // multiplications d'affilée
+    () => F(2) + 'x' + F(3) + 'x' + F(2) + 'x' + F(2),
+    () => N(9) + pm() + F(3) + 'x' + F(2) + 'x' + F(3),
+    () => { const sg = () => Math.random() < .35 ? -1 : 1, f = n => n < 0 ? 's' + (-n) : '' + n, d1 = ri(2, 4) * sg(), d2 = ri(2, 3) * sg(), q = ri(1, 5) * sg(); return f(q * d1 * d2) + '/' + f(d1) + '/' + f(d2); },   // divisions d'affilée
+    () => { const sg = () => Math.random() < .35 ? -1 : 1, f = n => n < 0 ? 's' + (-n) : '' + n, d1 = ri(2, 3) * sg(), d2 = ri(2, 3) * sg(), q = ri(1, 4) * sg(); return f(q * d1 * d2) + '/' + f(d1) + '/' + f(d2) + pm() + N(9); },
     () => N(9) + '-(' + N(9) + pm() + N(9) + ')',
     () => F(4) + 'x(' + N(9) + pm() + N(9) + ')',
     () => '(' + N(9) + pm() + N(9) + ')x' + F(4) + pm() + N(9),
