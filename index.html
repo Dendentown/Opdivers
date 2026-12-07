@@ -1123,7 +1123,7 @@ function drawVehicle() {
     for (let i = 0; i < 6; i++) { const an = i * 1.047 + 0.4; disc(Math.round(VX + Math.cos(an) * r), Math.round(y + Math.sin(an) * r * .7), puff > .15 ? 3 : 2, WHITE); } }
   // compteur : unités parcourues (somme, différence) ou numéro du saut (produit)
   if (run && run.stage !== 'flip' && run.i < segs.length) { const s = segs[run.i], d = Math.sign(s.to - s.from);
-    if (mode === 'prod') { const jn = s.jn === undefined ? run.i + 1 : s.jn, k = run.stage === 'pre' ? jn - 1 : jn; if (k > 0) { const str = 'x' + k; text(str, VX - (tw(str) >> 1), top - 11, C1); } }
+    if (mode === 'prod') { const jn = s.jn === undefined ? run.i + 1 : s.jn, k = run.stage === 'pre' ? jn - 1 : jn; if (k > 0) { const str = 'x' + k; text(str, VX - (tw(str) >> 1), top - 11, C2); } }
     else if (run.stage !== 'pre' && d && run.k > 0 && !s.quiet) { const str = (d > 0 ? '+' : '-') + run.k; text(str, VX - (tw(str) >> 1), top - 11, s.col); } }
 }
 
@@ -1178,7 +1178,7 @@ function drawHUD() {
       const pm = hot && cs.cur !== null && r[cs.cur] && (r[cs.cur].o === '+' || r[cs.cur].o === '-');     // somme ou différence : les deux termes en jaune
       const col = k.sid ? k.sc             // nombre venu d'un crochet : couleur de son sous-programme
           : hot ? (cs.cur === null ? C2 : i === cs.cur ? (on ? SCRW : '#F878F8')
-          : ((i < cs.cur) !== sw ? (pm ? C2 : C1) : (isX && mvB ? SCRW : C2))) : lastL && cs.phase === 'end' ? (onR ? CR : SCRW) : row.lvl ? row.c : lastL || cs.phase === 'edit' ? SCRW : GREY;
+          : ((i < cs.cur) !== sw ? C2 : (isX && mvB ? SCRW : C2))) : lastL && cs.phase === 'end' ? (onR ? CR : SCRW) : row.lvl ? row.c : lastL || cs.phase === 'edit' ? SCRW : GREY;
       return [txt(k, cs.phase === 'edit' && i === r.length - 1), col, k.sid]; }); });
     const fit = (lines, Wa) => lines.reduce((q, l) => Math.min(q, Wa / ((l.reduce((n, p) => n + p[0].length, 0) + 2) * 6 + 4)), 99);
     // une seule taille de police par page, tous les « = » alignés ; rend la liste des nombres qu'on peut toucher
@@ -1229,15 +1229,15 @@ function drawHUD() {
   const g = run && run.g, ft = run && run.stage === 'flip' ? run.t : -1, moving = run && run.stage !== 'flip';
   line(0); x += 12;
   if (quot) {                 // a : b, puis « combien de fois b pour faire a ? », puis le quotient
-    put(s1, bl(g && ft >= 0 && ft < g.t1, C1)); put(' / ', SCRW); put(s2, bl(g && ft >= g.tc0 && ft < g.te, C2));
+    put(s1, bl(g && ft >= 0 && ft < g.t1, C2)); put(' / ', SCRW); put(s2, bl(g && ft >= g.tc0 && ft < g.te, C2));
   }
   else if (prod) {
     const neg = lines === 3, turned = done || (run && (moving || ft >= g.tr));
-    if (neg) { put(s1, bl(ft >= 0 && ft < g.te, C1)); put(' x ', SCRW); put(s2, bl(run && ft >= 0 && ft < g.tr, C2)); }
+    if (neg) { put(s1, bl(ft >= 0 && ft < g.te, C2)); put(' x ', SCRW); put(s2, bl(run && ft >= 0 && ft < g.tr, C2)); }
     else {                      // la longueur d'un saut prend la couleur des flèches et clignote pendant chaque saut ; le nombre de sauts clignote quand un saut est compté
       const sw = a < 0 && b > 0, mv = run && run.stage === 'move', ct = run && run.stage === 'post';
-      put(s1, sw ? bl(mv, C2) : bl(ct, C1)); put(' x ', SCRW); put(s2, sw ? bl(ct, C1) : bl(mv, C2)); }
-    if (neg && turned) { line(1); put('= ', SCRW); put(sa, bl(g && ft >= g.tr, C1)); put(' x ', SCRW); put(so, bl(!!run, C2)); }
+      put(s1, sw ? bl(mv, C2) : bl(ct, C2)); put(' x ', SCRW); put(s2, sw ? bl(ct, C2) : bl(mv, C2)); }
+    if (neg && turned) { line(1); put('= ', SCRW); put(sa, bl(g && ft >= g.tr, C2)); put(' x ', SCRW); put(so, bl(!!run, C2)); }
   }
   else {
     put(s1, bl(run && run.i === 0, C2));
@@ -1534,7 +1534,7 @@ function frame(ts) { const dt = Math.min(.05, (ts - last) / 1000 || 0); last = t
 const $ = id => document.getElementById(id);
 const sgn = n => n > 0 ? '(+' + n + ')' : n < 0 ? '(−' + (-n) + ')' : '0';
 function refresh() { $('v1').textContent = sgn(a); $('v2').textContent = sgn(b);
-  const sw = mode === 'prod' && a < 0 && b > 0; const pq = mode === 'prod' || mode === 'quot'; $('v1').style.color = !pq || sw ? C2 : C1; $('v2').style.color = sw ? C1 : C2; }   // mêmes couleurs que sur l'écran : jaune = longueur d'un saut, rouge = nombre de sauts
+  const sw = mode === 'prod' && a < 0 && b > 0; const pq = mode === 'prod' || mode === 'quot'; $("v1").style.color = C2; $("v2").style.color = C2; }   // mêmes couleurs que sur l'écran : jaune = longueur d'un saut, rouge = nombre de sauts
 const lim = first => mode === 'prod' ? MAXP : mode === 'quot' ? (first ? MAXP * MAXP : MAXP) : MAXT;      // produit : ±12 ; quotient : ±144 divisé par ±12
 const clampA = n => Math.max(-lim(true), Math.min(lim(true), n)), clampB = n => Math.max(-lim(false), Math.min(lim(false), n));
 function setAB(na, nb) { a = clampA(na); b = clampB(nb); reset(); refresh(); }
