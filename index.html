@@ -1027,7 +1027,10 @@ function drawHUD() {
     const rows = cs.phase === 'edit' ? [cs.toks] : cs.hist;
     const lines = rows.map((r, li) => r.map((k, i) => {
       const lastL = li === rows.length - 1, hot = lastL && cs.phase === 'run' && cs.hot && i >= cs.hot[0] && i <= cs.hot[1];
-      const col = hot ? (cs.cur === null ? (cs.comb && cs.comb.move ? C1 : C2) : i < cs.cur ? C1 : i > cs.cur ? C2 : (on ? WHITE : '#F878F8')) : lastL && cs.phase === 'end' ? (onR ? CR : WHITE) : lastL || cs.phase === 'edit' ? WHITE : GREY;
+      const sw = hot && cs.cur !== null && r[cs.cur] && r[cs.cur].o === 'x' && r[cs.cur - 1] && r[cs.cur + 1] && r[cs.cur - 1].v < 0 && r[cs.cur + 1].v > 0;   // produit de signes contraires : longueur à gauche, nombre de fois à droite
+      const mvB = run && run.stage === 'move' && !on, isX = hot && cs.cur !== null && r[cs.cur] && r[cs.cur].o === 'x';
+      const col = hot ? (cs.cur === null ? (cs.comb && cs.comb.move ? C1 : C2) : i === cs.cur ? (on ? WHITE : '#F878F8')
+          : ((i < cs.cur) !== sw ? C1 : (isX && mvB ? WHITE : C2))) : lastL && cs.phase === 'end' ? (onR ? CR : WHITE) : lastL || cs.phase === 'edit' ? WHITE : GREY;
       return [txt(k, cs.phase === 'edit' && i === r.length - 1), col]; }));
     if (cs.phase === 'edit') { const l = cs.toks[cs.toks.length - 1]; if (!l || !(l.t === 'n' && l.edit && l.s === '')) lines[0].push([cur, WHITE]); }
     // chaque ligne tient en largeur : plus le calcul est long, plus sa police est petite (et elle regrossit quand il se simplifie)
@@ -1045,7 +1048,7 @@ function drawHUD() {
     return;
   }
   const quot = mode === 'quot', s1 = fmt(a), s2 = fmt(b), so = fmt(-b), s3 = fmtD(res()), sa = fmt(-a);
-  const lines = diff || (prod && a < 0 && b !== 0) ? 3 : 2;
+  const lines = diff || (prod && a < 0 && b < 0) ? 3 : 2;
   const chars = 2 + Math.max(9, s1.length + 3 + Math.max(s2.length, so.length), s3.length);
   const w = chars * 6 + 5, h = lines * 12 + 2;
   if (cc.width !== w || cc.height !== h) { cc.width = w; cc.height = h; sizeCalc(false); }
@@ -1061,7 +1064,10 @@ function drawHUD() {
   }
   else if (prod) {
     const neg = lines === 3, turned = done || (run && (moving || ft >= g.tr));
-    put(s1, bl(neg && ft >= 0 && ft < g.te, C1)); put(' x ', WHITE); put(s2, bl(run && ((neg && ft >= 0 && ft < g.tr) || (!neg && moving)), C2));
+    if (neg) { put(s1, bl(ft >= 0 && ft < g.te, C1)); put(' x ', WHITE); put(s2, bl(run && ft >= 0 && ft < g.tr, C2)); }
+    else {                      // la longueur d'un saut prend la couleur des flèches et clignote pendant chaque saut ; le nombre de sauts clignote quand un saut est compté
+      const sw = a < 0 && b > 0, mv = run && run.stage === 'move', ct = run && run.stage === 'post';
+      put(s1, sw ? bl(mv, C2) : bl(ct, C1)); put(' x ', WHITE); put(s2, sw ? bl(ct, C1) : bl(mv, C2)); }
     if (neg && turned) { line(1); put('= ', WHITE); put(sa, bl(g && ft >= g.tr, C1)); put(' x ', WHITE); put(so, bl(!!run, C2)); }
   }
   else {
@@ -1105,7 +1111,7 @@ function play(keep, comb) {      // keep : dans une suite de calculs, le véhicu
   }
   else if (comb) {             // les sauts partent de la position courante au lieu de repartir de 0
     const sg = comb.s, bad = v => !Number.isInteger(v) || Math.abs(v) > 30, t = res();
-    if (mode === 'prod') { let ja = a, jb = b; if (bad(ja) && !bad(jb)) { ja = b; jb = a; }
+    if (mode === 'prod') { let ja = a, jb = b; if (sg > 0 && a < 0 && b > 0 && !bad(b)) { ja = b; jb = a; } if (bad(ja) && !bad(jb)) { ja = b; jb = a; }
       if (bad(ja)) segs.push({ from: p0, to: p0 + sg * a * b, col: C2, ci: cp, jn: 1 });
       else { const n = Math.abs(ja), flip = (ja < 0) !== (sg < 0), st = flip ? -jb : jb;
         for (let j = 0; j < n; j++) segs.push({ from: p0 + j * st, to: p0 + (j + 1) * st, col: C2, ci: cp, jn: j + 1 });
@@ -1123,6 +1129,7 @@ function play(keep, comb) {      // keep : dans une suite de calculs, le véhicu
       // |a| sauts de b ; si a est négatif, la chaîne est d'abord tracée en transparent puis retournée autour de 0
       if (p0 !== 0) { segs.push({ from: p0, to: 0, noArrow: true, quiet: true, col: C2, ci: cp, jn: 0 }); flipAt = 1; }     // il rejoint d'abord 0
       let ja = a, jb = b;
+      if (a < 0 && b > 0 && !bad(b)) { ja = b; jb = a; }                             // signes contraires : on répète la longueur négative, le nombre positif de fois
       if (bad(ja) && !bad(jb)) { ja = b; jb = a; }                                   // on saute avec le facteur qui s'y prête (le produit ne change pas)
       if (bad(ja)) segs.push({ from: 0, to: a * b, col: C2, ci: cp, jn: 1 });         // trop grand ou décimal : un seul trajet
       else { const n = Math.abs(ja), st = ja > 0 ? jb : -jb, js = [];
@@ -1297,7 +1304,8 @@ function frame(ts) { const dt = Math.min(.05, (ts - last) / 1000 || 0); last = t
 /* ---------- interface ---------- */
 const $ = id => document.getElementById(id);
 const sgn = n => n > 0 ? '(+' + n + ')' : n < 0 ? '(−' + (-n) + ')' : '0';
-function refresh() { $('v1').textContent = sgn(a); $('v2').textContent = sgn(b); }
+function refresh() { $('v1').textContent = sgn(a); $('v2').textContent = sgn(b);
+  const sw = mode === 'prod' && a < 0 && b > 0; $('v1').style.color = sw ? C2 : C1; $('v2').style.color = sw ? C1 : C2; }   // mêmes couleurs que sur l'écran : jaune = longueur d'un saut, rouge = nombre de sauts
 const lim = first => mode === 'prod' ? MAXP : mode === 'quot' ? (first ? MAXP * MAXP : MAXP) : MAXT;      // produit : ±12 ; quotient : ±144 divisé par ±12
 const clampA = n => Math.max(-lim(true), Math.min(lim(true), n)), clampB = n => Math.max(-lim(false), Math.min(lim(false), n));
 function setAB(na, nb) { a = clampA(na); b = clampB(nb); reset(); refresh(); }
@@ -1345,7 +1353,7 @@ const okCount = v => Number.isInteger(v) && Math.abs(v) >= 1 && Math.abs(v) <= 3
 // flèches que le drone trace pour un terme : un nombre = une flèche, un produit = des sauts, un crochet = les flèches de son contenu
 function termParts(T, sg) {
   if (T.length === 1) return [sg * T[0].v];
-  if (T.length === 3 && T[0].t === 'n' && T[2].t === 'n' && T[1].o === 'x') { let x = T[0].v, y = T[2].v; if (!okCount(x) && okCount(y)) { const z = x; x = y; y = z; }
+  if (T.length === 3 && T[0].t === 'n' && T[2].t === 'n' && T[1].o === 'x') { let x = T[0].v, y = T[2].v; if ((!okCount(x) && okCount(y)) || (x < 0 && y > 0 && okCount(y))) { const z = x; x = y; y = z; }
     if (okCount(x)) return Array(Math.abs(x)).fill(sg * Math.sign(x) * y); }
   if (T[0].t === '(' && facEnd(T, 0) === T.length - 1) { const G = T.slice(1, -1), out = []; let i = 0, g2 = 1;
     while (i < G.length) { const e = termEnd(G, i); out.push(...termParts(G.slice(i, e + 1), sg * g2)); i = e + 1; if (i < G.length) { g2 = G[i].o === '+' ? 1 : -1; i++; } }
