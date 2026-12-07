@@ -1075,7 +1075,7 @@ function drawHUD() {
     if (cs.phase === 'edit') { const l = cs.toks[cs.toks.length - 1]; if (!l || !(l.t === 'n' && l.edit && l.s === '')) lines[0].push([cur, SCRW]); }
     // une seule taille de police par calcul : toutes les lignes du calcul ont la même, toutes celles d'un même sous-programme aussi
     const sc = document.getElementById('scr'), Wp = Math.max(60, sc.clientWidth - 30), big = Math.max(1.5, Math.min(Wp / 83, sc.clientHeight / 40));   // au moins trois lignes visibles
-    lines.forEach((l, li) => { const n = l.reduce((q, p) => q + p[0].length, 0) + 2 + 2 * rows[li].lvl, g = items[li].g; g.k = Math.min(g.k, Wp / (n * 6 + 4)); });
+    lines.forEach((l, li) => { const n = l.reduce((q, p) => q + p[0].length, 0) + 2, g = items[li].g; g.k = Math.min(g.k, Wp / (n * 6 + 4)); });
     const gk = g => g.K || (g.K = Math.max(1, Math.min(g.k, g.p ? gk(g.p) : big)));
     const geo = lines.map((l, li) => { const k = gk(items[li].g); return { k, h: Math.ceil(12 * k) }; });
     const Hp = Math.max(1, geo.reduce((q, g) => q + g.h, 0) + 6);
@@ -1085,9 +1085,9 @@ function drawHUD() {
     cx.clearRect(0, 0, Wp, Hp);
     const put = (st, x, y, c, k) => { cx.fillStyle = c; const d = Math.ceil(k);
       for (const ch of st) { const g = FONT[ch]; if (g) for (let i = 0; i < 35; i++) if (g[i] === '#') cx.fillRect(Math.round(x + (i % 5) * k), Math.round(y + ((i / 5) | 0) * k), d, d); x += 6 * k; } return x; };
-    let y = 3; hits = [];
-    // les lignes d'un sous-programme sont décalées et colorées ; un nombre rouvert est souligné
-    lines.forEach((l, li) => { const k = geo[li].k, row = rows[li], lv = row.lvl; let x = 2 * k + 12 * k * lv; if (li && !row.head) put('=', x, y, lv ? lvCol(lv) : GREY, k); x += 12 * k;
+    let y = 3; hits = []; const k0 = geo.length ? geo[0].k : 1;
+    // les lignes d'un sous-programme sont colorées ; un nombre rouvert est souligné
+    lines.forEach((l, li) => { const k = geo[li].k, row = rows[li], lv = row.lvl; let x = 2 * k0; if (li && !row.head) put('=', x, y, lv ? lvCol(lv) : GREY, k); x += 12 * k0;   // tous les « = » sont alignés, les sous-programmes se distinguent par leur couleur
       for (const [st, c, sid] of l) { const x0 = x; x = put(st, x, y, c, k);
         if (sid && cs.phase !== 'edit') { hits.push({ x0, x1: x, y0: y - 2, y1: y + geo[li].h - 2, row, sid }); cx.fillStyle = c; const uy = Math.round(y + 8 * k), d = Math.ceil(k);
           if (row.open && row.open[sid]) cx.fillRect(Math.round(x0), uy, Math.round(x - x0 - k), d); else for (let u = x0; u < x - 2 * k; u += 2 * k) cx.fillRect(Math.round(u), uy, d, d); } }
