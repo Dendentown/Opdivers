@@ -53,6 +53,7 @@
            background: #06140A; border: 2px solid #2C5C34; border-radius: 9px; touch-action: none; cursor: pointer; }
   #thumb { position: absolute; left: 2px; right: 2px; top: 0; min-height: 22px; background: #B8F818; border-radius: 6px; }
   #calc { margin: 0 auto; }
+  #wins { position: absolute; pointer-events: none; z-index: 1; }   /* petites fenêtres des sous-programmes, par-dessus la page de calcul */
   .plate { display: flex; align-items: center; justify-content: space-between; color: #5C5848; font: bold 15px "Courier New", monospace; letter-spacing: 4px; }
   .led { width: 10px; height: 10px; background: #F83800; border: 2px solid #000; border-radius: 50%; box-shadow: 0 0 6px #F83800; }
   #bar { flex: none; background: #A8A494; border: 4px solid #000; border-radius: 8px; padding: 14px;
@@ -122,7 +123,7 @@
 <div id="port"><canvas id="c" width="288" height="270"></canvas></div>
 <div id="side">
   <div class="plate"><span>OPDIVERS</span><span class="led"></span></div>
-  <div class="crt"><div class="scr" id="scr"><canvas id="calc" width="84" height="38"></canvas></div><div id="gauge"><div id="thumb"></div></div></div>
+  <div class="crt"><div class="scr" id="scr"><canvas id="calc" width="84" height="38"></canvas></div><canvas id="wins" width="1" height="1"></canvas><div id="gauge"><div id="thumb"></div></div></div>
   <div id="bar">
     <div id="steps">
       <div class="grp"><button id="a-">−</button><span class="val" id="v1"></span><button id="a+">+</button></div>
@@ -169,6 +170,7 @@ const C1 = '#F83800', C2 = '#F8B800', CR = '#B8F818', WHITE = '#FCFCFC', BLACK =
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 const cc = document.getElementById('calc'), cx = cc.getContext('2d');
+const wc = document.getElementById('wins'), wx = wc.getContext('2d');
 
 /* ---------- palette & sprites ---------- */
 const PAL = { k:'#000000', w:'#FCFCFC', r:'#F83800', R:'#A81000', y:'#F8B800', o:'#FCA044',
@@ -1050,52 +1052,60 @@ fitView(); addEventListener('resize', fitView); addEventListener('orientationcha
 if (window.visualViewport) visualViewport.addEventListener('resize', fitView);
 addEventListener('resize', () => sizeCalc(false));
 // le calcul s'écrit à part, en haut à droite, une ligne par étape comme dans le cahier
-let hits = [], fold = false;   // nombres de l'écran de calcul qu'on peut toucher pour rouvrir leur sous-programme
+let hits = [], wins = [], fold = false;   // nombres de l'écran de calcul qu'on peut toucher pour rouvrir leur sous-programme
 const SCRW = '#D4FCD4';        // « blanc » de l'écran vert
 function drawHUD() {
   const on = ((T * 5) | 0) % 2 === 0, onR = ((T * 4) | 0) % 2 === 0, diff = mode === 'diff', prod = mode === 'prod';
+  if (!calc && wins.length) { wins = []; wx.clearRect(0, 0, wc.width, wc.height); }
   if (calc) {                 // calculatrice : une ligne par étape, chaque « = » revient à la ligne ; l'écran défile
     const cur = ((T * 3) | 0) % 2 ? '_' : ' ', GREY = '#6CA878', sc0 = document.getElementById('scr');
     const txt = (k, act) => k.t === 'o' ? ' ' + (k.o === '/' ? '/' : k.o) + ' ' : k.t === '(' ? '[' : k.t === ')' ? ']'
       : k.edit ? (k.s === '' ? (k.neg ? '(-' + (act ? cur : ' ') + ')' : (act ? cur : ' ')) : fmt((k.neg ? -1 : 1) * parseInt(k.s, 10))) : fmtD(k.v);
-    // une page de calcul par sous-programme : en scanner on ne voit que le calcul du crochet ; au retour, la page du dessus revient.
-    // Un toucher sur un nombre venu d'un crochet ouvre sa page ; un toucher ailleurs revient en arrière.
-    const items = [], G = { k: 99 }, lastRow = cs.hist[cs.hist.length - 1], vw = cs.view.length ? cs.subs[cs.view[cs.view.length - 1]] : null;
-    const add = row => items.push({ row, g: G });
-    if (vw) vw.forEach(add); else if (cs.phase === 'edit') add({ K: cs.toks, lvl: 0 });
-    else for (const row of cs.hist) if (row.lvl === cs.stack.length) add(row);
-    { const pl = items.length ? items[0].row.lvl : 0, crt = sc0.parentNode, bc = pl ? items[0].row.c : ''; if (crt.dataset.bc !== bc) { crt.dataset.bc = bc; crt.style.borderColor = bc; } }
-    const rows = items.map(it => it.row);
-    const lines = rows.map((row, li) => { const r = row.K; return r.map((k, i) => {
+    // La page de calcul reste affichée. Chaque sous-programme (scanner en cours, ou page rouverte d'un toucher sur son nombre)
+    // s'ouvre par-dessus dans une petite fenêtre à sa couleur ; un sous-programme dans un sous-programme = une fenêtre sur la fenêtre.
+    const lastRow = cs.hist[cs.hist.length - 1];
+    const mk = rows => rows.map(row => { const r = row.K; return r.map((k, i) => {
       const lastL = row === lastRow, hot = lastL && cs.phase === 'run' && cs.hot && i >= cs.hot[0] && i <= cs.hot[1];
       const sw = hot && cs.cur !== null && r[cs.cur] && r[cs.cur].o === 'x' && r[cs.cur - 1] && r[cs.cur + 1] && r[cs.cur - 1].v < 0 && r[cs.cur + 1].v > 0;   // produit de signes contraires : longueur à gauche, nombre de fois à droite
       const mvB = run && run.stage === 'move' && !on, isX = hot && cs.cur !== null && r[cs.cur] && r[cs.cur].o === 'x';
-      const col = k.sid && !(hot && run) ? k.sc             // nombre venu d'un crochet : couleur de son scanner
+      const col = k.sid && !(hot && run) ? k.sc             // nombre venu d'un crochet : couleur de son sous-programme
           : hot ? (cs.cur === null ? (cs.comb && cs.comb.move ? C1 : C2) : i === cs.cur ? (on ? SCRW : '#F878F8')
           : ((i < cs.cur) !== sw ? C1 : (isX && mvB ? SCRW : C2))) : lastL && cs.phase === 'end' ? (onR ? CR : SCRW) : row.lvl ? row.c : lastL || cs.phase === 'edit' ? SCRW : GREY;
       return [txt(k, cs.phase === 'edit' && i === r.length - 1), col, k.sid]; }); });
+    const fit = (lines, Wa) => lines.reduce((q, l) => Math.min(q, Wa / ((l.reduce((n, p) => n + p[0].length, 0) + 2) * 6 + 4)), 99);
+    // une seule taille de police par page, tous les « = » alignés ; rend la liste des nombres qu'on peut toucher
+    const paint = (g, rows, lines, k, ox, oy) => { const hs = [], h = Math.ceil(12 * k), d = Math.ceil(k); let y = oy;
+      const put = (st, x, c) => { g.fillStyle = c; for (const ch of st) { const f = FONT[ch]; if (f) for (let i = 0; i < 35; i++) if (f[i] === '#') g.fillRect(Math.round(x + (i % 5) * k), Math.round(y + ((i / 5) | 0) * k), d, d); x += 6 * k; } return x; };
+      lines.forEach((l, li) => { const row = rows[li]; let x = ox + 2 * k; if (li && !row.head) put('=', x, row.lvl ? row.c : GREY); x += 12 * k;
+        for (const [st, c, sid] of l) { const x0 = x; x = put(st, x, c);
+          if (sid && cs.phase !== 'edit') { hs.push({ x0, x1: x, y0: y - 2, y1: y + h - 2, sid }); g.fillStyle = c; const uy = Math.round(y + 8 * k); for (let u = x0; u < x - 2 * k; u += 2 * k) g.fillRect(Math.round(u), uy, d, d); } }
+        y += h; }); return hs; };
+    const sc = sc0, Wp = Math.max(60, sc.clientWidth - 30), big = Math.max(1.5, Math.min(Wp / 83, sc.clientHeight / 40));   // au moins trois lignes visibles
+    const rows = cs.phase === 'edit' ? [{ K: cs.toks, lvl: 0 }] : cs.hist.filter(r => !r.lvl), lines = mk(rows);
     if (cs.phase === 'edit') { const l = cs.toks[cs.toks.length - 1]; if (!l || !(l.t === 'n' && l.edit && l.s === '')) lines[0].push([cur, SCRW]); }
-    // une seule taille de police par calcul : toutes les lignes du calcul ont la même, toutes celles d'un même sous-programme aussi
-    const sc = document.getElementById('scr'), Wp = Math.max(60, sc.clientWidth - 30), big = Math.max(1.5, Math.min(Wp / 83, sc.clientHeight / 40));   // au moins trois lignes visibles
-    lines.forEach((l, li) => { const n = l.reduce((q, p) => q + p[0].length, 0) + 2, g = items[li].g; g.k = Math.min(g.k, Wp / (n * 6 + 4)); });
-    const gk = g => g.K || (g.K = Math.max(.6, Math.min(g.k, g.p ? gk(g.p) : big)));
-    const geo = lines.map((l, li) => { const k = gk(items[li].g); return { k, h: Math.ceil(12 * k) }; });
-    const Hp = Math.max(1, geo.reduce((q, g) => q + g.h, 0) + 6);
-    if (cc.width !== Wp || cc.height !== Hp) { cc.width = Wp; cc.height = Hp; cc.style.width = Wp + 'px'; cc.style.height = Hp + 'px'; if (!fold) stick = true; fold = false; }
+    const k0 = Math.max(.6, Math.min(big, fit(lines, Wp))), Hp = Math.max(1, lines.length * Math.ceil(12 * k0) + 6);
+    if (cc.width !== Wp || cc.height !== Hp) { cc.width = Wp; cc.height = Hp; cc.style.width = Wp + 'px'; cc.style.height = Hp + 'px'; stick = true; }
     if (stick && cs.phase !== 'edit' && sc.scrollTop < sc.scrollHeight - sc.clientHeight - 1) sc.scrollTop = sc.scrollHeight;   // on suit la dernière ligne
     if (cs.phase === 'edit') sc.scrollTop = 0;
     cx.clearRect(0, 0, Wp, Hp);
-    const put = (st, x, y, c, k) => { cx.fillStyle = c; const d = Math.ceil(k);
-      for (const ch of st) { const g = FONT[ch]; if (g) for (let i = 0; i < 35; i++) if (g[i] === '#') cx.fillRect(Math.round(x + (i % 5) * k), Math.round(y + ((i / 5) | 0) * k), d, d); x += 6 * k; } return x; };
-    let y = 3; hits = []; const k0 = geo.length ? geo[0].k : 1;
-    // les lignes d'un sous-programme sont colorées ; un nombre rouvert est souligné
-    lines.forEach((l, li) => { const k = geo[li].k, row = rows[li], lv = row.lvl; let x = 2 * k0;
-      if (!li && vw) { cx.fillStyle = row.c; const m = Math.round(y + 3 * k), d = Math.ceil(k); for (let u = 0; u < 4; u++) cx.fillRect(Math.round(x + u * k), Math.round(m - u * k), d, Math.ceil((2 * u + 1) * k)); }   // petite flèche « retour »
-      if (li && !row.head) put('=', x, y, lv ? row.c : GREY, k); x += 12 * k0;   // tous les « = » sont alignés, les sous-programmes se distinguent par leur couleur
-      for (const [st, c, sid] of l) { const x0 = x; x = put(st, x, y, c, k);
-        if (sid && cs.phase !== 'edit') { hits.push({ x0, x1: x, y0: y - 2, y1: y + geo[li].h - 2, row, sid }); cx.fillStyle = c; const uy = Math.round(y + 8 * k), d = Math.ceil(k);
-          for (let u = x0; u < x - 2 * k; u += 2 * k) cx.fillRect(Math.round(u), uy, d, d); } }
-      y += geo[li].h; });
+    hits = paint(cx, rows, lines, k0, 0, 3);
+    // fenêtres des sous-programmes
+    const list = [];
+    for (let d = 1; d <= cs.stack.length; d++) { const r = cs.hist.filter(q => q.lvl === d); if (r.length) list.push({ rows: r }); }
+    for (const sid of cs.view) if (cs.subs[sid]) list.push({ rows: cs.subs[sid], view: true });
+    const Ww = sc.clientWidth, Hh = sc.clientHeight;
+    if (wc.width !== Ww || wc.height !== Hh) { wc.width = Ww; wc.height = Hh; wc.style.width = Ww + 'px'; wc.style.height = Hh + 'px'; }
+    wc.style.left = sc.offsetLeft + 'px'; wc.style.top = sc.offsetTop + 'px';
+    wx.clearRect(0, 0, Ww, Hh); wins = [];
+    if (list.length) { wx.fillStyle = 'rgba(0,0,0,.4)'; wx.fillRect(0, 0, Ww, Hh);
+      const n = list.length, ST = Math.max(8, Math.round(Hh / 14));
+      list.forEach((w, i) => { w.lines = mk(w.rows); w.x = 4 + 7 * i; w.w = Ww - w.x - 4; w.k = Math.max(.6, Math.min(big, fit(w.lines, w.w - 10))); w.h = w.lines.length * Math.ceil(12 * w.k) + 18; });
+      const y0 = Math.max(Math.min(Hh * .2, 30), Hh - 4 - Math.max(...list.map((w, i) => w.h + ST * i)));
+      list.forEach((w, i) => { const c = w.rows[0].c; w.y = Math.round(y0 + ST * i);
+        if (w.y + w.h > Hh - 2) { w.h = Hh - 2 - w.y; w.k = Math.max(.5, Math.min(w.k, (w.h - 18) / (12 * w.lines.length))); }   // trop haut : on rétrécit pour que tout tienne
+        wx.fillStyle = '#000'; wx.fillRect(w.x + 3, w.y + 3, w.w, w.h); wx.fillStyle = c; wx.fillRect(w.x, w.y, w.w, w.h); wx.fillStyle = '#06180C'; wx.fillRect(w.x + 2, w.y + 8, w.w - 4, w.h - 10);
+        if (w.view) { wx.fillStyle = '#06180C'; for (let u = 0; u < 5; u++) { wx.fillRect(w.x + w.w - 9 + u, w.y + 2 + u, 1, 1); wx.fillRect(w.x + w.w - 5 - u, w.y + 2 + u, 1, 1); } }   // petite croix : un toucher ailleurs referme
+        w.hits = paint(wx, w.rows, w.lines, w.k, w.x + 4, w.y + 13); wins.push(w); }); }
     return;
   }
   const quot = mode === 'quot', s1 = fmt(a), s2 = fmt(b), so = fmt(-b), s3 = fmtD(res()), sa = fmt(-a);
@@ -1554,9 +1564,10 @@ for (const el of document.querySelectorAll('#pad button')) el.onclick = () => ca
   scr.addEventListener('pointermove', e => { if (!sd) return; sd.mv = Math.max(sd.mv, Math.abs(along(e) - sd.p)); if (sd.mv < 5) return; scr.scrollTop = sd.top - (along(e) - sd.p); stick = scr.scrollTop >= over() - 2; upd(); });
   for (const ev of ['pointerup', 'pointercancel']) scr.addEventListener(ev, e => { const d = sd; sd = null; if (!d || d.mv >= 5 || ev !== 'pointerup' || !calc) return;
     // simple toucher sur un nombre venu d'un crochet : on ouvre la page du calcul qui l'a donné ; ailleurs : retour
-    const r = $('calc').getBoundingClientRect(), t = turned(), px = (t ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width) * cc.width, py = (t ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height) * cc.height;
-    let best = null, bd = 14; for (const h of hits) { const dx = Math.max(h.x0 - px, 0, px - h.x1), dy = Math.max(h.y0 - py, 0, py - h.y1), q = Math.hypot(dx, dy); if (q < bd) { bd = q; best = h; } }
-    if (best) { cs.view.push(best.sid); fold = true; stick = false; scr.scrollTop = 0; beep(1200, .05, .04, 0, 'triangle'); }
+    const r = scr.getBoundingClientRect(), t = turned(), px = (t ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width) * scr.clientWidth, py = (t ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height) * scr.clientHeight;
+    const near = (hs, x, y) => { let best = null, bd = 14; for (const h of hs) { const q = Math.hypot(Math.max(h.x0 - x, 0, x - h.x1), Math.max(h.y0 - y, 0, y - h.y1)); if (q < bd) { bd = q; best = h; } } return best; };
+    const top = wins[wins.length - 1], best = top ? near(top.hits, px, py) : near(hits, px - (cc.offsetLeft - scr.offsetLeft), py + scr.scrollTop);
+    if (best) { cs.view.push(best.sid); beep(1200, .05, .04, 0, 'triangle'); }
     else if (cs.view.length) { cs.view.pop(); beep(800, .05, .04, 0, 'triangle'); } });
   scr.addEventListener('wheel', () => { setTimeout(() => { stick = scr.scrollTop >= over() - 2; }, 50); }, { passive: true });
 }
