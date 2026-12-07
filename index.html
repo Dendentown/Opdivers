@@ -608,7 +608,7 @@ const fmt = n => n > 0 ? '(+' + n + ')' : n < 0 ? '(-' + (-n) + ')' : '0';
 
 /* ---------- son ---------- */
 let ac = null, mute = false;
-// Fond sonore discret selon le milieu : vagues près de la surface, oiseaux dans l'air bas, vent léger plus haut,
+// Fond sonore discret selon le milieu : vagues près de la surface, vent léger plus haut,
 // eau et ronron de sous-marin sous l'eau, nappe douce dans l'espace. Rien sous terre (il y a les séismes).
 let ambA = null, birdNext = 3;
 function initAmb() {
@@ -629,8 +629,6 @@ function ambSound(dt) {
   set(ambA.wind, v > 9 && v < SPACE ? .035 * cl((v - 9) / 4) * cl((SPACE - v) / 2) : 0);    // vent léger : plus haut dans le ciel
   const w = v < -.6 && v > GROUND ? cl((-v - .6) / 2) : 0; set(ambA.water, .06 * w); set(ambA.hum, .022 * w);      // sous l'eau : fond sourd et ronron du sous-marin
   const sp = v >= SPACE - .5 ? cl((v - SPACE + .5) / 3) : 0; set(ambA.sp1, .028 * sp); set(ambA.sp2, .018 * sp); set(ambA.sp3, .003 * sp);   // espace : nappe douce
-  if (v > .8 && v < 13 && !mute) { birdNext -= dt; if (birdNext <= 0) { birdNext = rnd(2.5, 6);      // petits oiseaux, de temps en temps
-      const n = 2 + ((Math.random() * 3) | 0), f0 = 2600 + Math.random() * 1200; for (let i = 0; i < n; i++) { beep(f0 + i * 180, .05, .012, i * .11, 'sine'); beep(f0 * 1.22 + i * 180, .04, .01, i * .11 + .045, 'sine'); } } }
 }
 function beep(f, d = 0.09, vol = 0.05, when = 0, type = 'square') {
   if (mute) return;
@@ -1398,14 +1396,16 @@ function drawHUD() {
       const col = k.sid ? k.sc             // nombre venu d'un crochet : couleur de son sous-programme
           : hot ? (cs.cur === null ? C2 : i === cs.cur ? (on ? SCRW : '#F878F8')
           : ((i < cs.cur) !== sw ? C2 : (isX && mvB ? SCRW : C2))) : lastL && cs.phase === 'end' ? (onR ? CR : SCRW) : row.lvl ? row.c : lastL || cs.phase === 'edit' ? SCRW : GREY;
-      const fl = cs.flash && cs.flash.row === row && i >= cs.flash.i0 && i <= cs.flash.i1 && T < cs.flash.t;      // l'opération (ou le crochet) d'une flèche touchée clignote
+      const fl = cs.flash && T < cs.flash.t && cs.flash.list.some(f => f.row === row && i >= f.i0 && i <= f.i1);      // l'opération (ou le crochet) d'une flèche touchée clignote
       return [txt(k, cs.phase === 'edit' && i === r.length - 1), fl ? (((T * 5) | 0) % 2 ? WHITE : row.lvl ? row.c : C2) : row.lvl && col === C2 ? row.c : col, k.sid]; }); });      // dans un sous-programme, jamais de jaune : tout reste de sa couleur
     const fit = (lines, Wa) => lines.reduce((q, l) => Math.min(q, Wa / ((l.reduce((n, p) => n + p[0].length, 0) + 2) * 6 + 4)), 99);
     // une seule taille de police par page, tous les « = » alignés ; rend la liste des nombres qu'on peut toucher
     const paint = (g, rows, lines, k, ox, oy) => { const hs = [], h = Math.ceil(12 * k), d = Math.ceil(k); let y = oy;
       const put = (st, x, c) => { g.fillStyle = c; for (const ch of st) { const f = FONT[ch]; if (f) for (let i = 0; i < 35; i++) if (f[i] === '#') g.fillRect(Math.round(x + (i % 5) * k), Math.round(y + ((i / 5) | 0) * k), d, d); x += 6 * k; } return x; };
       lines.forEach((l, li) => { const row = rows[li]; let x = ox + 2 * k; if (li && !row.head) put('=', x, row.lvl ? row.c : GREY); x += 12 * k;
-        for (const [st, c, sid] of l) { const x0 = x; x = put(st, x, c);
+        for (const [st, c, sid] of l) { const x0 = x;
+          if (sid && sid === hovSid && cs.phase !== 'edit') { g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(Math.round(x0 - k), Math.round(y - 2 * k), Math.round(st.length * 6 * k + k), Math.round(11 * k)); }
+          x = put(st, x, c);
           if (sid && cs.phase !== 'edit') { hs.push({ x0, x1: x, y0: y - 2, y1: y + h - 2, sid }); g.fillStyle = c; const uy = Math.round(y + 8 * k); for (let u = x0; u < x - 2 * k; u += 2 * k) g.fillRect(Math.round(u), uy, d, d); } }
         y += h; }); return hs; };
     const sc = sc0, Wp = Math.max(60, sc.clientWidth - 30), big = Math.max(1.5, Math.min(Wp / 83, sc.clientHeight / 40));   // au moins trois lignes visibles
@@ -1485,7 +1485,7 @@ let quotChain = null;             // divisions d'affilée : [dividende, diviseur
 let prodChain = null;             // multiplications d'affilée : { cont : la suite d'un produit, flipNow : ce facteur change le sens, later : un changement de sens reste à venir }
 let srcSid = null;                // crochets d'où viennent les deux termes d'une somme ou d'une différence
 let colA = null, colB = null;     // couleur du crochet d'où vient chaque terme (sinon la flèche est jaune)
-function play(keep, comb) { pan = 0;      // keep : dans une suite de calculs, le véhicule repart de là où il est ; comb : le produit ou quotient s'ajoute (ou se retranche) directement
+function play(keep, comb) { pan = 0; let swT = false;      // keep : dans une suite de calculs, le véhicule repart de là où il est ; comb : le produit ou quotient s'ajoute (ou se retranche) directement
   if (calc && cs.stack.length) { const tp = cs.stack[cs.stack.length - 1]; if (!tp.out) { tp.out = true; tp.tO = T + .2; beep(1300, .05, .04, .2, 'triangle'); beep(1750, .07, .04, .26, 'triangle'); } }   // le drone du crochet ne sort qu'au moment de calculer
   const p0 = keep ? pos : 0; reset(keep); if (!calc) { colA = colB = null; srcSid = null; prodChain = null; quotChain = null; }
   if (!keep) { traces = []; nextCi = baseCi; }
@@ -1560,14 +1560,17 @@ function play(keep, comb) { pan = 0;      // keep : dans une suite de calculs, l
     else if (p0 !== 0) segs.push({ from: p0, to: 0, noArrow: true, quiet: true, col: C2, ci: cp });
   } else {
     let A = a, cA = colA || C2, cB = colB || C2;                                               // toutes les flèches en jaune, sauf celle d'un nombre calculé par un crochet : couleur du crochet
-    if (mode === 'sum' && p0 !== 0 && p0 !== a && p0 === b) { A = b; cA = colB || C2; cB = colA || C2; if (srcSid) srcSid = [srcSid[1], srcSid[0]]; }      // on part du terme où l'on se trouve déjà
+    if (mode === 'sum' && p0 !== 0 && p0 !== a && p0 === b) { A = b; cA = colB || C2; cB = colA || C2; if (srcSid) srcSid = [srcSid[1], srcSid[0]]; swT = true; }      // on part du terme où l'on se trouve déjà
     const here = p0 !== 0 && p0 === A;                                                       // déjà sur le premier terme : pas de nouvelle flèche pour lui
     segs = [{ from: p0, to: A, afrom: 0, quiet: p0 !== 0, noArrow: here, col: cA, ci: here ? 0 : col() }, { from: A, to: res(), col: cB, ci: col() }];
   }
   if (ci > 18) { const sh = ci - 18; traces = traces.filter(q => (q.ci -= sh) >= 0); for (const q of segs) q.ci -= sh; if (g) g.ci -= sh; ci = 18; }   // plus de place : les plus anciennes traces s'effacent
   nextCi = ci;
   if (calc && cs.phase === 'run' && cs.hist.length) { const row = cs.hist[cs.hist.length - 1], h = cs.hot, op = h ? { row, i0: h[0], i1: h[1] } : null;      // d'où vient chaque flèche : son opération, ou le crochet qui a donné le nombre
-    segs.forEach((q, i) => { const sd = srcSid && srcSid[i]; q.src = (sd && cs.subMeta[sd]) || op; }); }
+    // somme ou différence : chaque flèche vient d'un seul nombre (avec son « - » pour le terme qu'on soustrait) ; si ce nombre vient d'un crochet, tout le calcul du crochet compte aussi.
+    // produit ou quotient : les flèches qui se répètent viennent de l'opération entière
+    const pmS = h && srcSid && segs.length === 2 && (mode === 'sum' || mode === 'diff'), one = pmS ? [0, 1].map(i => { const ti = (i === 0) !== swT ? h[0] : h[1]; return { parts: [{ row, i0: mode === 'diff' && ti === h[1] ? ti - 1 : ti, i1: ti }], sid: srcSid[i] || null }; }) : null, all = op ? { parts: [op], sid: null } : null;
+    segs.forEach((q, i) => { q.src = one ? one[i] : all; }); }
   ends = segs.map(() => null); if (p0 !== 0 && segs.length && segs[0].afrom !== undefined) ends[0] = p0;
   const vals = [0, p0, endPos()].concat(...segs.map(q => [q.from, q.to]), g && !comb ? [-endPos()] : [], g ? g.parts.map(q => q.to) : [], g && g.kind === 'quot' ? [g.o + a] : [], extra);
   ext = [Math.min(...vals), Math.max(...vals)];
@@ -1715,7 +1718,8 @@ function tintSpr(d, col) { const key = col + '|' + (d.id || (d.id = TINT.size + 
     g.putImageData(im, 0, 0); TINT.set(key, c); }
   return TINT.get(key); }
 let arrowHits = [];               // flèches affichées : un toucher ramène à l'opération (ou au crochet) qui l'a produite
-const hitA = (q, o, v1) => { if (q.src) arrowHits.push({ x: CX(q.ci), y0: sy(q.from + o), y1: sy(v1 + o), src: q.src }); };
+let hovA = null, hovSid = null;   // flèche ou nombre survolé : il s'illumine un peu pour montrer qu'on peut le toucher
+const hitA = (q, o, v1) => { if (q.src) arrowHits.push({ x: CX(q.ci), y0: sy(q.from + o), y1: sy(v1 + o), src: q.src, from: q.from, to: v1, o }); };
 function draw() {
   arrowHits = [];
   const env = amb ? Math.sin(Math.PI * amb.t / amb.dur) : 0, sway = amb && amb.kind !== 'meteor';
@@ -1775,6 +1779,9 @@ function draw() {
   for (const f of cs.stack.slice(-1)) { ctx.globalAlpha = .4; for (const q of f.traces) { arrow(CX(q.ci), q.from, q.to, AC(q, dp >= 2 ? cs.stack[dp - 2].c : null), f.ORG); hitA(q, f.ORG, q.to); } ctx.globalAlpha = 1; }      // traces des niveaux figés
   for (const q of traces) { arrow(CX(q.ci), q.from, q.to, AC(q, SC)); hitA(q, ORG, q.to); }                  // traces des étapes précédentes
   segs.forEach((q, i) => { if (ends[i] !== null && ends[i] !== undefined && !q.noArrow) { hitA({ ci: q.ci, from: q.afrom !== undefined ? q.afrom : q.from, src: q.src }, ORG, ends[i]); arrow(CX(q.ci), q.afrom !== undefined ? q.afrom : q.from, ends[i], q.fuseT > T && ((T * 12) | 0) % 2 ? WHITE : AC(q, SC)); } });
+  for (const h of arrowHits) {      // la flèche touchée clignote (avec ses répétitions) ; la flèche survolée s'illumine
+    if (cs.flash && T < cs.flash.t && h.src === cs.flash.src) { if (((T * 5) | 0) % 2) arrow(h.x, h.from, h.to, WHITE, h.o); }
+    else if (h.src === hovA) { ctx.globalAlpha = .55; arrow(h.x, h.from, h.to, WHITE, h.o); ctx.globalAlpha = 1; } }
   if (drone.on) { const dv = alt(drone.v + ORG), d = dv >= SPACE - .5 ? DRONE.space : dv > .2 ? DRONE.air : dv <= GROUND - .01 ? DRONE.dig : DRONE.sea, g = drone.ang || 0;
     const dx = drone.x + drone.dir * 8 * Math.sin(g), dy = CY - (drone.v + ORG - cam) * U - drone.dir * 8 * Math.cos(g);
     if (!(form === 'scan' && cs.stack.length)) dimg(d.c, dx, dy); }      // dans un crochet, rien ne sort pendant les calculs : la bulle ne vient qu'à la fin, pour le résultat
@@ -1805,7 +1812,7 @@ function drawSnap(sn) {
 }
 let snapCam = 0;
 function frame(ts) { const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; update(dt);
-  const sn = calc && cs.view.length ? cs.snaps[cs.view[cs.view.length - 1]] : null; if (sn) drawSnap(sn); else { snapCam = cam; draw(); }
+  const sn = calc && cs.view.length && !cs.noSnap ? cs.snaps[cs.view[cs.view.length - 1]] : null; if (sn) drawSnap(sn); else { snapCam = cam; draw(); }
   requestAnimationFrame(frame); }
 
 /* ---------- interface ---------- */
@@ -2018,14 +2025,19 @@ for (const el of document.querySelectorAll('#pad button')) el.onclick = () => ca
   gauge.addEventListener('pointermove', e => { if (gd) gset(e); });
   for (const ev of ['pointerup', 'pointercancel']) gauge.addEventListener(ev, () => { gd = false; });
   scr.addEventListener('pointerdown', e => { sd = { p: along(e), top: scr.scrollTop, mv: 0, e0: e }; scr.setPointerCapture(e.pointerId); });
+  const numAt = e => { const r = scr.getBoundingClientRect(), t = turned(), px = (t ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width) * scr.clientWidth, py = (t ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height) * scr.clientHeight;
+    const near = (hs, x, y) => { let best = null, bd = 6; for (const h of hs) { const q = Math.hypot(Math.max(h.x0 - x, 0, x - h.x1), Math.max(h.y0 - y, 0, y - h.y1)); if (q < bd) { bd = q; best = h; } } return best; };
+    const top = wins[wins.length - 1]; return top ? near(top.hits, px, py) : near(hits, px - (cc.offsetLeft - scr.offsetLeft), py + scr.scrollTop); };
+  scr.addEventListener('pointermove', e => { const h = calc && e.pointerType === 'mouse' && !(sd && sd.mv >= 5) ? numAt(e) : null; hovSid = h ? h.sid : null; scr.style.cursor = h ? 'pointer' : ''; });
+  scr.addEventListener('pointerleave', () => { hovSid = null; });
   scr.addEventListener('pointermove', e => { if (!sd) return; sd.mv = Math.max(sd.mv, Math.abs(along(e) - sd.p)); if (sd.mv < 5) return; scr.scrollTop = sd.top - (along(e) - sd.p); stick = scr.scrollTop >= over() - 2; upd(); });
   for (const ev of ['pointerup', 'pointercancel']) scr.addEventListener(ev, e => { const d = sd; sd = null; if (!d || d.mv >= 5 || ev !== 'pointerup' || !calc) return;
     // simple toucher sur un nombre venu d'un crochet : on ouvre la page du calcul qui l'a donné ; ailleurs : retour
     const r = scr.getBoundingClientRect(), t = turned(), px = (t ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width) * scr.clientWidth, py = (t ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height) * scr.clientHeight;
     const near = (hs, x, y) => { let best = null, bd = 14; for (const h of hs) { const q = Math.hypot(Math.max(h.x0 - x, 0, x - h.x1), Math.max(h.y0 - y, 0, y - h.y1)); if (q < bd) { bd = q; best = h; } } return best; };
     const top = wins[wins.length - 1], best = top ? near(top.hits, px, py) : near(hits, px - (cc.offsetLeft - scr.offsetLeft), py + scr.scrollTop);
-    if (best) { cs.view.push(best.sid); beep(1200, .05, .04, 0, 'triangle'); }
-    else if (cs.view.length) { cs.view.pop(); beep(800, .05, .04, 0, 'triangle'); } });
+    if (best) { cs.noSnap = false; cs.view.push(best.sid); beep(1200, .05, .04, 0, 'triangle'); }
+    else if (cs.view.length) { cs.noSnap = false; cs.view.pop(); beep(800, .05, .04, 0, 'triangle'); } });
   scr.addEventListener('wheel', () => { setTimeout(() => { stick = scr.scrollTop >= over() - 2; }, 50); }, { passive: true });
 }
 $('m-calc').onclick = () => { calc = true; setMode('sum'); calcClear(); };
@@ -2040,13 +2052,19 @@ cv.addEventListener('pointerdown', () => $('menu').classList.remove('open'));
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); }
 let dragT = 0;
 cv.addEventListener('click', e => { if (performance.now() - dragT < 250) return;      // on vient de faire glisser l'image : ce n'est pas un toucher
-  if (!calc || !arrowHits.length) return;
+  const best = pickArrow(e); if (!best) return;
+  const src = best.src, p0 = src.parts[0], list = src.parts.slice(), sub = src.sid && cs.subs[src.sid] ? src.sid : null; let sidRow = null;
+  for (const k in cs.subs) if (cs.subs[k].includes(p0.row)) sidRow = +k;      // l'opération est-elle dans un crochet déjà refermé ? on rouvre sa page
+  if (sub) for (const r of cs.subs[sub]) list.push({ row: r, i0: 0, i1: 999 });      // le nombre vient d'un crochet : sa page s'ouvre et tout son calcul clignote aussi
+  cs.noSnap = true;      // on garde le hublot tel quel, pour voir la flèche clignoter
+  cs.view = [sidRow, sub].filter(Boolean); cs.flash = { list, row: p0.row, src, t: T + 4, scroll: true }; beep(1400, .05, .04, 0, 'triangle'); beep(1800, .06, .04, .06, 'triangle'); });
+function pickArrow(e) { if (!calc || !arrowHits.length) return null;
   const r = cv.getBoundingClientRect(), t = matchMedia('(orientation: portrait) and (max-width: 700px)').matches;
   const x = (t ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width) * W, y = (t ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height) * H;
   let best = null, bd = 9; for (const h of arrowHits) { const lo = Math.min(h.y0, h.y1), hi = Math.max(h.y0, h.y1), d = Math.hypot(x - h.x, Math.max(lo - y, 0, y - hi)); if (d < bd) { bd = d; best = h; } }
-  if (!best) return;
-  const row = best.src.row; let sid = null; for (const k in cs.subs) if (cs.subs[k].includes(row)) sid = +k;      // l'opération est-elle dans un crochet déjà refermé ? on rouvre sa page
-  cs.view = sid ? [sid] : []; cs.flash = { row, i0: best.src.i0, i1: best.src.i1, t: T + 4, scroll: true }; beep(1400, .05, .04, 0, 'triangle'); beep(1800, .06, .04, .06, 'triangle'); });
+  return best; }
+cv.addEventListener('pointermove', e => { if (drag && drag.moved) return; const h = e.pointerType === 'mouse' ? pickArrow(e) : null; hovA = h ? h.src : null; cv.style.cursor = h ? 'pointer' : ''; });
+cv.addEventListener('pointerleave', () => { hovA = null; });
 // calculatrice : « ? » écrit un calcul au hasard (priorités, signes, crochets parfois imbriqués) et le lance
 function randCalc() {
   // N : nombre relatif non nul ; F : facteur, jamais 0 ni ±1
