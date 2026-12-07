@@ -1557,6 +1557,7 @@ function termLines(upto) {
 }
 function calcDone() {            // l'étape est finie : le calcul partiel est remplacé par son résultat, sur une nouvelle ligne
   const K = cs.toks, k = cs.cur, r = res(), c = cs.comb;
+  if (c && c.single) { cs.last = K[0]; cs.comb = null; cs.hot = null; pushLine(); cs.phase = 'end'; return; }
   if (c && c.zero) { termLines(1); cs.last = c.tok; cs.comb = null; cs.cur = null; cs.hot = null; cs.wait = 1.4; return; }      // n − terme est devenu n + (opposé), le véhicule est sur l'opposé
   if (c && c.opp) {              // a − L est réécrit a + (−L)
     K[k].o = '+'; cs.last = { t: 'n', v: -K[k + 1].v }; K[k + 1] = cs.last;
@@ -1587,7 +1588,11 @@ function calcKey(k) {
     if (!(numOK(l) || (l && l.t === ')'))) return;
     while (depth() > 0) K.push({ t: ')' });
     for (const q of K) if (q.t === 'n' && q.edit) { q.v = (q.neg ? -1 : 1) * parseInt(q.s, 10); delete q.edit; }
-    cs.last = null; cs.started = false; cs.hot = null; cs.hist = []; cs.subs = {}; cs.snaps = {}; cs.view = []; cs.colN = 0; pushLine(); cs.phase = 'run'; calcStep();
+    cs.last = null; cs.started = false; cs.hot = null; cs.hist = []; cs.subs = {}; cs.snaps = {}; cs.view = []; cs.colN = 0; pushLine(); cs.phase = 'run';
+    stripK(K);
+    // un nombre tout seul : le véhicule monte ou descend simplement jusqu'à lui
+    if (K.length === 1 && K[0].t === 'n' && K[0].v) { cs.comb = { move: true, single: true }; cs.cur = null; cs.hot = [0, 0]; mode = 'sum'; a = K[0].v; b = 0; play(false, cs.comb); cs.started = true; }
+    else calcStep();
   }
   sizeCalc(true);
 }
