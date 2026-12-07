@@ -473,6 +473,97 @@ const PALM = S([
   "....knk......",
   "....knk......"]);
 
+// l'autre côté de la Terre : la banquise, la nuit
+const PENGUIN = [0, 1].map(i => S([
+  "..kkk..",
+  ".kkkkk.",
+  ".kwkyy.",
+  "kkwwwk.",
+  i ? "kkwwwkk" : ".kwwwkk",
+  i ? ".kwwwkk" : "kkwwwkk",
+  ".kwwwk.",
+  ".kkkkk.",
+  ".oo.oo."]));
+const IGLOO = S([
+  ".....kkkkkkk.....",
+  "...kkwwwcwwwkk...",
+  "..kwwcwwwwwcwwk..",
+  ".kwwwwwkkkwwwwwk.",
+  ".kcwwwkkkkkwwcwk.",
+  "kwwwwwkkkkkwwwwwk",
+  "kwwcwwkkkkkwwcwwk",
+  "kkkkkkkkkkkkkkkkk"]);
+const WRECK = S([
+  "..............k.............k...........",
+  "..............k.............k...........",
+  ".............kkk...........kkk..........",
+  "..............k....kkkk.....k...........",
+  "..............k...knnnnk....k...........",
+  "..kk..........k...knkknk....k.......kk..",
+  ".knnkkkkkkkkkkkkkkknnnnkkkkkkkkkkkkknnk.",
+  ".knnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnk.",
+  "..knnkknnnkknnnkknnnk..knkknnnkknnnnnk..",
+  "..knnkknnnkknnnkknnk....kkknnnkknnnnnk..",
+  "...knnnnnnnnnnnnnnnk....knnnnnnnnnnnk...",
+  "....knnnnnRRRRnnnnnnk..knnnnnnnnnnnk....",
+  ".....kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk....."]);
+const WHALE = S([
+  ".......kkkkkkkkkkkk.............kk..",
+  ".....kkbbbbbbbbbbbbkkk.........kbk..",
+  "...kkbbbbbbbbbbbbbbbbbkk......kbbk..",
+  "..kbbbbbbbbbbbbbbbbbbbbbkk...kbbk...",
+  ".kbbkbbbbbbbbbbbbbbbbbbbbbkkkbbbk...",
+  "kbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbkkk..",
+  "kbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbk.",
+  "kwwbbbbbbbbbbbbbbbbbbbbbbbbbkkkbbbbk",
+  ".kwwwwwwbbbbbbbbbbbbbbbbbkkk...kkkk.",
+  "..kkwwwwwwwwwwbbbbbbbkkkk...........",
+  "....kkkkwwwwwwwkkkkkk...............",
+  "........kkkkkkk....................."]);
+const BALLOON = S([
+  "...kkkkk...",
+  "..krryrrk..",
+  ".krryyyrrk.",
+  "krryyyyyrrk",
+  "krryyyyyrrk",
+  "krryyyyyrrk",
+  ".krryyyrrk.",
+  "..krryrrk..",
+  "...kkkkk...",
+  "...k...k...",
+  "....k.k....",
+  "....kkk....",
+  "....knk....",
+  "....kkk...."]);
+const STATION = S([
+  "cc.cc.....k.....cc.cc",
+  "cc.cc....kkk....cc.cc",
+  "cckcckkkkkwkkkkkcckcc",
+  "cc.cc.kwwwwwwwk.cc.cc",
+  "cckcckkwckwkcwkkcckcc",
+  "cc.cc.kwwwwwwwk.cc.cc",
+  "cckcckkkkkwkkkkkcckcc",
+  "cc.cc....kkk....cc.cc",
+  "cc.cc.....k.....cc.cc"]);
+const CRYSROWS = [
+  "....k......",
+  "...kwk.....",
+  "...kwck..k.",
+  "..kwccbkkwk",
+  "..kwccbkwck",
+  ".kwcccbkwcb",
+  ".kwcccbkccb",
+  "kkkkkkkkkkk"];
+const CRYS = [S(CRYSROWS), S(CRYSROWS, {c:'p', b:'v'}), S(CRYSROWS, {c:'G', b:'g'})];
+const CHEST = S([
+  ".kkkkkkkkkk.",
+  "knnnnnnnnnnk",
+  "knyyyyyyyynk",
+  "kkkkkyykkkkk",
+  "knnnnyynnnnk",
+  "knnnnnnnnnnk",
+  "kkkkkkkkkkkk"]);
+
 /* ---------- police bitmap 5x7 ---------- */
 const FONT = {
  '0':".###.#...##..###.#.###..##...#.###.", '1':"..#...##....#....#....#....#...###.",
@@ -581,7 +672,7 @@ function gTip(g, t) {
   const f = gFrac(g, t), n = g.parts.length, j = Math.min(n - 1, Math.floor(f * n)); return { x: g.px, v: g.parts[0].from + g.total * f, f }; }
 // trappe du véhicule, toujours sur son flanc droit : [dx, dy] en pixels par rapport au centre
 const hatchOf = fm => fm === 'scan' ? [13, 0] : fm === 'boat' ? [6, -6] : fm === 'rocket' ? [0, -8] : fm === 'drill' ? [14, 0] : [10, 1];
-const hatch = () => hatchOf(form);
+const hatch = () => { const h = hatchOf(form); return pos + ORG < -ER ? [h[0], -h[1]] : h; };
 const ease = u => u * u * (3 - 2 * u);
 const rnd = (lo, hi) => lo + Math.random() * (hi - lo);
 const sy = v => Math.round(CY - (v - cam) * U);
@@ -606,28 +697,32 @@ const floorTop = x => GROUND + (x > 96 && x < 200 ? .18 : .5) * Math.max(0, .55 
 const HILLS = [[214, 3.4, 20], [262, 5.2, 26], [238, 1.8, 14]];
 const hillTop = x => GROUND + HILLS.reduce((q, [c, h, w]) => q + h * Math.exp(-Math.pow((x - c) / w, 2)), 0);
 const HVENTS = [204, 226, 258, 276];
+const ROCK2 = [[-4, '#E4F4FC', '#A4E4FC'], [-7, '#A4E4FC', '#3CBCFC'], [-10, '#3CBCFC', '#0078F8'], [-1e9, '#283848', '#182430']];   // de l'autre côté : un iceberg, puis de la roche sombre
 const ROCK = [[-4, '#C84C0C', '#A81000'], [-7, '#8C3408', '#6C2400'], [-10, '#582004', '#401400'], [-1e9, '#2C2830', '#1C1820']];   // en bas : basalte volcanique
 function drawRock() {
   const y0 = Math.max(HUD, sy(0) + 1), y1 = Math.min(H, sy(GROUND));
   for (let y = y0; y < y1; y++) {
     const v = vAt(y), xl = wallL(v), xr = wallR(v);
-    let c = ROCK[ROCK.length - 1]; for (const r of ROCK) if (v >= r[0]) { c = r; break; }
+    const RK = MIR ? ROCK2 : ROCK; let c = RK[RK.length - 1]; for (const r of RK) if (v >= r[0]) { c = r; break; }
     ctx.fillStyle = mod(-v, 2) < .25 ? c[2] : c[1];
     if (xl > 0) ctx.fillRect(0, y, xl, 1);
     if (xr < W) ctx.fillRect(xr, y, W - xr, 1);
-    if (v < -10 && U >= 5) {                 // veines de lave qui rougeoient dans la roche volcanique
+    if (v < -10 && U >= 5 && !MIR) {                 // veines de lave qui rougeoient dans la roche volcanique
       const wp = Math.round(-v * U), h1 = hsh(wp * 3.1), lit = (T * 2 + h1 * 9) % 1 < .6;
       ctx.fillStyle = lit ? '#F83800' : '#A81000';
       if (h1 < .45 && xl > 6) ctx.fillRect(Math.floor(hsh(wp * 7.7) * (xl - 4)), y, 2, 1);
       if (h1 > .55 && xr < W - 6) ctx.fillRect(xr + 2 + Math.floor(hsh(wp * 5.3) * (W - xr - 4)), y, 2, 1);
     }
-    if (v >= -2.5 && xl > 8) { ctx.fillStyle = '#FCE0A8'; ctx.fillRect(xl - 7, y, 7, 1); }      // sable de la plage immergée
+    if (v >= -2.5 && xl > 8) { ctx.fillStyle = MIR ? WHITE : '#FCE0A8'; ctx.fillRect(xl - 7, y, 7, 1); }      // sable de la plage immergée
     ctx.fillStyle = BLACK;
     if (xl > 0) ctx.fillRect(xl, y, 1, 1);
     if (xr < W) { ctx.fillRect(xr - 1, y, 1, 1); if (v > -5.3) { ctx.fillStyle = '#FCE0A8'; ctx.fillRect(xr, y, W - xr, 1); } }
   }
-  // collines du fond, à droite, en arrière-plan
   const yg = sy(GROUND);
+  if (MIR) { const k = Math.min(1, U / 10); if (k >= .4 && yg > HUD && yg < H + 30) { const w = Math.round(WRECK.w * k), h = Math.round(WRECK.h * k);      // une épave posée sur le fond
+      ctx.save(); ctx.translate(228, yg - Math.round(1 * k)); ctx.rotate(-.12); ctx.drawImage(WRECK.c, -(w >> 1), -h, w, h); ctx.restore(); }
+    return; }
+  // collines du fond, à droite, en arrière-plan
   if (yg > HUD && sy(GROUND + 6) < H) for (let x = 176; x < W; x++) { const yt = sy(hillTop(x)); if (yt >= yg) continue;
     ctx.fillStyle = '#0C1438'; ctx.fillRect(x, yt, 1, yg - yt); ctx.fillStyle = '#243070'; ctx.fillRect(x, yt, 1, 1); }
   const k = Math.min(1, U / 10); if (k < .5) return;
@@ -660,6 +755,8 @@ const LAVA = -60;      // la lave commence à -60
 const PAT = [[-33, mkPat('#4A3020', ['#3A2418', '#5C4030', '#3A2418', '#7C7C7C'], 90)],       // croûte, avec des ossements
              [LAVA, mkPat('#3A1410', ['#541C10', '#2A0C08', '#541C10', '#C84C0C'], 90)],       // roche brûlante
              [-1e9, mkPat('#D83000', ['#F8B800', '#A81000', '#FCA044', '#A81000', '#F83800'], 150)]];   // presque plus que de la lave
+const PAT2 = [[-33, mkPat('#2C3444', ['#20283C', '#3C4860', '#20283C', '#3CBCFC'], 90)], PAT[1], PAT[2]];      // de l'autre côté : pierre bleutée semée de cristaux
+const GEMS = [[40, -23, 0], [W - 70, -27, 1], [52, -31, 2], [W - 40, -24, 2], [W - 96, -30.5, 0], [24, -27.5, 1]];
 // ossements de dinosaures pris dans la croûte
 const SKULL = S([
   "...kkkkkkk....",
@@ -721,6 +818,7 @@ function magX(v) {
 }
 const fire = [];
 function drawMagma() {
+  if (MIR) return;
   const k = Math.min(1, U / 10), ell = (x, y, rx, ry, c) => { ctx.fillStyle = c; for (let d = -ry; d <= ry; d++) { const w = Math.round(rx * Math.sqrt(1 - d * d / (ry * ry + .01))); ctx.fillRect(x - w, y + d, 2 * w + 1, 1); } };
   const glow = .5 + .5 * Math.sin(T * .7);                         // respiration lente de la lumière
   // le volcan sur le continent (vu en coupe, comme le reste)
@@ -851,14 +949,14 @@ let amb = null, ambNext = 6;       // ambiance des autres milieux : rafale de ve
 function drawGround() {
   if (sy(GROUND) >= H) return;
   const o = mod(Math.round(cam * U), 32); let top = GROUND;
-  for (const [bot, pat] of PAT) {
+  for (const [bot, pat] of MIR ? PAT2 : PAT) {
     const y0 = Math.max(HUD, sy(top)), y1 = bot < -1e8 ? H : Math.min(H, sy(bot));
     if (y1 > y0) { ctx.save(); ctx.translate(0, o); ctx.fillStyle = pat; ctx.fillRect(0, y0 - o, W, y1 - y0); ctx.restore(); ctx.fillStyle = BLACK; ctx.fillRect(0, y0, W, 1); }
     top = bot;
   }
   { const yg = sy(GROUND); if (yg > HUD - 8 && yg < H + 8) { for (let x = 0; x < W; x++) { const yt = sy(floorTop(x)); if (yt >= yg) continue;      // le fond n'est pas plat
-      ctx.fillStyle = '#4A3020'; ctx.fillRect(x, yt, 1, yg - yt + 1); ctx.fillStyle = BLACK; ctx.fillRect(x, yt - 1, 1, 1); ctx.fillStyle = '#5C4030'; ctx.fillRect(x, yt, 1, 1); }
-    if (U >= 5) [W - 66, W - 30].forEach((x, i) => { const c = CRAB[((T * 3 + i) | 0) % 2], xx = x + Math.round(Math.sin(T * .9 + i * 2) * 3); ctx.drawImage(c.c, xx, sy(floorTop(xx + 4)) - c.h + 1); }); } }
+      ctx.fillStyle = MIR ? '#2C3444' : '#4A3020'; ctx.fillRect(x, yt, 1, yg - yt + 1); ctx.fillStyle = BLACK; ctx.fillRect(x, yt - 1, 1, 1); ctx.fillStyle = MIR ? '#3C4860' : '#5C4030'; ctx.fillRect(x, yt, 1, 1); }
+    if (U >= 5 && !MIR) [W - 66, W - 30].forEach((x, i) => { const c = CRAB[((T * 3 + i) | 0) % 2], xx = x + Math.round(Math.sin(T * .9 + i * 2) * 3); ctx.drawImage(c.c, xx, sy(floorTop(xx + 4)) - c.h + 1); }); } }
   const k = Math.min(1, U / 10), vTop = Math.min(GROUND, vAt(HUD)), vBot = vAt(H);
   if (k >= .25) {
     const ell = (x, y, rx, ry, c) => { ctx.fillStyle = c; for (let d = -ry; d <= ry; d++) { const w = Math.round(rx * Math.sqrt(1 - d * d / (ry * ry + .01))); ctx.fillRect(x - w, y + d, 2 * w + 1, 1); } };
@@ -875,13 +973,22 @@ function drawGround() {
       blob(1.2, BLACK); blob(1, '#3A1410'); blob(.5, '#541C10');
     }
   }
-  if (k >= .4) {
+  if (k >= .4 && MIR) {       // cristaux, coffre enfoui et grande géode
+    const put = (sp, x, v) => { const w = Math.round(sp.w * k), h = Math.round(sp.h * k), y = sy(v); if (y > HUD - 14 && y < H + 14) ctx.drawImage(sp.c, Math.round(x - w / 2), y - (h >> 1), w, h); };
+    for (const [x, v, i] of GEMS) put(CRYS[i], x, v);
+    put(CHEST, W - 60, -22.5);
+    const y = sy(CAVE_V); if (y > HUD - 30 && y < H + 30) { const rx = Math.round(44 * k), ry = Math.round(19 * k), el = (g, c) => { ctx.fillStyle = c; for (let d = -ry - g; d <= ry + g; d++) { const w = Math.round((rx + g) * Math.sqrt(Math.max(0, 1 - d * d / ((ry + g) * (ry + g))))); ctx.fillRect(CAVE_X - w, y + d, 2 * w + 1, 1); } };
+      el(2, BLACK); el(0, '#0C0C28');
+      [[-30, 0], [-17, 1], [-4, 2], [10, 0], [24, 1]].forEach(([dx, i], n) => { const c = CRYS[i], w = Math.round(c.w * k * 1.4), h = Math.round(c.h * k * 1.4), yb = y + Math.round(ry * Math.sqrt(1 - Math.pow(dx / 44, 2)) * .8); ctx.drawImage(n % 2 ? c.f : c.c, CAVE_X + Math.round(dx * k) - (w >> 1), yb - h, w, h); });
+      for (let i = 0; i < 7; i++) if ((T * 1.5 + hsh(i * 2.1)) % 1 < .3) { ctx.fillStyle = WHITE; ctx.fillRect(CAVE_X + Math.round((hsh(i * 4.3) - .5) * 70 * k), y + Math.round((hsh(i * 6.7) - .6) * 22 * k), 1, 1); } }
+  }
+  if (k >= .4 && !MIR) {
     for (const [sp, x, v, fl] of BONES) { const w = Math.round(sp.w * k), h = Math.round(sp.h * k), y = sy(v); if (y < HUD - 12 || y > H + 12) continue;
       ctx.drawImage(fl ? sp.f : sp.c, Math.round(x - w / 2), y - (h >> 1), w, h); }
     { const w = Math.round(66 * k), h = Math.round(34 * k), y = sy(TREX_V); if (y > HUD - 20 && y < H + 20) ctx.drawImage(TREX, Math.round(TREX_X - w / 2), y - (h >> 1), w, h); }
     const w = Math.round(96 * k), h = Math.round(46 * k), y = sy(CAVE_V);
     if (y > HUD - 30 && y < H + 30) ctx.drawImage(CAVE[((T * 1.5) | 0) % 2], Math.round(CAVE_X - w / 2), y - (h >> 1), w, h);
-    if (!MIR) { const w = Math.round(100 * k), h = Math.round(50 * k), y = sy(CULT_V); if (y > HUD - 30 && y < H + 30) ctx.drawImage(CULT[((T * 1.6) | 0) % 2], Math.round(CAVE_X - 3 * k - w / 2), y - (h >> 1), w, h); }
+    { const w = Math.round(100 * k), h = Math.round(50 * k), y = sy(CULT_V); if (y > HUD - 30 && y < H + 30) ctx.drawImage(CULT[((T * 1.6) | 0) % 2], Math.round(CAVE_X - 3 * k - w / 2), y - (h >> 1), w, h); }
   }
   // le tunnel colle à l'engin de forage ; juste derrière lui il reste un court boyau où la terre s'écroule et se referme doucement
   { const fr = cs.stack.length ? cs.stack[0] : null, fm = fr ? fr.form : form, pv = fr ? fr.pos : pos, px = fr ? fr.vx : VX;
@@ -903,10 +1010,13 @@ function landH(x) { return x >= 58 ? 0 : x >= 34 ? (58 - x) / 24 * .6 : .6 + (34
 function drawLand() {
   const yb = sy(0) + 1; if (yb < HUD || sy(3.2) > H) return;
   for (let x = 0; x < 58; x++) { const yt = sy(landH(x)); if (yt >= yb) continue;
-    if (x >= 34) { ctx.fillStyle = '#FCE0A8'; ctx.fillRect(x, yt, 1, yb - yt); }
+    if (MIR) { ctx.fillStyle = '#A4E4FC'; ctx.fillRect(x, yt, 1, yb - yt); ctx.fillStyle = WHITE; ctx.fillRect(x, yt, 1, Math.min(yb - yt, 2 + (hsh(x) * 3 | 0))); }
+    else if (x >= 34) { ctx.fillStyle = '#FCE0A8'; ctx.fillRect(x, yt, 1, yb - yt); }
     else { ctx.fillStyle = '#C84C0C'; ctx.fillRect(x, yt, 1, yb - yt); ctx.fillStyle = '#00A800'; ctx.fillRect(x, yt, 1, Math.min(3, yb - yt)); ctx.fillStyle = '#B8F818'; ctx.fillRect(x, yt, 1, 1); }
     ctx.fillStyle = BLACK; ctx.fillRect(x, yt - 1, 1, 1); }
   const k = Math.min(1, U / 10); if (k < .4) return;
+  if (MIR) { const put = (sp, x) => { const w = Math.round(sp.w * k), h = Math.round(sp.h * k); ctx.drawImage(sp.c, Math.round(x - w / 2), sy(landH(x)) - h + 1, w, h); };
+    put(IGLOO, 16); put(PENGUIN[((T * 2) | 0) % 2], 36 + Math.round(Math.sin(T * .5) * 3)); put(PENGUIN[((T * 2 + 1) | 0) % 2], 50); return; }
   for (const x of [31, 47]) { const w = Math.round(PALM.w * k), h = Math.round(PALM.h * k); ctx.drawImage(PALM.c, Math.round(x - w / 2), sy(landH(x)) - h + 1, w, h); }
 }
 function E(frames, v, sp, o = {}) {
@@ -929,6 +1039,14 @@ E(JELLY, -5, 2, { amp: .4, freq: .9, fps: 2, noflip: true, side: 'R' });
 E(FISH[2], -8, 12, { amp: .2, freq: 2, side: 'R' });
 E(OCTO, -11, 8, { amp: .5, freq: 1.2, fps: 2, noflip: true, side: 'R' });
 E(MONSTER, -17.2, 9, { amp: .2, freq: 1.5, side: 'R' });        // nage à mi-hauteur des collines sous-marines
+for (let i = 0; i < 2; i++) E(CLOUD, 4 + i * 7, rnd(1.5, 3), { back: true, noflip: true, far: true });
+E(BALLOON, 9, 3, { amp: .4, freq: .6, noflip: true, far: true, side: 'R' });
+E(STATION, 27, 5, { amp: .15, freq: .5, noflip: true, far: true, side: 'R' });
+E(FISH[3], -2.5, 13, { amp: .2, freq: 2, side: 'R', far: true });
+E(WHALE, -6.5, 5, { amp: .3, freq: .6, side: 'R', far: true });
+E(FISH[1], -10, 12, { amp: .2, freq: 2, side: 'R', far: true });
+E(GJELLY, -13, 2, { amp: .4, freq: .9, fps: 2, noflip: true, side: 'R', far: true });
+E(GJELLY, -16.5, 2, { amp: .4, freq: .9, fps: 2, noflip: true, side: 'R', far: true });
 for (let i = 0; i < 70; i++) stars.push({ x: (Math.random() * W) | 0, y: Math.random() * H, ph: Math.random() });
 for (let i = 0; i < 14; i++) plankton.push({ x: Math.round(i % 2 ? rnd(4, ZL - 6) : rnd(ZR + 4, W - 6)), y: Math.random() * H, ph: Math.random() });
 const PERIOD = 19;
@@ -941,8 +1059,9 @@ function entV(e) {
 
 const BANDS = [ [SPACE, '#000008'], [18.7, '#181878'], [17.4, '#3050C8'], [0, '#5C94FC'],
   [-5, '#0058F8'], [-9, '#0040C0'], [-12, '#002890'], [-15, '#001058'], [-1e9, '#00020C'] ];
+const BANDS2 = ['#000008', '#04082C', '#080C40', '#0C1454', '#0078A0', '#005878', '#003C58', '#002034', '#00060C'], BC = i => MIR ? BANDS2[i] : BANDS[i][1];
 const ER = 150;                                   // rayon de la Terre : son centre est à -150, on ressort de l'autre côté à -300
-const alt = v => v >= -ER ? v : -2 * ER - v;      // altitude équivalente : de l'autre côté, tout est symétrique (mer, ciel, espace)
+const alt = v => v >= -ER ? v : -2 * ER - v;      // altitude équivalente : de l'autre côté on retrouve la roche, la mer, le ciel puis l'espace (mais un autre paysage)
 let MIR = false;                                  // vrai pendant qu'on dessine l'autre côté de la Terre (monde retourné)
 const band = v => { for (let i = 0; i < BANDS.length; i++) if (v >= BANDS[i][0]) return i; return BANDS.length - 1; };
 const vAt = y => cam + (CY - y) / U;
@@ -999,7 +1118,7 @@ function drawBands() {
   for (let y = HUD; y <= H; y++) {
     const bi = y < H ? band(cam + (CY - y - 0.5) / U) : -2;
     if (bi !== prev) {
-      if (prev >= 0) { ctx.fillStyle = BANDS[prev][1]; ctx.fillRect(0, y0, W, y - y0); }
+      if (prev >= 0) { ctx.fillStyle = BC(prev); ctx.fillRect(0, y0, W, y - y0); }
       prev = bi; y0 = y;
     }
   }
@@ -1009,8 +1128,8 @@ function drawBands() {
     const y = sy(BANDS[i][0]);
     if (y < HUD || y >= H) continue;
     if (U < 5) continue;
-    ctx.fillStyle = BANDS[i + 1][1]; for (let x = 0; x < W; x += 2) ctx.fillRect(x + (i & 1), y - 1, 1, 1);
-    ctx.fillStyle = BANDS[i][1];     for (let x = 1; x < W; x += 2) ctx.fillRect(x, y, 1, 1);
+    ctx.fillStyle = BC(i + 1); for (let x = 0; x < W; x += 2) ctx.fillRect(x + (i & 1), y - 1, 1, 1);
+    ctx.fillStyle = BC(i);     for (let x = 1; x < W; x += 2) ctx.fillRect(x, y, 1, 1);
   }
 }
 function drawStars() {            // partout hors de l'atmosphère de la Terre
@@ -1038,6 +1157,14 @@ function drawSkySun() {
   const R = r => Math.max(1, Math.round(r * k));
   const y = sy(6.3); if (y > HUD - 20 && y < H + 20) { disc(36, y, R(10), BLACK); disc(36, y, R(9), '#F8B800'); if (k >= 1) disc(34, y - 2, 4, '#FCE0A8'); }
 }
+function drawFarSky() {           // de l'autre côté il fait nuit : étoiles, croissant de lune, aurore
+  const k = Math.min(2, U / 10); if (k < .15) return;
+  for (let i = 0; i < 40; i++) { const x = (hsh(i * 3.3) * W) | 0, y = sy(1.5 + hsh(i * 5.1) * 17); if (y < HUD || y >= H || (T * .6 + hsh(i)) % 1 > .85) continue; ctx.fillStyle = i % 5 ? WHITE : '#F8B800'; ctx.fillRect(x, y, 1, 1); }
+  if (U >= 2.5) for (let x = 0; x < W; x++) { const a = .5 + .5 * Math.sin(x * .07 + T * .5), yv = 13.5 + 1.6 * Math.sin(x * .035 + T * .25) + .5 * Math.sin(x * .11 - T * .4), h = Math.round((1.5 + 2.5 * a) * U), y = sy(yv);
+    ctx.globalAlpha = .12 + .3 * a; ctx.fillStyle = '#58F898'; ctx.fillRect(x, y - h, 1, h); ctx.globalAlpha = .25 + .3 * a; ctx.fillStyle = '#F878F8'; ctx.fillRect(x, y, 1, Math.max(1, Math.round(.3 * U))); }
+  ctx.globalAlpha = 1;
+  const y = sy(7), r = Math.max(1, Math.round(8 * k)); if (y > HUD - 20 && y < H + 20) { disc(W - 40, y, r, '#FCE0A8'); disc(W - 40 + Math.round(4 * k), y + Math.round(2 * k), r, BANDS2[3]); }
+}
 function drawMoonPlanet() {
   const k = Math.min(2, U / 10); if (k < .15) return;
   const R = r => Math.max(1, Math.round(r * k));
@@ -1046,7 +1173,7 @@ function drawMoonPlanet() {
     ctx.fillStyle = '#D4ECFC'; ctx.fillRect(38, y, 29, 1); ctx.fillStyle = '#3CBCFC'; ctx.fillRect(46, y, 13, 1); } }      // petite planète bleue à anneau
 }
 // Le monde est une boule : la Terre, de 0 (le dessus) à -300 (le dessous), avec son noyau au centre.
-// La moitié du bas est la même que celle du haut, retournée : on y retrouve la roche, la mer, le ciel puis l'espace.
+// La moitié du bas est dessinée retournée, avec un autre paysage : la banquise, la nuit, une aurore, une épave, des cristaux.
 function drawWorld() {
   ctx.fillStyle = '#000008'; ctx.fillRect(0, 0, W, H);
   drawStars(); drawCosmos(); drawMoonPlanet();
@@ -1059,8 +1186,8 @@ function drawWorld() {
     ctx.beginPath(); ctx.rect(0, yc - 1e5, W, 1e5); ctx.clip();
     ctx.save(); circ(ER + SPACE + 1.5);                // atmosphère, puis mer
     drawBands();
-    ctx.fillStyle = BANDS[3][1]; ctx.beginPath(); ctx.rect(0, sy(0), W, 1e5); ctx.arc(cxp, yc, (ER + 1.5) * U, 0, 6.2832); ctx.fill('evenodd');      // sur les côtés de la boule : du ciel, pas de la mer
-    if (!mir) drawSkySun();
+    ctx.fillStyle = BC(3); ctx.beginPath(); ctx.rect(0, sy(0), W, 1e5); ctx.arc(cxp, yc, (ER + 1.5) * U, 0, 6.2832); ctx.fill('evenodd');      // sur les côtés de la boule : du ciel, pas de la mer
+    if (mir) drawFarSky(); else drawSkySun();
     ctx.restore();
     ctx.save(); circ(ER + 1.5); drawPlankton(); ctx.restore();
     const ents = back => { ctx.save(); ctx.beginPath(); ctx.arc(cxp, yc, (ER + SPACE + 1.5) * U, 0, 6.2832); ctx.rect(0, sy(SPACE) - 1e5, W, 1e5); ctx.clip(); drawEnts(back); ctx.restore(); };
@@ -1081,7 +1208,7 @@ function drawEnts(back) {
   const k = Math.min(2, U / 10);          // le décor suit le zoom
   if (k < .15) return;
   for (const e of ents) {
-    if (!!e.back !== back) continue;
+    if (!!e.back !== back || !!e.far !== MIR) continue;
     const f = e.frames[((T * e.fps + e.ph) | 0) % e.frames.length];
     const w = Math.max(1, Math.round(f.w * k)), h = Math.max(1, Math.round(f.h * k));
     const y = sy(entV(e) + Math.sin(T * e.freq + e.ph) * e.amp) - (h >> 1);
@@ -1104,7 +1231,7 @@ function drawAxis() {
   ctx.fillStyle = LC; ctx.fillRect(AX, HUD, 2, H - HUD);
   const vTop = Math.ceil(vAt(HUD) - ORG), vBot = Math.floor(vAt(H) - ORG), syR = v => sy(v + ORG);
   let step = 1; for (const k of [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]) { step = k; if (k * U >= 10) break; }
-  const sc = U < 10 ? 2 : 1, blinkR = ((T * 4) | 0) % 2 === 0;
+  const sc = 1, blinkR = ((T * 4) | 0) % 2 === 0;
   // nombres toujours bien visibles : 0, position en cours (en dézoom), résultat
   const big = [{ v: 0, col: C1 }];                                          // le 0 est toujours encadré en rouge, y compris dans un crochet
   if (run && sc === 2 && Math.round(pos) !== 0) big.push({ v: Math.round(pos), col: WHITE });
@@ -1155,7 +1282,8 @@ function drawVehicle() {
     const pickD = a0 => { const ab = alt(a0); return ab >= SPACE - .5 ? DRONE.space : ab > .2 ? DRONE.air : ab <= GROUND - .01 ? DRONE.dig : DRONE.sea; };
     { const m = { boat: [BOAT, 12, 11], sub: [SUB, 12, 8], heli: [HELI[0], 12, 7], rocket: [ROCKET, 8, 10], drill: [DRILL[0], 12, 12] }[v0.form] || [BOAT, 12, 11];
       const dt0 = tp.out ? T - tp.tO : -9, door = dt0 < -.25 || dt0 > .95 ? 0 : dt0 < .8 ? Math.min(1, (dt0 + .25) / .13) : Math.max(0, 1 - (dt0 - .8) / .13);      // la trappe s'ouvre pour laisser sortir le drone
-      spr(v0.form === 'rocket' && door > 0 ? ROCKET_OPEN : m[0], VX - m[1], vy - m[2]); if (door > 0) hatchArt(v0.form, VX, vy, vy - m[2], 0, door); }
+      const inv = v0.ORG + v0.pos < -ER; if (inv) { ctx.save(); ctx.translate(0, 2 * vy); ctx.scale(1, -1); }
+      spr(v0.form === 'rocket' && door > 0 ? ROCKET_OPEN : m[0], VX - m[1], vy - m[2]); if (door > 0) hatchArt(v0.form, VX, vy, vy - m[2], 0, door); if (inv) ctx.restore(); }
     cs.stack.forEach((f, i) => { if (!i || !cs.stack[i - 1].out) return;      // drones des crochets du dessus : ils attendent là où ils en sont
       const fy = sy(f.ORG + f.pos), d = pickD(f.ORG + f.pos); ctx.globalAlpha = .7; ctx.drawImage(tintSpr(d, cs.stack[i - 1].c), VX - (d.w >> 1), fy - (d.h >> 1)); ctx.globalAlpha = 1; });
     const d = pickD(pos + ORG);
@@ -1174,6 +1302,7 @@ function drawVehicle() {
       else if (run.stage !== 'pre' && dd && run.k > 0 && !s.quiet) { const str = (dd > 0 ? '+' : '-') + run.k; text(str, VX - (tw(str) >> 1), top - 11, LC); } }
     return;
   }
+  const inv = pos + ORG < -ER; if (inv) { ctx.save(); ctx.translate(0, 2 * y); ctx.scale(1, -1); }      // de l'autre côté de la Terre, le véhicule est retourné, comme tout le reste
   if (form === 'boat') { top = y - 11 + bob; spr(BOAT, VX - 12, top);
     const k = (T * 2) % 1; ctx.fillStyle = '#BCBCBC'; ctx.fillRect(VX + 2 + ((k * 4) | 0), top - 2 - ((k * 6) | 0), 2, 2); }
   else if (form === 'sub') { top = y - 8 + bob;
@@ -1191,6 +1320,7 @@ function drawVehicle() {
   if (drone.door > 0) hatchArt(form, VX, y, top, form === 'rocket' || form === 'drill' ? 0 : bob, drone.door);
   if (puff > 0) { const r = Math.round(4 + (0.3 - puff) * 40);
     for (let i = 0; i < 6; i++) { const an = i * 1.047 + 0.4; disc(Math.round(VX + Math.cos(an) * r), Math.round(y + Math.sin(an) * r * .7), puff > .15 ? 3 : 2, WHITE); } }
+  if (inv) { ctx.restore(); top = y - 20; }
   // compteur : unités parcourues (somme, différence) ou numéro du saut (produit)
   if (run && run.stage !== 'flip' && run.i < segs.length) { const s = segs[run.i], d = Math.sign(s.to - s.from);
     if (mode === 'prod') { const jn = s.jn === undefined ? run.i + 1 : s.jn, k = run.stage === 'pre' ? jn - 1 : jn; if (k > 0) { const str = 'x' + k; text(str, VX - (tw(str) >> 1), top - 11, C2); } }
@@ -1498,7 +1628,7 @@ function update(dt) {
     if (!drone.on && drone.doneT >= .13) { drone.on = true; drone.home = false; drone.x = hx; drone.v = hv; drone.dir = 0;
       beep(1300, .05, .04, 0, 'triangle'); beep(1750, .07, .04, .06, 'triangle'); }
     if (drone.doneT < .3) tx = wx;
-    else { const sc = U < 10 ? 2 : 1; tx = AX - 9 - tw(lab(endPos()), sc) - 3 - sc - 13; tv = endPos() + Math.sin(T * 5) * 1.5 / U;
+    else { const sc = 1; tx = AX - 9 - tw(lab(endPos()), sc) - 3 - sc - 13; tv = endPos() + Math.sin(T * 5) * 1.5 / U;
       if (!drone.pinged && Math.abs(drone.x - tx) < 3) { drone.pinged = true; beep(1760, .08, .04, 0, 'triangle'); beep(2093, .08, .04, .1, 'triangle'); beep(2637, .14, .04, .2, 'triangle'); } }
   } else if (drone.on && !drone.home) {                     // retour : il se présente à droite, puis rentre
     tx = wx; if (Math.abs(drone.x - wx) < 3 && Math.abs(drone.v - hv) * U < 3) drone.home = true;
@@ -1631,7 +1761,7 @@ function draw() {
     if (!(form === 'scan' && cs.stack.length)) spr(d, dx - (d.w >> 1), dy - (d.h >> 1)); }      // dans un crochet, rien ne sort pendant les calculs : la bulle ne vient qu'à la fin, pour le résultat
 
   if (cs.res && dp) {             // le crochet est calculé : la petite bulle part de l'antenne du drone et va simplement montrer le nombre trouvé sur la droite graduée
-    const r = cs.res, p = Math.max(0, Math.min(1, 1 - cs.wait / r.dur)), zs = U < 10 ? 2 : 1, tx = AX - 9 - tw(lab(r.v), zs) - 3 - zs - 9, yv = sy(ORG + r.v), ya = yv - 14;      // à gauche du nombre, comme le drone du véhicule
+    const r = cs.res, p = Math.max(0, Math.min(1, 1 - cs.wait / r.dur)), zs = 1, tx = AX - 9 - tw(lab(r.v), zs) - 3 - zs - 9, yv = sy(ORG + r.v), ya = yv - 14;      // à gauche du nombre, comme le drone du véhicule
     let bx, by; if (p < .3) { const u = ease(p / .3); bx = VX + (tx - VX) * u; by = ya + (yv - ya) * u - Math.sin(Math.PI * u) * 10; } else if (p < .85) { bx = tx; by = yv; } else { const u = ease((p - .85) / .15); bx = tx + (VX - tx) * u; by = yv + (ya - yv) * u - Math.sin(Math.PI * u) * 10; }
     if (p >= .3 && p < .85 && ((T * 4) | 0) % 2 === 0) { const px = tx + 5; ctx.fillStyle = BLACK; ctx.fillRect(px - 1, yv - 3, 3, 7); ctx.fillRect(px + 1, yv - 2, 2, 5); ctx.fillRect(px + 2, yv - 1, 2, 3);      // petit pointeur clignotant vers le nombre
       ctx.fillStyle = SC; ctx.fillRect(px, yv - 2, 1, 5); ctx.fillRect(px + 1, yv - 1, 1, 3); ctx.fillRect(px + 2, yv, 1, 1); }
