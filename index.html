@@ -1590,10 +1590,11 @@ function draw() {
     const dx = drone.x + drone.dir * 7 * Math.sin(g), dy = CY - (drone.v + ORG - cam) * U - drone.dir * 7 * Math.cos(g);
     if (!(form === 'scan' && cs.stack.length)) spr(d, dx - 5, dy - 3); }      // dans un crochet, rien ne sort pendant les calculs : la bulle ne vient qu'à la fin, pour le résultat
 
-  if (cs.res && dp) {             // le crochet est calculé : le drone déploie son antenne et sa petite bulle trace la flèche du résultat, de 0 jusqu'au nombre trouvé
-    const r = cs.res, p = Math.max(0, Math.min(1, 1 - cs.wait / r.dur)), cx0 = CX(nextCi), dxv = VX, yv = sy(ORG + r.v), ya = yv - 12, y0 = sy(ORG), q = ease(Math.max(0, Math.min(1, (p - .2) / .6)));
-    let bx, by; if (p < .2) { const u = ease(p / .2); bx = dxv + (cx0 - dxv) * u; by = ya + (y0 - ya) * u; } else if (p < .8) { bx = cx0; by = sy(ORG + r.v * q); } else { const u = ease((p - .8) / .2); bx = cx0 + (dxv - cx0) * u; by = yv + (ya - yv) * u; }
-    if (p >= .2 && r.v) arrow(cx0, 0, r.v * q, ((T * 10) | 0) % 2 && p > .8 ? WHITE : SC);
+  if (cs.res && dp) {             // le crochet est calculé : la petite bulle part de l'antenne du drone et va simplement montrer le nombre trouvé sur la droite graduée
+    const r = cs.res, p = Math.max(0, Math.min(1, 1 - cs.wait / r.dur)), tx = AX + 12, yv = sy(ORG + r.v), ya = yv - 12;
+    let bx, by; if (p < .3) { const u = ease(p / .3); bx = VX + (tx - VX) * u; by = ya + (yv - ya) * u; } else if (p < .85) { bx = tx; by = yv; } else { const u = ease((p - .85) / .15); bx = tx + (VX - tx) * u; by = yv + (ya - yv) * u; }
+    if (p >= .3 && p < .85 && ((T * 4) | 0) % 2 === 0) { const px = tx - 5; ctx.fillStyle = BLACK; ctx.fillRect(px - 1, yv - 3, 3, 7); ctx.fillRect(px - 2, yv - 2, 2, 5); ctx.fillRect(px - 3, yv - 1, 2, 3);      // petit pointeur clignotant vers le nombre
+      ctx.fillStyle = SC; ctx.fillRect(px, yv - 2, 1, 5); ctx.fillRect(px - 1, yv - 1, 1, 3); ctx.fillRect(px - 2, yv, 1, 1); }
     bx = Math.round(bx); by = Math.round(by);
     for (let i = 0; i < 2; i++) { const rr = 2 + ((T * 10 + i * 3) % 6); ctx.globalAlpha = 1 - (rr - 2) / 7; ring(bx, by, rr, i ? WHITE : SC); }
     ctx.globalAlpha = 1; disc(bx, by, 2, BLACK); ctx.fillStyle = SC; ctx.fillRect(bx - 1, by - 1, 3, 3); ctx.fillStyle = WHITE; ctx.fillRect(bx - 1, by - 1, 1, 1);
