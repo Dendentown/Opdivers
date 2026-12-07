@@ -162,7 +162,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 10 h 30</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 10 h 40</div>
 </div>
 <script>
 "use strict";
@@ -2127,7 +2127,7 @@ for (const el of document.querySelectorAll('#pad button')) el.onclick = () => ca
   const fracIn = (e, el) => { const r = el.getBoundingClientRect(); return turned() ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height; };
   const over = () => scr.scrollHeight - scr.clientHeight, overX = () => scr.scrollWidth - scr.clientWidth, gaugeH = $('gaugeH'), thumbH = $('thumbH');
   const across = e => turned() ? e.clientY : e.clientX, fracX = (e, el) => { const r = el.getBoundingClientRect(); return turned() ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width; };
-  const upd = () => { const ox = calc ? overX() : 0; gaugeH.style.display = ox > 2 ? 'block' : 'none';      // jauge du bas : de gauche à droite
+  const upd = () => { const ox = 0; gaugeH.style.display = 'none';      // pas de jauge pour aller de gauche à droite : on fait glisser directement l'écran de calcul
     if (ox > 2) { const gw = gaugeH.clientWidth, tw2 = Math.max(22, gw * scr.clientWidth / scr.scrollWidth); thumbH.style.width = tw2 + 'px'; thumbH.style.left = (gw - tw2) * scr.scrollLeft / ox + 'px'; }
     const o = over(); gauge.style.display = o > 2 ? 'block' : 'none'; if (o <= 2) return;
     const gh = gauge.clientHeight, th = Math.max(22, gh * scr.clientHeight / scr.scrollHeight); thumb.style.height = th + 'px'; thumb.style.top = (gh - th) * scr.scrollTop / o + 'px'; };
