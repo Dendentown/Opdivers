@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 4 h 20</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 4 h 30</div>
 </div>
 <script>
 "use strict";
@@ -1779,7 +1779,7 @@ function play(keep, comb) { pan = 0; cs.demo = null; let swT = false;      // ke
   ends = segs.map(() => null); if (p0 !== 0 && segs.length && segs[0].afrom !== undefined && !segs[0].late) ends[0] = p0;
   const vals = [0, p0, endPos()].concat(...segs.map(q => [q.from, q.to]), g && !comb && !g.noRot ? [-endPos()] : [], g ? g.parts.map(q => q.to) : [], g && g.kind === 'quot' ? [g.o + g.a] : [], extra);
   ext = [Math.min(...vals), Math.max(...vals)];
-  if (autoZ) { zi = 0; UT = 10; autoZ = false; }
+  if (autoZ && !(calc && cs.stack.length)) { zi = 0; UT = 10; autoZ = false; }      /* dans un crochet, la vue ne se resserre pas entre deux étapes : pas de va-et-vient du zoom */
   if (jumpy()) while ((ext[1] - ext[0]) * UT > H - 44 && zi < 8) { zoom(1); autoZ = true; }   // la vue dézoome seule si le trajet sort de l'écran
   run = { gc: (mode === 'diff' || (comb && comb.opp)) && colB || null, i: 0, t: 0, k: 0, q: 0, stage: g && flipAt === 0 ? 'flip' : 'pre', flipAt, fl: flipAt === 0, g, ghost: !!g && flipAt === 0, units: Math.max(1, segs.reduce((q, p) => q + Math.abs(p.to - p.from), 0)), ps: Math.max(.15, Math.min(1, 8 / Math.max(1, segs.length))) };
   if (!impTop()) { beep(660, .06); beep(880, .08, .05, .07); }
@@ -1807,7 +1807,7 @@ function update(dt) {
         run.g = ng; run.t = 0; run.sw = false; beep(988, .07, .05); beep(1319, .1, .05, .07); }
       else if (run.t >= run.g.end) { run.stage = 'pre'; run.t = 0; if (run.g.jumpTo !== undefined) pos = run.g.jumpTo;
         if (run.g.stay && segs.length) { segs.forEach((q, i) => { ends[i] = q.to; }); pos = segs[segs.length - 1].to; run.i = segs.length; beep(880, .07, .05); beep(1175, .09, .05, .07); }
-        if (autoZ) { const lo = Math.min(0, pos, endPos()), hi = Math.max(0, pos, endPos());      // le drone a fini : si la vue avait reculé pour ses manipulations, elle se resserre sur le trajet qui reste
+        if (autoZ && !(calc && cs.stack.length)) { const lo = Math.min(0, pos, endPos()), hi = Math.max(0, pos, endPos());      // le drone a fini : si la vue avait reculé pour ses manipulations, elle se resserre sur le trajet qui reste
           while (zi > 0 && (hi - lo) * (10 / Math.pow(2, zi - 1)) <= H - 44) zoom(-1); if (zi === 0) autoZ = false; } }
     }
     else if (run.i >= segs.length) { if (run.t >= .8) finish(); }
@@ -2247,7 +2247,7 @@ function closeSub() {
   const sid = ++cs.sidN; cs.subs[sid] = cs.hist.splice(h0); cs.snaps[sid] = snap; cs.subMeta[sid] = { row: f.srcRow, i0: f.bi, i1: f.mi };   // et l'image du scanner, pour la revoir              // ses lignes sont repliées : on les rouvre en touchant le nombre
   f.toks.splice(f.b, f.m - f.b + 1, { t: 'n', v, sid, sc: tpf.imp ? (tpf.cc || undefined) : fc, imp: !!f.toks[f.b].imp });           // un nombre comme un autre : c'est le véhicule qui fait la suite ; sid = page de calcul à rouvrir
   cs.toks = f.toks; cs.last = f.last; cs.started = f.started; cs.comb = null; cs.cur = null; cs.hot = [f.b, f.b];
-  { const par = cs.stack[cs.stack.length - 1]; if (par && tpf.lo !== undefined && !tpf.imp) { const m = 8 / U + 2.4 - 2.4, clo = Math.min(tpf.lo, tpf.keepLo !== undefined ? tpf.keepLo : tpf.lo) - m, chi = Math.max(tpf.hi, tpf.keepHi !== undefined ? tpf.keepHi : tpf.hi) + m; par.keepLo = Math.min(par.keepLo !== undefined ? par.keepLo : 0, clo); par.keepHi = Math.max(par.keepHi !== undefined ? par.keepHi : 0, chi); if (par.lo !== undefined) { par.lo = Math.min(par.lo, par.keepLo); par.hi = Math.max(par.hi, par.keepHi); } } }
+  { const par = cs.stack[cs.stack.length - 1]; if (par && tpf.lo !== undefined) { const m = 8 / U + 2.4 - 2.4, clo = Math.min(tpf.lo, tpf.keepLo !== undefined ? tpf.keepLo : tpf.lo) - m, chi = Math.max(tpf.hi, tpf.keepHi !== undefined ? tpf.keepHi : tpf.hi) + m; par.keepLo = Math.min(par.keepLo !== undefined ? par.keepLo : 0, clo); par.keepHi = Math.max(par.keepHi !== undefined ? par.keepHi : 0, chi); if (par.lo !== undefined) { par.lo = Math.min(par.lo, par.keepLo); par.hi = Math.max(par.hi, par.keepHi); } } }
   cs.guide = tpf.imp && !impTop() && v !== 0 ? { ci: nextCi, from: pos, to: pos + v, org: ORG, lvl: cs.stack.length, col: fc } : cs.guide;      /* la suite est finie : sa flèche reste, sombre et transparente, pour que le véhicule la suive */
   { const K = f.toks, nx = K[f.b + 2];      /* suite de multiplications : le scanner suivant repart du bout de la flèche du précédent, qui reste affichée ; elle sera unifiée, changera de couleur, puis sera complétée */
     if (K[f.b].imp && f.b === 0 && v !== 0 && cs.stack.length && K[1] && K[1].t === 'o' && 'x/'.includes(K[1].o) && nx && nx.t === 'n' && !nx.sub && Number.isInteger(nx.v) && nx.v !== 0 && Math.abs(nx.v) <= 30 && snap.traces.length) {
