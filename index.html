@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 3 h 30</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 3 h 40</div>
 </div>
 <script>
 "use strict";
@@ -2224,8 +2224,9 @@ function openSub(b, m) {
   { let encl = null; for (const q of cs.stack) if (!q.imp) encl = q.c; f.cc = f.imp ? encl : null; f.c = f.imp ? (encl || C2) : LV[cs.colN++ % LV.length]; if (!f.imp) f.cc = f.c; }      /* suite de × et ÷ : pas de couleur propre (jaune du véhicule, ou couleur du crochet qui la contient), pas de cadre */
   { const r = f.srcRow, ixU = j => { const u = cs.toks[j] && cs.toks[j].u, i = r && u !== undefined ? r.K.findIndex(k => k.u === u) : -1; return i < 0 ? j : i; }; f.bi = ixU(b); f.mi = ixU(m); }
   if (!cs.stack.length) ORG += pos;           // le repère est toujours le véhicule : le 0 d'un crochet, même imbriqué, est sur lui
-  cs.stack.push(f); baseCi = nextCi; pos = 0; traces = []; form = 'scan'; puff = .3; scanK = 0;
-  colKeep = Math.max(colKeep, nextCi + (cs.toks[b].imp ? 1 : Math.min(6, cs.toks.slice(b, m + 1).filter(q => q.t === 'n').length)));      /* une suite de × et ÷ tient dans une seule colonne : le véhicule ne s'écarte que d'une flèche */      // dès l'ouverture, la place pour toutes les flèches de ce scanner
+  cs.stack.push(f); baseCi = 0; nextCi = 0; pos = 0; traces = [];      /* dans un crochet, les flèches repartent de la colonne collée à la droite graduée */
+  form = 'scan'; puff = .3; scanK = 0;
+  colKeep = Math.max(colKeep, (cs.toks[b].imp ? 1 : Math.min(6, cs.toks.slice(b, m + 1).filter(q => q.t === 'n').length)));      /* une suite de × et ÷ tient dans une seule colonne : le véhicule ne s'écarte que d'une flèche */      // dès l'ouverture, la place pour toutes les flèches de ce scanner
   cs.toks = cloneK(f.toks.slice(b + 1, m)); cs.last = null; cs.started = false; cs.comb = null; cs.cur = null; cs.hot = null;
   run = null; done = false; segs = []; ends = []; offEnd = null; drone.on = false;
   cs.view = []; cs.hist.push({ K: cloneK(cs.toks), lvl: cs.stack.length, c: calcC(), head: true });
