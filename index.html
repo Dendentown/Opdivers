@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 5 h 30</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 5 h 40</div>
 </div>
 <script>
 "use strict";
@@ -1339,7 +1339,7 @@ function drawAxis() {
   // nombres toujours bien visibles : 0, position en cours (en dézoom), résultat
   const big = [{ v: 0, col: C1 }];                                          // le 0 est toujours encadré en rouge, y compris dans un crochet
   if (run && sc === 2 && Math.round(pos + dO) !== 0) big.push({ v: Math.round(pos + dO), col: WHITE });
-  if (done && !(dO !== 0 && impTop())) { if (endPos() + dO === 0) big.length = 0; big.push({ v: endPos() + dO, col: blinkR ? CR : WHITE }); }      /* suite de × et ÷ qui ne part pas de 0 : on n'encadre pas le nombre où le drone arrive, il ne correspond à rien dans le calcul */
+  if (done && (!calc || cs.phase === 'end' || (cs.res && !impTop()))) { if (endPos() + dO === 0) big.length = 0; big.push({ v: endPos() + dO, col: blinkR ? CR : WHITE }); }      /* suite de × et ÷ qui ne part pas de 0 : on n'encadre pas le nombre où le drone arrive, il ne correspond à rien dans le calcul */
   const near = y => big.some(g => Math.abs(syR(g.v) - y) < (sc === 2 ? 14 : Number.isInteger(g.v) ? 1 : frac(g.v) ? 0 : 9));
   for (let v = Math.ceil(vBot / step) * step; v <= vTop; v += step) {
     const y = syR(v);
@@ -1664,7 +1664,7 @@ function finish() {
   if (calc && cs.phase === 'run' && run && run.g && run.g.kind === 'quot' && !run.g.phN) { const g = run.g; traces.push({ ci: g.ci, from: g.o, to: g.o + g.a, col: g.col || C2, src: g.dsrc || null, alpha: .45, cuts: g.nb - 1, p1: g.p1 }); }      /* la grande flèche coupée reste visible, transparente, sous la part gardée */
   if (calc && cs.phase === 'run') segs.forEach((q, i) => { if (!q.noArrow && ends[i] !== null && ends[i] !== undefined) { const f = q.afrom !== undefined ? q.afrom : q.from; if (f !== q.to) traces.push({ ci: q.ci, from: f, to: q.to, col: q.col, ch: q.ch, src: q.src, kept: !!q.ksrc }); } });
   run = null; done = true; if (calc && cs.phase === 'run') { const n0 = cs.hist.length, sc0 = form === 'scan'; calcDone();
-    if (!sc0 && form !== 'scan' && mode !== 'quot' && cs.hist.length > n0) cs.pend = { row: cs.hist[cs.hist.length - 1], t0: performance.now() };
+    if (!sc0 && form !== 'scan' && mode !== 'quot' && cs.hist.length > n0 && cs.phase === 'end') cs.pend = { row: cs.hist[cs.hist.length - 1], t0: performance.now() };
     else if (cs.hist.length > n0 && cs.last) cs.pop = { u: cs.last.u, t: T + 1.6 }; }      // la ligne du résultat attend que le drone arrive près du nombre
   if (!impTop()) [0, 4, 7, 12].forEach((k, i) => beep(523 * Math.pow(2, k / 12), .14, .05, i * .09)); }      /* pas de petite musique après chaque opération d'une suite de × et ÷ */
 let quotChain = null;             // divisions d'affilée : [dividende, diviseur, diviseur…] quand le drone fait toute la chaîne d'une traite
@@ -1874,7 +1874,7 @@ function update(dt) {
     const tr = run.t >= g.t0 && run.t < g.t1, ro = run.t >= g.tr && run.t < g.te;
     if ((tr || ro) && T - drone.snd > .07) { drone.snd = T;
       beep(tr ? 1500 + 700 * gFrac(g, run.t) + (((T * 14) | 0) % 2) * 120 : 1300 + 900 * Math.sin(gAng(g, run.t)), .06, .03, 0, tr ? 'triangle' : 'sine'); }
-  } else if (done && mode !== 'quot') {                     // à l'arrivée, il ressort et va montrer le résultat sur la droite graduée
+  } else if (done && mode !== 'quot' && (!calc || cs.phase === 'end')) {                     // à l'arrivée, il ressort et va montrer le résultat sur la droite graduée (dans la calculatrice : seulement à la fin de tout le calcul)
     drone.doneT = (drone.doneT || 0) + dt;
     if (!drone.on && drone.doneT >= .13) { drone.on = true; drone.home = false; drone.x = hx; drone.v = hv; drone.dir = 0;
       beep(1300, .05, .04, 0, 'triangle'); beep(1750, .07, .04, .06, 'triangle'); }
@@ -2282,7 +2282,7 @@ function closeSub() {
 function calcStep() {
   const full = cs.toks; stripK(full);
   if (full.length <= 1 || !full.every(k => k.t !== 'n' || isFinite(k.v))) { if (cs.stack.length) {
-      if (!cs.res && full.length === 1 && isFinite(full[0].v) && cs.stack[cs.stack.length - 1].out && !(impTop() && ORG !== axORG())) { { const du = impTop() ? 1.1 : 1.7; cs.res = { v: full[0].v, dur: du }; cs.wait = du; } cs.hot = [0, 0];      // d'abord la bulle trace la flèche du résultat
+      if (!cs.res && full.length === 1 && isFinite(full[0].v) && cs.stack[cs.stack.length - 1].out && !impTop()) {      /* un résultat n'est montré sur la droite graduée qu'à la fin d'un crochet (ou de tout le calcul) */ { const du = impTop() ? 1.1 : 1.7; cs.res = { v: full[0].v, dur: du }; cs.wait = du; } cs.hot = [0, 0];      // d'abord la bulle trace la flèche du résultat
         for (let i = 0; i < (impTop() ? 2 : 6); i++) beep(900 + i * 140, .06, .035, .3 + i * .13, 'triangle'); return; }
       cs.res = null; return closeSub(); }
     if (full.length === 1 && full[0].t === 'n' && full[0].sid && isFinite(full[0].v) && full[0].v !== 0 && pos !== full[0].v && !cs.resMove) {      /* tout le calcul tenait dans un scanner : le véhicule trace son résultat */
