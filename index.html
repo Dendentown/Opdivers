@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 22 h 40</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 22 h 50</div>
 </div>
 <script>
 "use strict";
@@ -1989,9 +1989,9 @@ function drawSnap(sn) {
   const sv = { stack: cs.stack, ORG, pos, traces, nextCi, baseCi, form, cam, run, segs, ends, done, offEnd, on: drone.on };
   let lo = 0, hi = 0; for (const q of sn.traces) { lo = Math.min(lo, q.from, q.to); hi = Math.max(hi, q.from, q.to); }
   cs.stack = sn.stack; ORG = sn.ORG; pos = sn.pos; traces = sn.traces; nextCi = sn.nextCi; baseCi = sn.baseCi; form = 'scan';
-  if (sn.demo) { const g = sn.demo.g, st = sn.demo.st, tt = T - sn.demo.t0; snapDemo = tt < g.te + .3 ? { g, t0: T - tt } : null;      /* l'animation passe une fois, puis les deux flèches restent : celle qui a été coupée (avec ses traits de coupe) et la part gardée, à côté */
+  if (sn.demo) { const g = sn.demo.g, st = sn.demo.st, tt = T - sn.demo.t0; snapDemo = tt < g.te + .3 ? { g, t0: T - tt } : null;      /* l'animation passe une fois, puis les deux flèches restent : celle qui a été coupée (avec ses traits de coupe) et la part gardée, par-dessus */
     if (snapDemo) traces = sn.traces.filter(q => q.ci !== g.ci);
-    else { if (!sn.demo.stat) sn.demo.stat = sn.traces.map(q => q.ci === g.ci ? Object.assign({}, q, { ci: q.ci + 1 }) : q).concat([{ ci: g.ci, from: st.o, to: st.o + st.a, col: st.col || C2, src: st.src, cuts: g.nb - 1, p1: g.p1 }]); traces = sn.demo.stat; } }
+    else { if (!sn.demo.stat) sn.demo.stat = [{ ci: g.ci, from: st.o, to: st.o + st.a, col: st.col || C2, src: st.src, cuts: g.nb - 1, p1: g.p1 }].concat(sn.traces); traces = sn.demo.stat; } }
   cam = snapCam += (sn.ORG + (lo + hi) / 2 - snapCam) * .15; run = null; segs = []; ends = []; done = false; offEnd = null; drone.on = false;
   try { draw(); } finally { snapDemo = null; cs.stack = sv.stack; ORG = sv.ORG; pos = sv.pos; traces = sv.traces; nextCi = sv.nextCi; baseCi = sv.baseCi; form = sv.form; cam = sv.cam; run = sv.run; segs = sv.segs; ends = sv.ends; done = sv.done; offEnd = sv.offEnd; drone.on = sv.on; }
 }
@@ -2396,7 +2396,7 @@ function snapSid() { return !calc || !cs.view.length || cs.noSnap ? null : cs.sn
 function pickArrow(e) { if (!calc || !arrowHits.length) return null;
   const r = cv.getBoundingClientRect(), t = matchMedia('(orientation: portrait) and (max-width: 700px)').matches;
   const x = (t ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width) * W, y = (t ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height) * H;
-  let best = null, bd = 9; for (const h of arrowHits) { const lo = Math.min(h.y0, h.y1), hi = Math.max(h.y0, h.y1), d = Math.hypot(x - h.x, Math.max(lo - y, 0, y - hi)); if (d < bd) { bd = d; best = h; } }
+  let best = null, bd = 9; for (const h of arrowHits) { const lo = Math.min(h.y0, h.y1), hi = Math.max(h.y0, h.y1), d = Math.hypot(x - h.x, Math.max(lo - y, 0, y - hi)); if (d < bd || (best && d === bd && Math.abs(h.y1 - h.y0) < Math.abs(best.y1 - best.y0))) { bd = d; best = h; } }      /* deux flèches superposées : la plus courte, posée par-dessus, l'emporte */
   return best; }
 cv.addEventListener('pointermove', e => { if (drag && drag.moved) return; const h = e.pointerType === 'mouse' ? pickArrow(e) : null; hovA = h ? h.src : null; cv.style.cursor = h ? 'pointer' : ''; });
 cv.addEventListener('pointerleave', () => { hovA = null; });
