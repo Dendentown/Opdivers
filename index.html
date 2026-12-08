@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 18 h</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 19 h</div>
 </div>
 <script>
 "use strict";
@@ -1479,7 +1479,7 @@ function drawHUD() {
           : base;
       const fl = cs.flash && T < cs.flash.t && cs.flash.list.some(f => f.row === row && i >= f.i0 && i <= f.i1);      // l'opération (ou le crochet) d'une flèche touchée clignote
       return [txt(k, cs.phase === 'edit' && i === r.length - 1), fl ? (((T * 5) | 0) % 2 ? WHITE : k.sid ? k.sc : row.lvl ? row.c : GREY) :      /* tout clignote pareil, signes compris : blanc, couleur de base, blanc… */
-        live || (cs.pop && T < cs.pop.t && k.t === 'n' && k.u === cs.pop.u) ? (((T * 6) | 0) % 2 ? WHITE : k.sid ? k.sc : row.lvl ? row.c : GREY) : row.lvl && col === C2 ? row.c : col, k.sid, !!fl, !!(live || (cs.pop && T < cs.pop.t && k.t === 'n' && k.u === cs.pop.u)), k.t === 'n' && !k.edit ? frac(k.v) : null]; };
+        live || (cs.pop && T < cs.pop.t && k.t === 'n' && k.u === cs.pop.u) ? (((T * 6) | 0) % 2 ? WHITE : k.sid ? k.sc : row.lvl ? row.c : GREY) : row.lvl && col === C2 ? row.c : col, k.sid, !!fl, !!(live || (cs.pop && T < cs.pop.t && k.t === 'n' && k.u === cs.pop.u)), k.t === 'n' && !k.edit ? frac(k.v) : null, k.u]; };
     // ligne composée (crochets écrits à la suite) : chaque élément garde la couleur et le clignotement de l'élément d'origine ; le crochet prend la couleur de son scanner
     const mk = rows => { const lastD = rows[rows.length - 1], blink = ((T * 5) | 0) % 2; return rows.map(row => { if (!row.comp) return row.K.map((k, i) => tokItem(row, i));
         const its = row.K.map((k, j) => tokItem(row.src[j].row, row.src[j].i)), open = {};
@@ -1507,7 +1507,7 @@ function drawHUD() {
     const paint = (g, rows, lines, k, ox, oy) => { const hs = [], lu = lineU(lines), h = Math.ceil(lu * k), d = Math.ceil(k); let y = oy + (lu > 12 ? Math.ceil(5 * k) : 0);
       const gl = (str, x0, y0) => { for (const ch of str) { const f = FONT[ch]; if (f) for (let i = 0; i < 35; i++) if (f[i] === '#') g.fillRect(Math.round(x0 + (i % 5) * k), Math.round(y0 + ((i / 5) | 0) * k), d, d); x0 += 6 * k; } };
       const put = (st, x, c, fr) => { g.fillStyle = c; let inF = false; for (const ch of st) {
-          if (ch === '\u0001') { if (!inF && fr) { inF = true; const n = fracCells(fr), wF = n * 6 * k - k, a = String(Math.abs(fr[0])), b = String(fr[1]);      // fraction sur deux étages : numérateur, barre, dénominateur, avec les mêmes chiffres que le reste
+          if (ch === '\u0001') { if (!inF && fr) { inF = true; const n = fracCells(fr), wF = n * 6 * k - k, [a, b] = fracS(fr);      // fraction sur deux étages : numérateur, barre, dénominateur, avec les mêmes chiffres que le reste
               gl(a, x + (wF - (a.length * 6 - 1) * k) / 2, y - 5 * k); g.fillRect(Math.round(x), Math.round(y + 3 * k), Math.round(wF), d); gl(b, x + (wF - (b.length * 6 - 1) * k) / 2, y + 5 * k); }
             x += 6 * k; continue; }
           const f = FONT[ch]; if (f) for (let i = 0; i < 35; i++) if (f[i] === '#') g.fillRect(Math.round(x + (i % 5) * k), Math.round(y + ((i / 5) | 0) * k), d, d); x += 6 * k; } return x; };
@@ -1517,6 +1517,8 @@ function drawHUD() {
           if (sid && sid === hovSid && cs.phase !== 'edit') { g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(Math.round(x0 - k), Math.round(y - 2 * k), Math.round(st.length * 6 * k + k), Math.round(11 * k)); }
           if (run && c === WHITE && /^\s*[x\/+\-]\s*$/.test(st)) { const q = st.trim() + '|' + mode + '|' + cs.stack.length; opWhite[q] = (opWhite[q] || 0) + 1; }
           x = put(st, x, c, it[5]); if (g === cx && cs.phase === 'edit' && li === 0) { if (!edX.length) edX.push(x0); edX.push(x); }
+          if (!sid && it[5] && it[6] !== undefined && cs.phase !== 'edit' && fracWhy(it[6], lines)) { g.fillStyle = c; const uy = Math.round(y + 13 * k); for (let ux = Math.round(x0 + 12 * k); ux < x - 7 * k; ux += 2 * d) g.fillRect(ux, uy, d, d);
+            hs.push({ x0, x1: x, y0: y - 5 * k, y1: y + 13 * k, fr: it[6] }); }
           if (sid && cs.phase !== 'edit') { hs.push({ x0, x1: x, y0: y - 2, y1: y + h - 2, sid }); g.fillStyle = c; const uy = Math.round(y + (it[5] ? 13 : 8) * k); for (let u = x0; u < x - 2 * k; u += 2 * k) g.fillRect(Math.round(u), uy, d, d); } }
         y += h; }); return hs; };
     const sc = sc0, Wp = Math.max(60, sc.clientWidth - 10), big = Math.max(1.5, Math.min(Wp / 83, sc.clientHeight / 40));   // au moins trois lignes visibles
@@ -1539,16 +1541,17 @@ function drawHUD() {
     const list = [];
     if (cs.winMode) { for (let d = 1; d <= cs.stack.length; d++) { const r = cs.hist.filter(q => q.lvl === d && !rowHidden(q)); if (r.length) list.push({ rows: r }); }
       for (const sid of cs.view) if (cs.subs[sid]) list.push({ rows: cs.subs[sid], view: true }); }
+    if (cs.fracView != null) { const L = fracWhy(cs.fracView); if (L) list.push({ raw: L, rows: L.map((q, i) => ({ lvl: 0, head: !i, K: [], c: '#D4FCD4' })), view: true }); else cs.fracView = null; }      // fenêtre : comment la fraction a été obtenue et simplifiée
     const Ww = sc.clientWidth, Hh = sc.clientHeight;
     if (wc.width !== Ww || wc.height !== Hh) { wc.width = Ww; wc.height = Hh; wc.style.width = Ww + 'px'; wc.style.height = Hh + 'px'; }
     wc.style.left = sc.offsetLeft + 'px'; wc.style.top = sc.offsetTop + 'px';
     wx.clearRect(0, 0, Ww, Hh); wins = [];
     if (list.length) { wx.fillStyle = 'rgba(0,0,0,.4)'; wx.fillRect(0, 0, Ww, Hh);
       const n = list.length, ST = Math.max(8, Math.round(Hh / 14));
-      list.forEach((w, i) => { w.lines = mk(w.rows); w.x = 4 + 7 * i; w.w = Ww - w.x - 4; w.k = Math.max(.6, Math.min(big, fit(w.lines, w.w - 10))); w.h = w.lines.length * Math.ceil(lineU(w.lines) * w.k) + 18 + (lineU(w.lines) > 12 ? Math.ceil(6 * w.k) : 0); });
+      list.forEach((w, i) => { w.lines = w.raw || mk(w.rows); w.x = 4 + 7 * i; w.w = Ww - w.x - 4; w.k = Math.max(.6, Math.min(big, fit(w.lines, w.w - 10))); w.h = w.lines.length * Math.ceil(lineU(w.lines) * w.k) + 18 + (lineU(w.lines) > 12 ? Math.ceil(6 * w.k) : 0); });
       const y0 = Math.max(Math.min(Hh * .2, 30), Hh - 4 - Math.max(...list.map((w, i) => w.h + ST * i)));
       list.forEach((w, i) => { const c = w.rows[0].c; w.y = Math.round(y0 + ST * i);
-        if (w.y + w.h > Hh - 2) { w.h = Hh - 2 - w.y; w.k = Math.max(.5, Math.min(w.k, (w.h - 18) / (12 * w.lines.length))); }   // trop haut : on rétrécit pour que tout tienne
+        if (w.y + w.h > Hh - 2) { w.h = Hh - 2 - w.y; w.k = Math.max(.5, Math.min(w.k, (w.h - 18) / ((lineU(w.lines) + (lineU(w.lines) > 12 ? 1 : 0)) * w.lines.length))); }   // trop haut : on rétrécit pour que tout tienne
         wx.fillStyle = '#000'; wx.fillRect(w.x + 3, w.y + 3, w.w, w.h); wx.fillStyle = c; wx.fillRect(w.x, w.y, w.w, w.h); wx.fillStyle = '#06180C'; wx.fillRect(w.x + 2, w.y + 8, w.w - 4, w.h - 10);
         if (w.view) { wx.fillStyle = '#06180C'; for (let u = 0; u < 5; u++) { wx.fillRect(w.x + w.w - 9 + u, w.y + 2 + u, 1, 1); wx.fillRect(w.x + w.w - 5 - u, w.y + 2 + u, 1, 1); } }   // petite croix : un toucher ailleurs referme
         w.hits = paint(wx, w.rows, w.lines, w.k, w.x + 4, w.y + 13); wins.push(w); }); }
@@ -1970,10 +1973,10 @@ function setMode(m) {
   $('m-calc').classList.toggle('sel', calc); document.body.classList.toggle('calc', calc);
   a = clampA(a); b = clampB(b); refresh();
   $('menu').classList.remove('open'); reset();
-  traces = []; nextCi = 0; baseCi = 0; ORG = 0; cs.stack = []; if (form === 'scan') form = 'boat'; cs.toks = []; cs.hist = []; cs.subs = {}; cs.snaps = {}; cs.subMeta = {}; cs.orig = {}; cs.uN = 0; cs.pend = null; cs.pop = null; cs.flash = null; cs.view = []; cs.colN = 0; cs.res = null; cs.phase = 'edit'; cs.cur = null; cs.wait = 0; setTimeout(() => sizeCalc(true), 0);
+  traces = []; nextCi = 0; baseCi = 0; ORG = 0; cs.stack = []; if (form === 'scan') form = 'boat'; cs.toks = []; cs.hist = []; cs.subs = {}; cs.snaps = {}; cs.subMeta = {}; cs.orig = {}; cs.uN = 0; cs.pend = null; cs.pop = null; cs.fracView = null; cs.fwC = {}; cs.flash = null; cs.view = []; cs.colN = 0; cs.res = null; cs.phase = 'edit'; cs.cur = null; cs.wait = 0; setTimeout(() => sizeCalc(true), 0);
 }
 // ---- calculatrice : on tape toute l'expression (crochets permis), puis « = ». Chaque étape respecte les priorités et joue son animation.
-function calcClear() { cs.caret = null; traces = []; nextCi = 0; baseCi = 0; ORG = 0; cs.stack = []; if (form === 'scan') form = 'boat'; cs.last = null; cs.toks = []; cs.hist = []; cs.subs = {}; cs.snaps = {}; cs.subMeta = {}; cs.orig = {}; cs.uN = 0; cs.pend = null; cs.pop = null; cs.flash = null; cs.view = []; cs.colN = 0; cs.res = null; cs.phase = 'edit'; cs.cur = null; cs.wait = 0; reset(); sizeCalc(true); }
+function calcClear() { cs.caret = null; traces = []; nextCi = 0; baseCi = 0; ORG = 0; cs.stack = []; if (form === 'scan') form = 'boat'; cs.last = null; cs.toks = []; cs.hist = []; cs.subs = {}; cs.snaps = {}; cs.subMeta = {}; cs.orig = {}; cs.uN = 0; cs.pend = null; cs.pop = null; cs.fracView = null; cs.fwC = {}; cs.flash = null; cs.view = []; cs.colN = 0; cs.res = null; cs.phase = 'edit'; cs.cur = null; cs.wait = 0; reset(); sizeCalc(true); }
 const numOK = k => k && k.t === 'n' && (!k.edit || k.s !== '');
 const depth = () => cs.toks.reduce((d, k) => d + (k.t === '(' ? 1 : k.t === ')' ? -1 : 0), 0);
 // Un quotient qui ne tombe pas juste reste une fraction : frac(v) donne la fraction irréductible [numérateur, dénominateur] d'un nombre non entier
@@ -1982,7 +1985,28 @@ function frac(v) { if (!isFinite(v) || Math.abs(v - Math.round(v)) < 1e-9) retur
     if (Math.abs(x - h1 / k1) < 1e-7) return k1 === 1 ? null : [sg * h1, k1]; const f = y - a; if (f < 1e-12) break; y = 1 / f; }
   return null; }
 const r4 = v => { const r = Math.round(v); if (Math.abs(v - r) < 1e-7) return r; const f = frac(v); return f ? f[0] / f[1] : v; };      // on garde la valeur exacte de la fraction, sans arrondi qui s'accumule
-const fracCells = f => Math.max(String(Math.abs(f[0])).length, String(f[1]).length);      // largeur d'une petite fraction, en caractères
+const fracS = f => typeof f[0] === 'string' ? f : [String(Math.abs(f[0])), String(f[1])], fracCells = f => { const q = fracS(f); return Math.max(q[0].length, q[1].length); };      // largeur d'une petite fraction, en caractères
+// Comment une fraction du raisonnement a été obtenue : l'opération, le calcul des numérateurs et dénominateurs, puis la simplification (on divise en haut et en bas par le même nombre)
+function fracWhy(u) { if (!cs.fwC) cs.fwC = {}; if (u in cs.fwC) return cs.fwC[u]; let o = cs.orig && cs.orig[u], n = 0;
+  while (o && o.i0 === o.i1 && o.row.K[o.i0].t === 'n' && n++ < 20) o = cs.orig[o.row.K[o.i0].u];      // une simple réécriture : on remonte à l'opération
+  const G = '#6CA878', Wc = '#D4FCD4', gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+  const R = v => { const f = frac(v); return f ? { p: f[0], q: f[1] } : { p: Math.round(v), q: 1 }; }, C = n => '\u0001'.repeat(n);
+  const fx = (sg, a, b, col = G) => ['(' + sg + C(Math.max(a.length, b.length)) + ')', col, null, false, false, [a, b]];      // fraction écrite telle quelle
+  const un = (p, q, col = G) => fx(p < 0 ? '-' : '+', String(Math.abs(p)), String(q), col), rI = (r, col = G) => r.q === 1 ? [fmt(r.p), col] : un(r.p, r.q, col), op = c => [' ' + c + ' ', G];
+  let out = null; const T = o ? o.row.K.slice(o.i0, o.i1 + 1) : null;
+  if (T && T.length === 3 && T[0].t === 'n' && T[1].t === 'o' && T[2].t === 'n' && isFinite(T[0].v) && isFinite(T[2].v)) { let A = R(T[0].v), B = R(T[2].v), c = T[1].o; const L = [[rI(A), op(c), rI(B)]]; let N, D;
+    if (c === '/' && !(A.q === 1 && B.q === 1)) { B = { p: (B.p < 0 ? -1 : 1) * B.q, q: Math.abs(B.p) }; c = 'x'; L.push([rI(A), op('x'), B.q === 1 ? [fmt(B.p), G] : un(B.p, B.q)]); }      // diviser, c'est multiplier par l'inverse
+    if (c === '/') { N = A.p * (B.p < 0 ? -1 : 1); D = Math.abs(B.p); }
+    else if (c === 'x') { N = A.p * B.p; D = A.q * B.q; L.push([fx(N < 0 ? '-' : '+', Math.abs(A.p) + 'x' + Math.abs(B.p), A.q === 1 ? String(B.q) : B.q === 1 ? String(A.q) : A.q + 'x' + B.q)]); }
+    else { const M = A.q * B.q / gcd(A.q, B.q), m1 = M / A.q, m2 = M / B.q, P1 = A.p * m1, P2 = B.p * m2;      // somme ou différence : même dénominateur d'abord
+      if (m1 > 1 || m2 > 1) L.push([m1 > 1 ? fx(A.p < 0 ? '-' : '+', Math.abs(A.p) + 'x' + m1, A.q + 'x' + m1) : rI(A), op(c), m2 > 1 ? fx(B.p < 0 ? '-' : '+', Math.abs(B.p) + 'x' + m2, B.q + 'x' + m2) : rI(B)]);
+      L.push([un(P1, M), op(c), un(P2, M)]); N = c === '+' ? P1 + P2 : P1 - P2; D = M;
+      L.push([fx('', P1 + c + (P2 < 0 ? '(' + P2 + ')' : P2), String(M))]); }
+    const g = gcd(N, D); L.push([un(N, D)]);
+    if (g > 1) { L.push([fx(N < 0 ? '-' : '+', Math.abs(N) + '/' + g, D + '/' + g)]); L.push([rI({ p: N / g, q: D / g })]); }
+    const key = l => l.map(q => q[0] + '|' + (q[5] || '')).join(' '); out = L.filter((l, i) => !i || key(l) !== key(L[i - 1]));
+    out[out.length - 1].forEach(q => { q[1] = Wc; }); if (out.length < 2) out = null; }
+  return cs.fwC[u] = out; }
 const approxTxt = v => { const f = frac(v); if (!f) return ''; let q = f[1]; while (q % 2 === 0) q /= 2; while (q % 5 === 0) q /= 5;      // valeur décimale : exacte si elle s'arrête vite, sinon arrondie
   const m = Math.abs(v), exact = q === 1 && Math.abs(m * 1e4 - Math.round(m * 1e4)) < 1e-6, d = exact ? 4 : m >= .1 ? 2 : m >= .01 ? 3 : 4, t = String(Math.round(m * Math.pow(10, d)) / Math.pow(10, d)).replace('.', ',');
   return (exact ? ' = ' : ' ~ ') + '(' + (v < 0 ? '-' : '+') + t + ')'; };
@@ -2209,7 +2233,7 @@ function calcKey(k) {
     while (depth() > 0) K.push({ t: ')' });
     for (const q of K) if (q.t === 'n' && q.edit) { q.v = (q.neg ? -1 : 1) * parseInt(q.s, 10); delete q.edit; }
     cs.expr = K.map(q => Object.assign({}, q));      // le calcul tel qu'il a été lancé, pour pouvoir le rejouer
-    cs.last = null; cs.started = false; cs.hot = null; cs.hist = []; cs.subs = {}; cs.snaps = {}; cs.subMeta = {}; cs.orig = {}; cs.uN = 0; cs.pend = null; cs.pop = null; cs.flash = null; cs.view = []; cs.colN = 0; cs.res = null; pushLine(); cs.phase = 'run';
+    cs.last = null; cs.started = false; cs.hot = null; cs.hist = []; cs.subs = {}; cs.snaps = {}; cs.subMeta = {}; cs.orig = {}; cs.uN = 0; cs.pend = null; cs.pop = null; cs.fracView = null; cs.fwC = {}; cs.flash = null; cs.view = []; cs.colN = 0; cs.res = null; pushLine(); cs.phase = 'run';
     stripK(K);
     // un nombre tout seul : le véhicule monte ou descend simplement jusqu'à lui
     if (K.length === 1 && K[0].t === 'n' && K[0].v) { cs.comb = { move: true, single: true }; cs.cur = null; cs.hot = [0, 0]; mode = 'sum'; a = K[0].v; b = 0; play(false, cs.comb); cs.started = true; }
@@ -2256,7 +2280,9 @@ for (const el of document.querySelectorAll('#pad button')) el.onclick = () => ca
       const tk = cs.toks[c - 1]; if (tk && tk.t === 'n' && !tk.edit && Number.isInteger(tk.v) && Math.abs(tk.v) < 1000) { tk.s = String(Math.abs(tk.v)); tk.neg = tk.v < 0; tk.edit = true; delete tk.v; }      // le nombre juste avant la barre redevient modifiable
       cs.caret = c >= cs.toks.length ? null : c; beep(1000, .03, .03); return; }
     const top = wins[wins.length - 1], best = top ? near(top.hits, px, py) : near(hits, px - (cc.offsetLeft - scr.offsetLeft) + scr.scrollLeft, py + scr.scrollTop);
-    if (best) { cs.noSnap = false; cs.snapKeep = null; cs.view.push(best.sid); beep(1200, .05, .04, 0, 'triangle'); }
+    if (best && best.fr !== undefined) { cs.fracView = best.fr; beep(1200, .05, .04, 0, 'triangle'); }
+    else if (cs.fracView != null) { cs.fracView = null; beep(800, .05, .04, 0, 'triangle'); }
+    else if (best) { cs.noSnap = false; cs.snapKeep = null; cs.view.push(best.sid); beep(1200, .05, .04, 0, 'triangle'); }
     else if (cs.view.length) { cs.noSnap = false; cs.snapKeep = null; cs.view.pop(); beep(800, .05, .04, 0, 'triangle'); } });
   scr.addEventListener('wheel', () => { setTimeout(() => { stick = scr.scrollTop >= over() - 2; }, 50); }, { passive: true });
 }
