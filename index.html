@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 20 h 15</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 20 h 30</div>
 </div>
 <script>
 "use strict";
@@ -1730,7 +1730,8 @@ function update(dt) {
     else if (run.i >= segs.length) { if (run.t >= .8) finish(); }
     else {
       const s = segs[run.i], n = Math.abs(s.to - s.from), d = Math.sign(s.to - s.from);
-      const ac = segs.length > 6 ? Math.min(4, 1 + Math.max(0, run.i - 4) * .3) : 1;      // beaucoup de flèches à tracer : au bout d'un moment, le tracé accélère
+      // beaucoup de flèches à tracer : le tracé accélère peu à peu, en continu (aussi pendant un saut), sans à-coup
+      const prog = run.i + (run.stage === 'move' && n ? Math.min(1, run.q / n) : run.stage === 'post' ? 1 : 0), ac = segs.length > 4 ? Math.min(4, 1 + Math.pow(Math.max(0, prog - 2.5), 1.3) * .09) : 1;
       if (run.stage === 'pre') { if (run.t >= (prod ? (run.i ? .3 * run.ps : .6) : .7) / ac) { run.stage = n ? 'move' : 'post'; run.t = 0; run.k = 0; run.q = 0; ends[run.i] = s.from; } }
       else if (run.stage === 'move') {
         const sd = (s.fast ? Math.max(.02, Math.min(.5, 3 / n)) : prod ? Math.max(.04, Math.min(.5, 20 / run.units)) : Math.max(.01, Math.min(.5, 6 / n))) / ac;
