@@ -63,7 +63,7 @@
   #svl { display: none; position: absolute; left: 7px; top: 24px; z-index: 4; max-width: calc(100% - 18px); max-height: calc(100% - 32px); overflow: auto; background: #04200C; border: 2px solid #6CA878; }
   #svl.open { display: block; }
   #svl div { display: flex; align-items: center; gap: 10px; padding: 4px 6px; cursor: pointer; border-bottom: 2px solid #0E3A1C; }
-  #svl div:last-child { border-bottom: 0; } #svl div:hover { background: #0E3A1C; } #svl .del { margin-left: auto; padding: 2px; }
+  #svl div:last-child { border-bottom: 0; } #svl div:hover { background: #0E3A1C; } #svl .del { padding: 2px; flex: none; } #svl canvas { flex: none; }
   #wins { position: absolute; pointer-events: none; z-index: 1; }   /* petites fenêtres des sous-programmes, par-dessus la page de calcul */
   .plate { display: flex; align-items: center; justify-content: space-between; color: #5C5848; font: bold 15px "Courier New", monospace; letter-spacing: 4px; }
   .led { width: 10px; height: 10px; background: #F83800; border: 2px solid #000; border-radius: 50%; box-shadow: 0 0 6px #F83800; }
@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 19 h</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 19 h 45</div>
 </div>
 <script>
 "use strict";
@@ -2347,6 +2347,20 @@ function randCalc() {
 // ★ en haut à gauche de l'écran de calcul : enregistrer des calculs et les retrouver ; on en touche un, il s'écrit, et « = » le déroule
 { const KEY = 'opdivers.calculs', SYM = { '+': '+', '-': '−', 'x': '×', '/': '÷' }; let saved = []; try { saved = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
+  // des calculs d'exemple, ajoutés une seule fois aux calculs enregistrés : ils montrent tout ce que sait faire la calculatrice (on peut les retirer)
+  const EX = ['5+3-(1+2x(9-(6-2)))',          // crochets imbriqués
+    '2x(3+4)-5',                              // nombre × crochet
+    '(1+2)x(3-5)',                            // crochet × crochet
+    '(8+4)/(5-2)',                            // crochet ÷ crochet
+    '7-(s2-3)-(s4)',                          // on soustrait des crochets et un nombre négatif
+    '2xs3x4xs1',                              // multiplications à la suite, avec changements de sens
+    '24/2/s3',                                // divisions à la suite
+    '(1+2)/(3+3)+1/3',                        // divisions qui ne tombent pas juste : des fractions
+    's4+(6-(2x3-8))x2-10/5',                  // un peu de tout
+    '2x(12/(1+(5-2)))-(s3x(2-4))',            // crochets imbriqués avec × et ÷
+    's3+2x(4-(1+5)/3)-(s2xs3-(8/(1+3)))x2+(7-9)/(1+1)-10/4'];      // un très long calcul qui montre tout : crochets imbriqués, crochet ÷ nombre, crochet × nombre, crochet ÷ crochet, signes, fraction à la fin
+  const parse = str => { const K = []; let neg = false; for (let i = 0; i < str.length; i++) { const ch = str[i]; if (ch === 's') neg = true; else if (ch >= '0' && ch <= '9') { let j = i; while (j + 1 < str.length && str[j + 1] >= '0' && str[j + 1] <= '9') j++; K.push({ t: 'n', v: (neg ? -1 : 1) * parseInt(str.slice(i, j + 1), 10) }); neg = false; i = j; } else if (ch === '(' || ch === ')') K.push({ t: ch }); else K.push({ t: 'o', o: ch }); } return K; };
+  try { if (!localStorage.getItem(KEY + '.exemples2')) { for (const e of EX) { const K = parse(e); if (!saved.some(Q => JSON.stringify(Q) === JSON.stringify(K))) saved.push(K); } keep(); localStorage.setItem(KEY + '.exemples2', '1'); } } catch (e) {}
   const fmt = K => K.map(k => k.t === 'n' ? (k.v < 0 ? '(−' + String(-k.v).replace('.', ',') + ')' : String(k.v).replace('.', ',')) : k.t === 'o' ? ' ' + SYM[k.o] + ' ' : k.t === '(' ? '[' : ']').join('');
   const current = () => { let K; if (cs.phase === 'edit') { K = []; for (const q of cs.toks) { if (q.t === 'n') { const v = q.edit ? (q.s === '' ? NaN : (q.neg ? -1 : 1) * parseInt(q.s, 10)) : q.v; if (!isFinite(v)) break; K.push({ t: 'n', v }); } else K.push(q.t === 'o' ? { t: 'o', o: q.o } : { t: q.t }); }
       while (K.length && (K[K.length - 1].t === 'o' || K[K.length - 1].t === '(')) K.pop(); let d = 0; for (const q of K) d += q.t === '(' ? 1 : q.t === ')' ? -1 : 0; while (d-- > 0) K.push({ t: ')' }); }
@@ -2354,13 +2368,14 @@ function randCalc() {
     return K.length ? K : null; };
   // tout est dessiné avec les mêmes caractères en pixels que l'écran de calcul
   const pix = (str, col, sc = 2) => { const c = document.createElement('canvas'); c.width = Math.max(1, str.length * 6 - 1); c.height = 7; glyphs(str, 0, 0, col, 1, c.getContext('2d')); c.style.width = c.width * sc + 'px'; c.style.height = 7 * sc + 'px'; return c; };
-  const scrTxt = K => K.map(k => k.t === 'n' ? '(' + (k.v < 0 ? '-' : '+') + String(Math.abs(k.v)).replace('.', ',') + ')' : k.t === 'o' ? ' ' + k.o + ' ' : k.t === '(' ? '[' : ']').join('');
+  const scrTxt = K => K.map(k => k.t === 'n' ? (k.v < 0 ? '(-' + String(-k.v).replace('.', ',') + ')' : String(k.v).replace('.', ',')) : k.t === 'o' ? ' ' + k.o + ' ' : k.t === '(' ? '[' : ']').join('');      // écriture courte, pour que la ligne tienne dans la liste
+  const pixFit = (str, col) => pix(str, col, 2);      // même taille pour tous ; une ligne trop longue se fait glisser de gauche à droite dans la liste
   { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 7; c.style.width = c.style.height = '14px'; g.fillStyle = '#D4FCD4';
     ["...#...", "...#...", "#######", ".#####.", "..###..", ".##.##.", ".#...#."].forEach((r, y) => { for (let x = 0; x < 7; x++) if (r[x] === '#') g.fillRect(x, y, 1, 1); }); $('sv').appendChild(c); }
   const L = $('svl'), show = () => { L.innerHTML = ''; const cur = current(), txt = cur && fmt(cur), add = (parts, fn) => { const d = document.createElement('div'); for (const q of parts) d.appendChild(q); d.onclick = fn; L.appendChild(d); return d; };
-    if (cur && !saved.some(K => fmt(K) === txt)) { const d = add([pix('+', '#58F898'), pix(scrTxt(cur), '#6CA878')], e => { saved.push(cur); keep(); show(); }); d.title = 'Enregistrer ce calcul'; }
+    if (cur && !saved.some(K => fmt(K) === txt)) { const d = add([pix('+', '#58F898'), pixFit(scrTxt(cur), '#6CA878')], e => { saved.push(cur); keep(); show(); }); d.title = 'Enregistrer ce calcul'; }
     saved.forEach((K, i) => { const x = pix('x', '#FC7C5C'); x.className = 'del'; x.title = 'Retirer';
-      add([pix(scrTxt(K), '#D4FCD4'), x], e => { if (e.target === x) { saved.splice(i, 1); keep(); show(); return; }
+      add([x, pixFit(scrTxt(K), '#D4FCD4')], e => { if (e.target === x) { saved.splice(i, 1); keep(); show(); return; }
         cs.expr = null; calcClear(); cs.toks = K.map(q => Object.assign({}, q)); sizeCalc(true); L.classList.remove('open'); beep(1200, .05, .04, 0, 'triangle'); }); });
     if (!L.children.length) add([pix('?', '#6CA878')], () => {}).title = 'Aucun calcul : écris-en un, puis touche l’étoile'; };
   $('sv').onclick = e => { e.stopPropagation(); if (L.classList.toggle('open')) show(); };
