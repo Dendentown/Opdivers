@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 3 h 10</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 3 h 30</div>
 </div>
 <script>
 "use strict";
@@ -1416,8 +1416,8 @@ function drawVehicle() {
     if (tp.out) { // le drone du crochet sort par la trappe du véhicule, en grossissant, puis rejoint sa place
       const e = Math.max(0, Math.min(1, (T - tp.tO) / (tp.imp ? .35 : .7))), im = tp.imp ? d.c : tintSpr(d, lvCol(cs.stack.length));      /* dans une suite de × et ÷, c'est le drone habituel, sans teinte */
       if (e >= 1) { const top0 = top; scanFront = () => { const top = top0; dimg(im, SX, top + d.h / 2);
-        if (cs.res || (drone.on && run && !tp.imp)) { const k = cs.res ? Math.min(1, (1 - cs.wait / cs.res.dur) * 8) : 1, al = Math.round(4 * k), ay = top - al;      // une antenne fine et courte sort par le haut, avec un petit voyant qui bipe
-          ctx.fillStyle = BLACK; ctx.fillRect(SX, ay, 1, al); ctx.fillRect(SX - 1, ay - 2, 3, 3); ctx.fillStyle = ((T * 8) | 0) % 2 ? BUB : WHITE; ctx.fillRect(SX, ay - 1, 1, 1); }  };      /* dessiné après les flèches : le drone passe devant */ }
+        if (cs.res || (drone.on && run && !tp.imp)) { const k = cs.res ? Math.min(1, (1 - cs.wait / cs.res.dur) * 8) : 1, al = Math.round(4 * k), ay = Math.round(top + d.h / 2 - d.h * ZS / 2) - al;      /* la base de l'antenne touche toujours le drone, quelle que soit sa taille */      // une antenne fine et courte sort par le haut, avec un petit voyant qui bipe
+          ctx.fillStyle = '#BCBCBC'; ctx.fillRect(SX, ay, 1, al + 1); /* tige claire, visible aussi sur le ciel noir, qui descend jusqu'au drone */ ctx.fillStyle = BLACK; ctx.fillRect(SX - 1, ay - 2, 3, 3); ctx.fillStyle = ((T * 8) | 0) % 2 ? BUB : WHITE; ctx.fillRect(SX, ay - 1, 1, 1); }  };      /* dessiné après les flèches : le drone passe devant */ }
       else if (e > 0) { const hd = hatchOf(v0.form), k = ease(e), sc = Math.min(1, .25 + e * 1.6) * ZS;
         const cxp = VX + hd[0] * (1 - k) + Math.sin(Math.PI * e) * 12, cyp = vy + hd[1] + (y + bob - vy - hd[1]) * k - Math.sin(Math.PI * e) * 5, w = Math.max(1, Math.round(im.width * sc)), h = Math.max(1, Math.round(im.height * sc));
         ctx.drawImage(im, Math.round(cxp - w / 2), Math.round(cyp - h / 2), w, h);
@@ -2373,6 +2373,7 @@ function calcKey(k) {
     while (depth() > 0) K.push({ t: ')' });
     for (const q of K) if (q.t === 'n' && q.edit) { q.v = (q.neg ? -1 : 1) * parseInt(q.s, 10); delete q.edit; }
     cs.expr = K.map(q => Object.assign({}, q));      // le calcul tel qu'il a été lancé, pour pouvoir le rejouer
+    pos = 0; ORG = 0; form = 'boat'; puff = 0; colKeep = 0; scanK = 0; scanF = 0; run = null; segs = []; ends = []; done = false; offEnd = null; drone.on = false; pan = 0; cs.closing = null; cs.comb = null; zi = 0; UT = 10; autoZ = false;      /* nouveau départ : le véhicule redevient un bateau, à 0, à sa place, vue normale */
     { const W2 = wrapChains(K); K.length = 0; K.push(...W2); }      /* multiplications et divisions à la suite : un crochet (donc un scanner) par opération, emboîtés */
     cs.last = null; cs.started = false; cs.hot = null; cs.hist = []; cs.subs = {}; cs.snaps = {}; cs.subMeta = {}; cs.orig = {}; cs.demos = {}; cs.demo = null; cs.guide = null; cs.resMove = false; cs.uN = 0; cs.pend = null; cs.pop = null; cs.fracView = null; cs.fwC = {}; cs.flash = null; cs.view = []; cs.colN = 0; cs.res = null; pushLine(); cs.phase = 'run';
     stripK(K);
