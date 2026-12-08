@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 1 h 00</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 1 h 10</div>
 </div>
 <script>
 "use strict";
@@ -1421,7 +1421,12 @@ function drawVehicle() {
         const cxp = VX + hd[0] * (1 - k) + Math.sin(Math.PI * e) * 12, cyp = vy + hd[1] + (y + bob - vy - hd[1]) * k - Math.sin(Math.PI * e) * 5, w = Math.max(1, Math.round(im.width * sc)), h = Math.max(1, Math.round(im.height * sc));
         ctx.drawImage(im, Math.round(cxp - w / 2), Math.round(cyp - h / 2), w, h);
         if (e < .5) { ctx.fillStyle = WHITE; for (let i = 0; i < 4; i++) ctx.fillRect(Math.round(VX + hd[0] + Math.cos(i * 1.6 + T * 9) * (3 + e * 14)), Math.round(vy + hd[1] + Math.sin(i * 1.6 + T * 9) * (3 + e * 14)), 1, 1); } } }
-    if (tp.imp && tp.out && run && (mode === 'prod' || mode === 'quot') && T - tp.tO > .7) { const f = mode === 'prod' ? (chainL ? b : a) : b, str = (mode === 'prod' ? 'x' : '/') + fmtD(f), top0 = top, prev = scanFront; scanFront = () => { if (prev) prev(); text(str, SX + 11, top0 + 1, WHITE); }; }      /* suite de × et ÷ : le drone porte l'opération qu'il est en train de faire */
+    if (tp.imp && tp.out && run && (mode === 'prod' || mode === 'quot') && T - tp.tO > .7) { const f = mode === 'prod' ? (chainL ? b : a) : b, g = run.g, fl = run.stage === 'flip', op = mode === 'prod' ? 'x' : '/', top0 = top, prev = scanFront; let str;      /* le drone compte ses sauts (x1, x2, x3) ; le signe moins n'apparaît qu'au moment du demi-tour */
+      if (!g || !Number.isInteger(f)) str = op + fmtD(f);
+      else { const n = Math.abs(f), turned = f < 0 && !g.noRot && (!fl || run.t >= g.tr);
+        if (turned) str = op + '-' + n;
+        else if (mode === 'quot') str = op + n;
+        else { const k = !fl ? n : Math.max(g.pre || 0, Math.min(n, Math.ceil(gFrac(g, run.t) * g.parts.length - 1e-6))); str = k > 0 ? op + k : ''; } } scanFront = () => { if (prev) prev(); text(str, SX + 11, top0 + 1, WHITE); }; }      /* suite de × et ÷ : le drone porte l'opération qu'il est en train de faire */
     if (run && run.stage !== 'flip' && run.i < segs.length) { const s = segs[run.i], dd = Math.sign(s.to - s.from), LC = lvCol(cs.stack.length);
       if (tp.imp) { /* étiquette fixe, plus bas */ }
       else if (mode === 'prod') { const jn = s.jn === undefined ? run.i + 1 : s.jn, k = run.stage === 'pre' ? jn - 1 : jn; if (k > 0) { const str = 'x' + k; text(str, SX + (SX !== VX ? 12 : -(tw(str) >> 1)), top + (SX !== VX ? 2 : -11), LC); } }
