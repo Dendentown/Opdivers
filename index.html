@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 15 h 40</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 16 h</div>
 </div>
 <script>
 "use strict";
@@ -176,6 +176,7 @@ const CX = ci => AX + 13 + 11 * ci;             // abscisse d'une colonne de fl�
 let ORG = 0, baseCi = 0;                        // sous-programme : origine déplacée sur le véhicule figé, première colonne libre
 const BUB = '#58F898';      // la bulle des drones : toujours ce vert, pour trancher sur les couleurs des crochets
 const LV = ['#A878FC', '#FC74B4', '#FCA044', '#3CBCFC', '#D8D8D8', '#FC7C5C'], lvCol = d => cs.stack[d - 1].c;   // une couleur par sous-programme, pour ne pas les confondre
+let colKeep = 0;                                // colonnes de flèches gardées pendant tout un calcul de la calculatrice
 let traces = [], nextCi = 0;                    // flèches des étapes précédentes (suite de calculs) et prochaine colonne libre
 let mode = 'sum';                      // 'sum', 'diff', 'prod' ou 'quot'
 const SPACE = 20, GROUND = -20;         // l'espace commence à +20, le fond de la mer est à -20 (en dessous : on creuse)
@@ -1722,6 +1723,8 @@ function update(dt) {
   { let cols = traces.reduce((m, q) => Math.max(m, q.ci + 1), 0);            // colonnes de flèches actuellement visibles
     segs.forEach((q, i) => { if (!q.noArrow && (done || (run && i <= run.i))) cols = Math.max(cols, q.ci + 1); });
     if (run && run.g && run.stage === 'flip') cols = Math.max(cols, run.g.ci + 1);
+    // calculatrice : pas de va-et-vient ; le véhicule ne revient pas vers la droite graduée entre deux crochets, il garde la place déjà prise (et celle réservée à l'ouverture d'un scanner)
+    if (calc && cs.phase !== 'edit') { colKeep = Math.max(colKeep, cols, cs.stack.length ? nextCi : 0); cols = colKeep; } else colKeep = 0;
     let vT = AX0 + 13 + 11 * cols + 19, aT = AX0;                            // au départ le véhicule est collé à la droite graduée
     if (vT > W - 26) { aT = Math.max(34, AX0 - (vT - (W - 26))); vT = W - 26; }
     const r = Math.min(1, dt * 5); axF += (aT - axF) * r; vxF += (vT - vxF) * r; AX = Math.round(axF); VX = Math.round(vxF); }
@@ -2033,6 +2036,7 @@ function openSub(b, m) {
   { const r = f.srcRow, ixU = j => { const u = cs.toks[j] && cs.toks[j].u, i = r && u !== undefined ? r.K.findIndex(k => k.u === u) : -1; return i < 0 ? j : i; }; f.bi = ixU(b); f.mi = ixU(m); }
   if (!cs.stack.length) ORG += pos;           // le repère est toujours le véhicule : le 0 d'un crochet, même imbriqué, est sur lui
   cs.stack.push(f); baseCi = nextCi; pos = 0; traces = []; form = 'scan'; puff = .3;
+  colKeep = Math.max(colKeep, nextCi + Math.min(6, cs.toks.slice(b, m + 1).filter(q => q.t === 'n').length));      // dès l'ouverture, la place pour toutes les flèches de ce scanner
   cs.toks = cloneK(f.toks.slice(b + 1, m)); cs.last = null; cs.started = false; cs.comb = null; cs.cur = null; cs.hot = null;
   run = null; done = false; segs = []; ends = []; offEnd = null; drone.on = false;
   cs.view = []; cs.hist.push({ K: cloneK(cs.toks), lvl: cs.stack.length, c: topC(), head: true });
