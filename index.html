@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 3 h 40</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 3 h 50</div>
 </div>
 <script>
 "use strict";
@@ -1403,7 +1403,7 @@ function drawVehicle() {
     top = y - (d.h >> 1) + bob;
     let SX = VX;
     { let tgt = null, dir = 1, flyX = null, flyY = 0;
-      if (run && (mode === 'prod' || mode === 'quot') && !cs.res) {
+      if (tp.imp && run && (mode === 'prod' || mode === 'quot') && !cs.res) {      /* seulement dans une suite de × et ÷ ; dans un crochet ordinaire, le drone tient la place du véhicule, au bout du pointillé */
         if (run.stage === 'flip' && run.g) { if (run.g.kind === 'quot' && !tp.imp) { tgt = run.g.px; dir = Math.sign(run.g.a) || 1; } else if (tp.imp || drone.on) { const g = run.g, tip = gTip(g, run.t), ta = gAng(g, run.t), ddx = tip.x - g.px, ddy = -(tip.v - g.pv) * U, co = Math.cos(ta), si = Math.sin(ta), dr = Math.sign(g.kind === 'quot' ? g.a : g.total) || 1, off = d.h * ZS / 2 + 5;      /* il suit exactement le bout de la flèche, y compris pendant le demi-tour */
           flyX = g.px + ddx * co - ddy * si + dr * off * si; flyY = CY - (g.pv - (ddx * si + ddy * co) / U + ORG - cam) * U - dr * off * co; if (run.g.stay || run.g.jumpTo !== undefined) { scanK = 1; scanX = run.g.px; scanDir = (run.g.noRot ? 1 : -1) * dr; } } }      /* il trace lui-même les flèches à retourner, et reste au bout pendant le demi-tour */
         else if (segs.length) { const s = segs[Math.min(run.i, segs.length - 1)]; if (!s.noArrow && s.ci >= 0) { tgt = CX(s.ci); dir = Math.sign(s.to - s.from) || Math.sign(s.to - (s.afrom !== undefined ? s.afrom : 0)) || 1; } } }
@@ -1733,7 +1733,7 @@ function play(keep, comb) { pan = 0; cs.demo = null; let swT = false;      // ke
         if (car.length) { const c0 = car[0].ci, kc = car[0].col; for (const q of segs) q.ci = c0; const s1 = segs.find(q => !q.noArrow); if (s1 && g) s1.col = kc;
           if (g) { g.ci = c0; g.pre = 1; flipAt = 0; g.hide = .3; for (const f of ['t0', 't1', 'tr', 'te', 'leave', 'end']) g[f] += .3 + .4; g.parts[0].col = kc; } else traces = traces.filter(q => !q.carry);
           if (cp === ci - 1) ci--; } }
-      if (calc && cs.stack.length && g) { g.stay = true; g.leave = g.end = g.te + .25; }      /* dans un scanner, le drone ne retrace rien après le demi-tour : les flèches retournées restent, et lui reste au bout */
+      if (impTop() && g) { g.stay = true; g.leave = g.end = g.te + .25; }      /* dans un scanner, le drone ne retrace rien après le demi-tour : les flèches retournées restent, et lui reste au bout */
     }
   } else if (mode === 'quot' && quotChain) {
     // Divisions d'affilée : le drone trace la flèche du dividende une seule fois, puis, pour chaque division, la coupe en parts égales,
@@ -1751,8 +1751,8 @@ function play(keep, comb) { pan = 0; cs.demo = null; let swT = false;      // ke
         if (g && segs.length) { segs[0].from = segs[0].to; g.jumpTo = segs[0].to; }
         if (g) { g.ci = c0; const sh = g.t1 - .15 - .7; for (const f of ['tc0', 'tc1', 'td0', 'td1', 'tr', 'te', 'leave', 'end']) g[f] -= sh; g.t0 = 0; g.t1 = .15; g.pre = 1; g.hide = .3; g.col = car[0].col; } else traces = traces.filter(q => !q.carry);
         if (cp === ci - 1) ci--; } }
-    if (calc && cs.stack.length && g && segs.length && g.jumpTo === undefined) { segs[0].from = segs[0].to; segs[0].late = true; g.jumpTo = segs[0].to; }
-    if (calc && cs.stack.length && g && g.jumpTo !== undefined) g.leave = g.end = g.te + .25;      /* dans un scanner, le drone fait tout lui-même : il n'y a pas de second trajet */
+    if (impTop() && g && segs.length && g.jumpTo === undefined) { segs[0].from = segs[0].to; segs[0].late = true; g.jumpTo = segs[0].to; }
+    if (impTop() && g && g.jumpTo !== undefined) g.leave = g.end = g.te + .25;      /* dans un scanner, le drone fait tout lui-même : il n'y a pas de second trajet */
   } else {
     let A = a, cA = colA || C2, cB = colB || C2;                                               // toutes les flèches en jaune, sauf celle d'un nombre calculé par un crochet : couleur du crochet
     if (mode === 'sum' && p0 !== 0 && p0 !== a && p0 === b) { A = b; cA = colB || C2; cB = colA || C2; if (srcSid) srcSid = [srcSid[1], srcSid[0]]; swT = true; }      // on part du terme où l'on se trouve déjà
@@ -2018,7 +2018,7 @@ function draw() {
         if (str) text(str, Math.round(dx) + 11, Math.round(dy) - 3, WHITE); }
       if (run && run.stage === 'flip' && run.g && run.g.kind === 'quot') { const gg = run.g, str = gg.bneg && !gg.noRot && run.t >= gg.tr ? '/-' + gg.nb : run.t >= gg.td0 ? '/' + gg.nb : '';      /* division simple : « ÷ n » quand le drone réduit la flèche, le moins au demi-tour */
         if (str) text(str, Math.round(dx) + 11, Math.round(dy) - 3, WHITE); } }
-    else if (run && mode !== 'prod' && mode !== 'quot') { const bx = Math.round(dx), by = Math.round(dy);      // dans un scanner, la petite bulle du drone fait le travail d'un drone : c'est elle qui trace les flèches à retourner
+    else if (run && !impTop()) { const bx = Math.round(dx), by = Math.round(dy);      // dans un scanner, la petite bulle du drone fait le travail d'un drone : c'est elle qui trace les flèches à retourner
       for (let i = 0; i < 2; i++) { const rr = 2 + ((T * 10 + i * 3) % 6); ctx.globalAlpha = 1 - (rr - 2) / 7; ring(bx, by, rr, i ? WHITE : BUB); }
       ctx.globalAlpha = 1; disc(bx, by, 2, BLACK); ctx.fillStyle = BUB; ctx.fillRect(bx - 1, by - 1, 3, 3); ctx.fillStyle = WHITE; ctx.fillRect(bx - 1, by - 1, 1, 1); } }      // dans un crochet, rien ne sort pendant les calculs : la bulle ne vient qu'à la fin, pour le résultat
 
