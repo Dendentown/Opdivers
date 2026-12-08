@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 17 h 30</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 18 h</div>
 </div>
 <script>
 "use strict";
@@ -1292,6 +1292,15 @@ function drawEnts(back) {
   }
 }
 
+// résultat en fraction sur la droite graduée : numérateur en haut, dénominateur en bas, signe à côté ; l'étiquette est décalée vers la gauche (un trait la relie à sa place) pour laisser voir les autres nombres
+const FRSH = 21, fracW = f => (f[0] < 0 ? 6 : 0) + Math.max(String(Math.abs(f[0])).length, String(f[1]).length) * 6 - 1;
+const labW = v => { const f = frac(v); return f ? fracW(f) + FRSH : tw(lab(v)); };
+function fracBox(f, y, col) { const a = String(Math.abs(f[0])), b = String(f[1]), n = Math.max(a.length, b.length), wd = n * 6 - 1, w = fracW(f), x = AX - 9 - FRSH - w, gy = y - 9;
+  ctx.fillStyle = BLACK; ctx.fillRect(x + w + 3, y - 1, AX - (x + w + 3), 3); ctx.fillStyle = col; ctx.fillRect(x + w + 3, y, AX - (x + w + 3), 1);      // trait jusqu'à la droite graduée
+  ctx.fillStyle = BLACK; ctx.fillRect(x - 4, gy - 2, w + 8, 21); ctx.fillStyle = col; ctx.fillRect(x - 3, gy - 1, w + 6, 19);
+  const xd = x + (f[0] < 0 ? 6 : 0); if (f[0] < 0) glyphs('-', x, gy + 6, BLACK, 1);
+  glyphs(a, xd + ((wd - (a.length * 6 - 1)) >> 1), gy, BLACK, 1); ctx.fillStyle = BLACK; ctx.fillRect(xd, gy + 8, wd, 1); glyphs(b, xd + ((wd - (b.length * 6 - 1)) >> 1), gy + 10, BLACK, 1);
+  disc(AX + 1, y, 3, BLACK); disc(AX + 1, y, 2, col); }
 function box(s, y, col, sc) {
   const w = tw(s, sc), x = AX - 9 - w;
   const gy = y - Math.floor(3.5 * sc);
@@ -1311,7 +1320,7 @@ function drawAxis() {
   const big = [{ v: 0, col: C1 }];                                          // le 0 est toujours encadré en rouge, y compris dans un crochet
   if (run && sc === 2 && Math.round(pos) !== 0) big.push({ v: Math.round(pos), col: WHITE });
   if (done) { if (endPos() === 0) big.length = 0; big.push({ v: endPos(), col: blinkR ? CR : WHITE }); }
-  const near = y => big.some(g => Math.abs(syR(g.v) - y) < (sc === 2 ? 14 : Number.isInteger(g.v) ? 1 : 9));
+  const near = y => big.some(g => Math.abs(syR(g.v) - y) < (sc === 2 ? 14 : Number.isInteger(g.v) ? 1 : frac(g.v) ? 0 : 9));
   for (let v = Math.ceil(vBot / step) * step; v <= vTop; v += step) {
     const y = syR(v);
     ctx.fillStyle = BLACK; ctx.fillRect(AX - 5, y - 1, 10, 3);
@@ -1319,7 +1328,7 @@ function drawAxis() {
     if (near(y)) continue;
     const s = lab(Math.round(v * 100) / 100); text(s, AX - 8 - tw(s), y - 3, LC);
   }
-  for (const g of big) { const y = syR(g.v); if (y > HUD - 10 && y < H + 10) box(labR(g.v), y, g.col, sc); }
+  for (const g of big) { const y = syR(g.v); if (y > HUD - 12 && y < H + 12) { const f = frac(g.v); if (f) fracBox(f, y, g.col); else box(labR(g.v), y, g.col, sc); } }
 }
 
 function arrow(x, v0, v1, col, o = ORG) { arrowPx(x, CY - (v0 + o - cam) * U, CY - (v1 + o - cam) * U, col); }
@@ -1766,7 +1775,7 @@ function update(dt) {
     if (!drone.on && drone.doneT >= .13) { drone.on = true; drone.home = false; drone.x = hx; drone.v = hv; drone.dir = 0;
       beep(1300, .05, .04, 0, 'triangle'); beep(1750, .07, .04, .06, 'triangle'); }
     if (drone.doneT < .3) tx = wx;
-    else { const sc = 1; tx = AX - 9 - tw(labR(endPos()), sc) - 3 - sc - 15; tv = endPos() + Math.sin(T * 5) * 1.5 / U;
+    else { const sc = 1; tx = AX - 9 - labW(endPos()) - 3 - sc - 15; tv = endPos() + Math.sin(T * 5) * 1.5 / U;
       if (!drone.pinged && Math.abs(drone.x - tx) < 3) { drone.pinged = true; beep(1760, .08, .04, 0, 'triangle'); beep(2093, .08, .04, .1, 'triangle'); beep(2637, .14, .04, .2, 'triangle'); } }
   } else if (drone.on && !drone.home) {                     // retour : il se présente à droite, puis rentre
     tx = wx; if (Math.abs(drone.x - wx) < 3 && Math.abs(drone.v - hv) * U < 3) drone.home = true;
@@ -1906,7 +1915,7 @@ function draw() {
       ctx.globalAlpha = 1; disc(bx, by, 2, BLACK); ctx.fillStyle = BUB; ctx.fillRect(bx - 1, by - 1, 3, 3); ctx.fillStyle = WHITE; ctx.fillRect(bx - 1, by - 1, 1, 1); } }      // dans un crochet, rien ne sort pendant les calculs : la bulle ne vient qu'à la fin, pour le résultat
 
   if (cs.res && dp) {             // le crochet est calculé : la petite bulle part de l'antenne du drone et va simplement montrer le nombre trouvé sur la droite graduée
-    const r = cs.res, p = Math.max(0, Math.min(1, 1 - cs.wait / r.dur)), zs = 1, tx = AX - 9 - tw(labR(r.v), zs) - 3 - zs - 9, yv = sy(ORG + r.v), ya = yv - 14;      // à gauche du nombre, comme le drone du véhicule
+    const r = cs.res, p = Math.max(0, Math.min(1, 1 - cs.wait / r.dur)), zs = 1, tx = AX - 9 - labW(r.v) - 3 - zs - 9, yv = sy(ORG + r.v), ya = yv - 14;      // à gauche du nombre, comme le drone du véhicule
     let bx, by; if (p < .3) { const u = ease(p / .3); bx = VX + (tx - VX) * u; by = ya + (yv - ya) * u - Math.sin(Math.PI * u) * 10; } else if (p < .85) { bx = tx; by = yv; } else { const u = ease((p - .85) / .15); bx = tx + (VX - tx) * u; by = yv + (ya - yv) * u - Math.sin(Math.PI * u) * 10; }
     if (p >= .3 && p < .85 && ((T * 4) | 0) % 2 === 0) { const px = tx + 5; ctx.fillStyle = BLACK; ctx.fillRect(px - 1, yv - 3, 3, 7); ctx.fillRect(px + 1, yv - 2, 2, 5); ctx.fillRect(px + 2, yv - 1, 2, 3);      // petit pointeur clignotant vers le nombre
       ctx.fillStyle = SC; ctx.fillRect(px, yv - 2, 1, 5); ctx.fillRect(px + 1, yv - 1, 1, 3); ctx.fillRect(px + 2, yv, 1, 1); }
