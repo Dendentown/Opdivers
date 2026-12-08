@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 9 h 50</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 10 h 00</div>
 </div>
 <script>
 "use strict";
@@ -1981,9 +1981,12 @@ function draw() {
   if (dp) {                      // mode scanner : de grands crochets isolent le morceau du monde où se calcule la parenthèse
     const tp = cs.stack[dp - 1]; cs.stack.forEach(f => { if (f.lo === undefined) { f.lo = 0; f.hi = 0; f.t0 = T; } });
     let lo = Math.min(0, pos), hi = Math.max(0, pos); const ex = v => { lo = Math.min(lo, v); hi = Math.max(hi, v); };
-    for (const q of segs) { ex(q.from); ex(q.to); } for (const q of traces) { ex(q.from); ex(q.to); } if (run && run.g) for (const q of run.g.parts) { ex(q.from); ex(q.to); }
+    for (const q of segs) { ex(q.from); ex(q.to); } for (const q of traces) { ex(q.from); ex(q.to); } if (run && run.g) { for (const q of run.g.parts) { ex(q.from); ex(q.to); } if (run.g.pv !== undefined && isFinite(run.g.total)) { ex(run.g.pv); ex(run.g.pv + run.g.total); } }      /* les tracés provisoires et transparents comptent aussi (la grande flèche d'une division, par exemple) */
+    if (cs.guide && cs.guide.org === ORG && cs.guide.lvl === dp) { ex(cs.guide.from); ex(cs.guide.to); }
     tp.keepLo = lo = Math.min(lo, tp.keepLo !== undefined ? tp.keepLo : 0); tp.keepHi = hi = Math.max(hi, tp.keepHi !== undefined ? tp.keepHi : 0);      /* un crochet garde la taille qu'il avait autour du crochet qu'il contenait : un crochet ne rétrécit jamais, il ne peut que grandir */
     tp.lo += (lo - tp.lo) * .07; tp.hi += (hi - tp.hi) * .07;      /* le crochet grandit en douceur */
+    for (let i = dp - 1, own = ORG, l = lo, h = hi; i > 0 && cs.stack[i].imp; i--) { const par = cs.stack[i - 1], dO = own - cs.stack[i].ORG; l += dO; h += dO; own = cs.stack[i].ORG;      /* suite de × et ÷ dans un crochet : le crochet grandit tout de suite pour contenir tous ses tracés, même transparents */
+      par.keepLo = l = Math.min(l, par.keepLo !== undefined ? par.keepLo : 0); par.keepHi = h = Math.max(h, par.keepHi !== undefined ? par.keepHi : 0); par.lo += (l - par.lo) * .07; par.hi += (h - par.hi) * .07; }
     drawBrackets();
   }
   if (cs.closing) { const q = cs.closing, t = (T - q.t0) / .45;          // retour : les crochets se referment sur le résultat
