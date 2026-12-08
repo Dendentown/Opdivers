@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 23 h 30</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 23 h 40</div>
 </div>
 <script>
 "use strict";
@@ -1417,8 +1417,10 @@ function drawVehicle() {
         const cxp = VX + hd[0] * (1 - k) + Math.sin(Math.PI * e) * 12, cyp = vy + hd[1] + (y + bob - vy - hd[1]) * k - Math.sin(Math.PI * e) * 5, w = Math.max(1, Math.round(im.width * sc)), h = Math.max(1, Math.round(im.height * sc));
         ctx.drawImage(im, Math.round(cxp - w / 2), Math.round(cyp - h / 2), w, h);
         if (e < .5) { ctx.fillStyle = WHITE; for (let i = 0; i < 4; i++) ctx.fillRect(Math.round(VX + hd[0] + Math.cos(i * 1.6 + T * 9) * (3 + e * 14)), Math.round(vy + hd[1] + Math.sin(i * 1.6 + T * 9) * (3 + e * 14)), 1, 1); } } }
+    if (tp.imp && tp.out && run && (mode === 'prod' || mode === 'quot') && T - tp.tO > .7) { const f = mode === 'prod' ? (chainL ? b : a) : b, str = (mode === 'prod' ? 'x' : '/') + fmtD(f); text(str, SX + 11, top + 1, WHITE); }      /* suite de × et ÷ : le drone porte l'opération qu'il est en train de faire */
     if (run && run.stage !== 'flip' && run.i < segs.length) { const s = segs[run.i], dd = Math.sign(s.to - s.from), LC = lvCol(cs.stack.length);
-      if (mode === 'prod') { const jn = s.jn === undefined ? run.i + 1 : s.jn, k = run.stage === 'pre' ? jn - 1 : jn; if (k > 0) { const str = 'x' + k; text(str, SX + (SX !== VX ? 12 : -(tw(str) >> 1)), top + (SX !== VX ? 2 : -11), LC); } }
+      if (tp.imp) { /* étiquette fixe, plus bas */ }
+      else if (mode === 'prod') { const jn = s.jn === undefined ? run.i + 1 : s.jn, k = run.stage === 'pre' ? jn - 1 : jn; if (k > 0) { const str = 'x' + k; text(str, SX + (SX !== VX ? 12 : -(tw(str) >> 1)), top + (SX !== VX ? 2 : -11), LC); } }
       else if (run.stage !== 'pre' && dd && run.k > 0 && !s.quiet) { const str = (dd > 0 ? '+' : '-') + run.k; text(str, VX - (tw(str) >> 1), top - 11, LC); } }
     return;
   }
@@ -1502,22 +1504,22 @@ function drawHUD() {
       let sg = run && run.i < segs.length ? segs[run.i] : null; if (sg && sg.noArrow && run.stage === 'flip' && segs[run.i + 1]) sg = segs[run.i + 1];      /* le drone manipule la flèche avant que le véhicule ne revienne : c'est elle qui clignote */
       const live = lastL && cs.phase === 'run' && sg && !sg.noArrow && sg.src && liveList(sg.src).some(f => f.row === row && i >= f.i0 && i <= f.i1);
       if (live || (cs.pop && T < cs.pop.t && k.t === 'n' && k.u === cs.pop.u)) liveTok.push((live ? 'T:' : 'N:') + (k.t === 'n' ? k.v : k.t === 'o' ? k.o : k.t));
-      const base = lastL && cs.phase === 'end' && row === cs.hist[cs.hist.length - 1] ? (onR ? CR : SCRW) : row.lvl ? row.c : cs.phase === 'edit' ? SCRW : GREY;      // pendant le calcul, rien ne reste en blanc sur la ligne en cours : seul ce qui clignote passe au blanc
-      const col = k.sid ? k.sc             // nombre venu d'un crochet : couleur de son sous-programme
+      const base = lastL && cs.phase === 'end' && row === cs.hist[cs.hist.length - 1] ? (onR ? CR : SCRW) : row.lvl && row.c ? row.c : cs.phase === 'edit' ? SCRW : GREY;      // pendant le calcul, rien ne reste en blanc sur la ligne en cours : seul ce qui clignote passe au blanc
+      const col = k.sid && k.sc ? k.sc             // nombre venu d'un crochet : couleur de son sous-programme
           : base;
       const fl = cs.flash && T < cs.flash.t && cs.flash.list.some(f => f.row === row && i >= f.i0 && i <= f.i1);      // l'opération (ou le crochet) d'une flèche touchée clignote
-      return [txt(k, cs.phase === 'edit' && i === r.length - 1), fl ? (((T * 5) | 0) % 2 ? WHITE : k.sid ? k.sc : row.lvl ? row.c : GREY) :      /* tout clignote pareil, signes compris : blanc, couleur de base, blanc… */
-        live || (cs.pop && T < cs.pop.t && k.t === 'n' && k.u === cs.pop.u) ? (((T * 6) | 0) % 2 ? WHITE : k.sid ? k.sc : row.lvl ? row.c : GREY) : row.lvl && col === C2 ? row.c : col, k.sid, !!fl, !!(live || (cs.pop && T < cs.pop.t && k.t === 'n' && k.u === cs.pop.u)), k.t === 'n' && !k.edit ? frac(k.v) : null, k.u]; };
+      return [txt(k, cs.phase === 'edit' && i === r.length - 1), fl ? (((T * 5) | 0) % 2 ? WHITE : k.sid && k.sc ? k.sc : row.lvl && row.c ? row.c : GREY) :      /* tout clignote pareil, signes compris : blanc, couleur de base, blanc… */
+        live || (cs.pop && T < cs.pop.t && k.t === 'n' && k.u === cs.pop.u) ? (((T * 6) | 0) % 2 ? WHITE : k.sid && k.sc ? k.sc : row.lvl && row.c ? row.c : GREY) : row.lvl && col === C2 ? row.c : col, k.sid, !!fl, !!(live || (cs.pop && T < cs.pop.t && k.t === 'n' && k.u === cs.pop.u)), k.t === 'n' && !k.edit ? frac(k.v) : null, k.u]; };
     // ligne composée (crochets écrits à la suite) : chaque élément garde la couleur et le clignotement de l'élément d'origine ; le crochet prend la couleur de son scanner
     const mk = rows => { const lastD = rows[rows.length - 1], blink = ((T * 5) | 0) % 2; return rows.map(row => { if (!row.comp) return row.K.map((k, i) => tokItem(row, i));
         const its = row.K.map((k, j) => tokItem(row.src[j].row, row.src[j].i)), open = {};
         row.src.forEach((sr, j) => { if (!sr.br) return; if (open[sr.br] === undefined) { open[sr.br] = j; return; } const a = open[sr.br]; if (its[a][3] && its[j][3]) for (let q = a + 1; q < j; q++) its[q][3] = true; });      // un crochet entier clignote : son contenu aussi
-        return its.map((it, j) => { const sr = row.src[j], c = row.col[j];
-          if (it[3]) it[1] = blink ? WHITE : sr.row.K[sr.i].sid ? sr.row.K[sr.i].sc : c || GREY;      /* un nombre venu d'un crochet clignote entre le blanc et sa couleur, jamais en jaune */ else if (it[4]) { /* en train de clignoter (tracé en cours) : on garde le blanc, signes d'opération compris */ } else if (c && (it[1] === GREY || it[1] === SCRW || sr.row.K[sr.i].t !== 'n')) it[1] = c; return it; }); }); };
+        return its.map((it, j) => { const sr = row.src[j], c = row.col[j]; it[7] = !!(row.under && row.under[j]);
+          if (it[3]) it[1] = blink ? WHITE : sr.row.K[sr.i].sid && sr.row.K[sr.i].sc ? sr.row.K[sr.i].sc : c || GREY;      /* un nombre venu d'un crochet clignote entre le blanc et sa couleur, jamais en jaune */ else if (it[4]) { /* en train de clignoter (tracé en cours) : on garde le blanc, signes d'opération compris */ } else if (c && (it[1] === GREY || it[1] === SCRW || sr.row.K[sr.i].t !== 'n')) it[1] = c; return it; }); }); };
     // Calculs des crochets à la suite : on réécrit à chaque étape tout le calcul de départ, le crochet en cours dans la couleur de son scanner (un crochet dans un crochet : une autre couleur)
     let brN = 0;
     const inlineRows = () => { const sub = new Map(), kid = new Map();      // ligne -> { méta, couleur } de sa page ; ligne d'ouverture -> page ouverte
-      const reg = (rows, meta, closed) => { if (!rows.length || !meta || !meta.row) return; const o = { rows, meta, c: rows[0].c, closed }; for (const r of rows) sub.set(r, o); kid.set(meta.row, o); };
+      const reg = (rows, meta, closed) => { if (!rows.length || !meta || !meta.row) return; const o = { rows, meta, c: rows[0].c, closed, imp: !!(meta.row.K[meta.i0] && meta.row.K[meta.i0].imp) }; for (const r of rows) sub.set(r, o); kid.set(meta.row, o); };
       for (const k in cs.subs) reg(cs.subs[k], cs.subMeta[k], true);
       cs.stack.forEach((f, d) => reg(cs.hist.filter(r => r.lvl === d + 1), { row: f.srcRow, i0: f.bi, i1: f.mi }, false));
       const full = row => { const o = sub.get(row); if (!o) return { K: row.K, src: row.K.map((k, i) => ({ row, i })), col: row.K.map(() => null) };
@@ -1527,7 +1529,8 @@ function drawHUD() {
         return { K: [...P.K.slice(0, a), ...parts.map(q => q.k), ...P.K.slice(z + 1)], src: [...P.src.slice(0, a), ...parts.map(q => q.src), ...P.src.slice(z + 1)], col: [...P.col.slice(0, a), ...parts.map(q => q.col), ...P.col.slice(z + 1)] }; };
       const out = [], emit = row => { const chain = []; let t = row; while (kid.get(t)) { const o = kid.get(t); chain.push(o); t = o.rows[0]; }      // crochets ouverts depuis cette ligne, du plus extérieur au plus intérieur
         const F = full(t);
-        out.push({ K: F.K, src: F.src, col: F.col, comp: true, lvl: 0, of: row });
+        const pgT = sub.get(t), under = pgT && pgT.imp && t.K.length === 3 ? F.src.map(sr => sr.row === t) : null;      /* suite de × et ÷ : un trait sous l'opération traitée sur cette ligne */
+        out.push({ under, K: F.K, src: F.src, col: F.col, comp: true, lvl: 0, of: row });
         for (let c = chain.length - 1; c >= 0; c--) { const o = chain[c]; o.rows.forEach((r, i) => { if (i && !(o.closed && i === o.rows.length - 1 && r.K.length === 1) && !rowHidden(r)) emit(r); }); } };      // la dernière ligne d'un crochet refermé (son nombre) est la ligne suivante du calcul
       for (const r of cs.hist) if (!r.lvl && !rowHidden(r)) emit(r);
       return out; };
@@ -1541,8 +1544,8 @@ function drawHUD() {
             x += 6 * k; continue; }
           const f = FONT[ch]; if (f) for (let i = 0; i < 35; i++) if (f[i] === '#') g.fillRect(Math.round(x + (i % 5) * k), Math.round(y + ((i / 5) | 0) * k), d, d); x += 6 * k; } return x; };
       if (g === cx) edX = [];
-      lines.forEach((l, li) => { const row = rows[li]; let x = ox + 2 * k; if (li && !row.head) put('=', x, row.lvl ? row.c : GREY); x += 12 * k;
-        for (const it of l) { const [st, c, sid] = it, x0 = x;
+      lines.forEach((l, li) => { const row = rows[li]; let x = ox + 2 * k; if (li && !row.head) put('=', x, row.lvl && row.c ? row.c : GREY); x += 12 * k;
+        l.forEach((it, ii) => { const [st, c, sid] = it, x0 = x;
           if (sid && sid === hovSid && cs.phase !== 'edit') { g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(Math.round(x0 - k), Math.round(y - 2 * k), Math.round(st.length * 6 * k + k), Math.round(11 * k)); }
           if (run && c === WHITE && /^\s*[x\/+\-]\s*$/.test(st)) { const q = st.trim() + '|' + mode + '|' + cs.stack.length; opWhite[q] = (opWhite[q] || 0) + 1; }
           const opD = !sid && it[6] !== undefined && /^\s*[x\/]\s*$/.test(st) && demoOK(it[6]);
@@ -1551,7 +1554,7 @@ function drawHUD() {
           if (g === cx && cs.phase === 'edit' && li === 0) { if (!edX.length) edX.push(x0); edX.push(x); }
           if (!sid && it[5] && it[6] !== undefined && cs.phase !== 'edit' && fracWhy(it[6], lines)) { g.fillStyle = c; const uy = Math.round(y + 13 * k); for (let ux = Math.round(x0 + 12 * k); ux < x - 7 * k; ux += 2 * d) g.fillRect(ux, uy, d, d);
             hs.push({ x0, x1: x, y0: y - 5 * k, y1: y + 13 * k, fr: it[6] }); }
-          if (sid && cs.phase !== 'edit') { hs.push({ x0, x1: x, y0: y - 2, y1: y + h - 2, sid }); g.fillStyle = c; const uy = Math.round(y + (it[5] ? 13 : 8) * k); for (let u = x0; u < x - 2 * k; u += 2 * k) g.fillRect(Math.round(u), uy, d, d); } }
+          if (sid && cs.phase !== 'edit') { hs.push({ x0, x1: x, y0: y - 2, y1: y + h - 2, sid }); g.fillStyle = c; const uy = Math.round(y + (it[5] ? 13 : 8) * k); for (let u = x0; u < x - 2 * k; u += 2 * k) g.fillRect(Math.round(u), uy, d, d); }   if (it[7]) { g.fillStyle = GREY; const uy = Math.round(y + 10 * k), xa = Math.round(x0 + (l[ii - 1] && l[ii - 1][7] ? 0 : k)), xb = Math.round(x - (l[ii + 1] && l[ii + 1][7] ? 0 : 2 * k)); g.fillRect(xa, uy, xb - xa, d); if (!(l[ii - 1] && l[ii - 1][7])) g.fillRect(xa, uy - d, d, d); if (!(l[ii + 1] && l[ii + 1][7])) g.fillRect(xb - d, uy - d, d, d); } });
         y += h; }); return hs; };
     const sc = sc0, Wp = Math.max(60, sc.clientWidth - 10), big = Math.max(1.5, Math.min(Wp / 83, sc.clientHeight / 40));   // au moins trois lignes visibles
     const rows = cs.phase === 'edit' ? [{ K: cs.toks, lvl: 0 }] : cs.winMode ? cs.hist.filter(r => !r.lvl && !rowHidden(r)) : inlineRows(); liveTok = []; const lines = mk(rows);
@@ -1582,7 +1585,7 @@ function drawHUD() {
       const n = list.length, ST = Math.max(8, Math.round(Hh / 14));
       list.forEach((w, i) => { w.lines = w.raw || mk(w.rows); w.x = 4 + 7 * i; w.w = Ww - w.x - 4; w.k = Math.max(.6, Math.min(big, fit(w.lines, w.w - 10))); w.h = w.lines.length * Math.ceil(lineU(w.lines) * w.k) + 18 + (lineU(w.lines) > 12 ? Math.ceil(6 * w.k) : 0); });
       const y0 = Math.max(Math.min(Hh * .2, 30), Hh - 4 - Math.max(...list.map((w, i) => w.h + ST * i)));
-      list.forEach((w, i) => { const c = w.rows[0].c; w.y = Math.round(y0 + ST * i);
+      list.forEach((w, i) => { const c = w.rows[0].c || GREY; w.y = Math.round(y0 + ST * i);
         if (w.y + w.h > Hh - 2) { w.h = Hh - 2 - w.y; w.k = Math.max(.5, Math.min(w.k, (w.h - 18) / ((lineU(w.lines) + (lineU(w.lines) > 12 ? 1 : 0)) * w.lines.length))); }   // trop haut : on rétrécit pour que tout tienne
         wx.fillStyle = '#000'; wx.fillRect(w.x + 3, w.y + 3, w.w, w.h); wx.fillStyle = c; wx.fillRect(w.x, w.y, w.w, w.h); wx.fillStyle = '#06180C'; wx.fillRect(w.x + 2, w.y + 8, w.w - 4, w.h - 10);
         if (w.view) { wx.fillStyle = '#06180C'; for (let u = 0; u < 5; u++) { wx.fillRect(w.x + w.w - 9 + u, w.y + 2 + u, 1, 1); wx.fillRect(w.x + w.w - 5 - u, w.y + 2 + u, 1, 1); } }   // petite croix : un toucher ailleurs referme
@@ -1890,6 +1893,7 @@ function drawBrackets() {
     return { x0: Math.round(AX - 36 + 10 * i - e), x1: Math.round(W - 40 - 10 * i + e), y0: sy(O + f.hi + 2.4), y1: sy(O + f.lo - 2.4), c: f.c }; });
   for (let i = zs.length - 2; i >= 0; i--) { zs[i].y0 = Math.min(zs[i].y0, zs[i + 1].y0 - 8); zs[i].y1 = Math.max(zs[i].y1, zs[i + 1].y1 + 8); }     // un crochet grandit avec celui qu'il contient
   zs.forEach(z => { z.y0 = Math.max(-9, z.y0); z.y1 = Math.min(H + 9, z.y1); });
+  { const keep = zs.filter((z, i) => !cs.stack[i].imp); zs.length = 0; zs.push(...keep); if (!zs.length) return; }      /* une suite de × et ÷ n'a pas de cadre : le décor reste tel quel */
   const around = (z, o, fn) => { const r = (x, y, w, h) => { if (w > 0 && h > 0) fn(x, y, w, h); };
     r(o.x0, o.y0, o.x1 - o.x0, z.y0 - o.y0); r(o.x0, z.y1, o.x1 - o.x0, o.y1 - z.y1); r(o.x0, z.y0, z.x0 - o.x0, z.y1 - z.y0); r(z.x1, z.y0, o.x1 - z.x1, z.y1 - z.y0); };
   const all = { x0: 0, x1: W, y0: 0, y1: H }, F = (x, y, w, h) => ctx.fillRect(x, y, w, h);
@@ -2124,7 +2128,8 @@ function termParts(T, sg) {
 }
 // Choix de l'étape suivante. Le véhicule porte toujours le dernier résultat : on avance terme après terme, de gauche à droite.
 // Un terme compliqué (produit ou crochet), surtout après un « − », est d'abord tracé par le drone, qui peut retourner tout le paquet de flèches.
-const topC = () => cs.stack.length ? cs.stack[cs.stack.length - 1].c : null;
+const topC = () => cs.stack.length ? cs.stack[cs.stack.length - 1].c : null, calcC = () => cs.stack.length ? cs.stack[cs.stack.length - 1].cc : null;
+const shade = hex => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * .6).toString(16).padStart(2, '0')).join('');      // même teinte, plus foncée : la flèche gardée de l'étape précédente
 // Chaque nombre a une identité (u) qu'il garde de ligne en ligne et de page en page tant qu'il n'est pas remplacé.
 // Quand une ligne s'écrit, tout nombre nouveau vient de ce qui a disparu de la ligne précédente de la même page (une opération, un crochet entier, ou le nombre réécrit) : c'est son origine.
 const pushLine = () => { cs.view = []; if (!cs.orig) { cs.orig = {}; cs.demos = {}; cs.demo = null; cs.resMove = false; cs.uN = 0; }
@@ -2132,7 +2137,7 @@ const pushLine = () => { cs.view = []; if (!cs.orig) { cs.orig = {}; cs.demos = 
   const fresh = cs.toks.filter(k => k.u === undefined); for (const k of cs.toks) if (k.u === undefined) k.u = ++cs.uN;
   if (prev) { const now = new Set(cs.toks.map(k => k.u)), gone = prev.K.map((k, i) => now.has(k.u) ? -1 : i).filter(i => i >= 0);
     if (gone.length) for (const k of fresh) if (k.t === 'n') cs.orig[k.u] = { row: prev, i0: gone[0], i1: gone[gone.length - 1] }; }
-  cs.hist.push({ K: cloneK(cs.toks), lvl, c: topC() });
+  cs.hist.push({ K: cloneK(cs.toks), lvl, c: calcC() });
   if (cs.flash && cs.flash.src) { const r = related(cs.flash.src); cs.flash.list = r.list; cs.flash.us = r.us; } };      // une flèche clignote encore : les nouvelles lignes suivent
 // Tout ce qui représente exactement une flèche. La flèche vaut un nombre (val, avec son sens) et correspond à un morceau du calcul (un nombre, un produit, un crochet…).
 // On suit ce morceau partout : sa forme sur la ligne d'avant et sur la ligne d'après de la même page (tant qu'il n'est pas absorbé dans un calcul plus grand),
@@ -2180,27 +2185,28 @@ function related(src) {
 // ---- sous-programmes : un crochet n'est jamais calculé directement. La scène se fige (« mode scanner »), l'origine est déplacée
 // sur le véhicule, et un drone fait le calcul du crochet comme le ferait le véhicule. Au retour, le crochet est remplacé par le nombre obtenu.
 function openSub(b, m) {
-  const f = { srcRow: cs.hist[cs.hist.length - 1], toks: cs.toks, last: cs.last, started: cs.started, pos, traces, nextCi, baseCi, ORG, form, vx: VX, b, m, c: LV[cs.colN++ % LV.length] };
+  const f = { srcRow: cs.hist[cs.hist.length - 1], toks: cs.toks, last: cs.last, started: cs.started, pos, traces, nextCi, baseCi, ORG, form, vx: VX, b, m, imp: !!cs.toks[b].imp };
+  { let encl = null; for (const q of cs.stack) if (!q.imp) encl = q.c; f.cc = f.imp ? encl : null; f.c = f.imp ? (encl || C2) : LV[cs.colN++ % LV.length]; if (!f.imp) f.cc = f.c; }      /* suite de × et ÷ : pas de couleur propre (jaune du véhicule, ou couleur du crochet qui la contient), pas de cadre */
   { const r = f.srcRow, ixU = j => { const u = cs.toks[j] && cs.toks[j].u, i = r && u !== undefined ? r.K.findIndex(k => k.u === u) : -1; return i < 0 ? j : i; }; f.bi = ixU(b); f.mi = ixU(m); }
   if (!cs.stack.length) ORG += pos;           // le repère est toujours le véhicule : le 0 d'un crochet, même imbriqué, est sur lui
   cs.stack.push(f); baseCi = nextCi; pos = 0; traces = []; form = 'scan'; puff = .3;
   colKeep = Math.max(colKeep, nextCi + Math.min(6, cs.toks.slice(b, m + 1).filter(q => q.t === 'n').length));      // dès l'ouverture, la place pour toutes les flèches de ce scanner
   cs.toks = cloneK(f.toks.slice(b + 1, m)); cs.last = null; cs.started = false; cs.comb = null; cs.cur = null; cs.hot = null;
   run = null; done = false; segs = []; ends = []; offEnd = null; drone.on = false;
-  cs.view = []; cs.hist.push({ K: cloneK(cs.toks), lvl: cs.stack.length, c: topC(), head: true });
+  cs.view = []; cs.hist.push({ K: cloneK(cs.toks), lvl: cs.stack.length, c: calcC(), head: true });
   [0, 1, 2].forEach(i => beep(900 + i * 300, .06, .04, i * .07, 'triangle')); cs.wait = 1.3;
 }
 function closeSub() {
-  const v = cs.toks[0].v, fc = topC(), tpf = cs.stack[cs.stack.length - 1]; cs.closing = { t0: T, c: fc, O: ORG, lo: tpf.lo || 0, hi: tpf.hi || 0, v, i: cs.stack.length - 1 };
+  const v = cs.toks[0].v, fc = topC(), tpf = cs.stack[cs.stack.length - 1]; cs.closing = tpf.imp ? null : { t0: T, c: fc, O: ORG, lo: tpf.lo || 0, hi: tpf.hi || 0, v, i: cs.stack.length - 1 };
   const snap = { stack: cs.stack.slice(), ORG, pos, traces: traces.slice(), nextCi, baseCi, demo: tpf.qdemo ? { st: tpf.qdemo } : null }, f = cs.stack.pop();
   ORG = f.ORG; pos = f.pos; traces = f.traces; nextCi = f.nextCi; baseCi = f.baseCi; form = f.form; puff = .3;
   let h0 = cs.hist.length - 1; while (h0 > 0 && !(cs.hist[h0].head && cs.hist[h0].lvl === cs.stack.length + 1)) h0--;
   const sid = ++cs.sidN; cs.subs[sid] = cs.hist.splice(h0); cs.snaps[sid] = snap; cs.subMeta[sid] = { row: f.srcRow, i0: f.bi, i1: f.mi };   // et l'image du scanner, pour la revoir              // ses lignes sont repliées : on les rouvre en touchant le nombre
-  f.toks.splice(f.b, f.m - f.b + 1, { t: 'n', v, sid, sc: fc, imp: !!f.toks[f.b].imp });           // un nombre comme un autre : c'est le véhicule qui fait la suite ; sid = page de calcul à rouvrir
+  f.toks.splice(f.b, f.m - f.b + 1, { t: 'n', v, sid, sc: tpf.imp ? (tpf.cc || undefined) : fc, imp: !!f.toks[f.b].imp });           // un nombre comme un autre : c'est le véhicule qui fait la suite ; sid = page de calcul à rouvrir
   cs.toks = f.toks; cs.last = f.last; cs.started = f.started; cs.comb = null; cs.cur = null; cs.hot = [f.b, f.b];
   { const K = f.toks, nx = K[f.b + 2];      /* suite de multiplications : le scanner suivant repart du bout de la flèche du précédent, qui reste affichée ; elle sera unifiée, changera de couleur, puis sera complétée */
     if (K[f.b].imp && f.b === 0 && v !== 0 && cs.stack.length && K[1] && K[1].t === 'o' && 'x/'.includes(K[1].o) && nx && nx.t === 'n' && !nx.sub && Number.isInteger(nx.v) && nx.v !== 0 && Math.abs(nx.v) <= 30 && snap.traces.length) {
-      pos = v; K[0].pr = K[1].o === 'x' && nx.v >= 1; cs.last = K[0]; cs.started = true; const c0 = snap.traces[0].ci; traces = traces.concat(snap.traces.map(q => Object.assign({}, q, { col: q.col === C2 || q.col === C1 ? fc : q.col, ch: true, carry: true, ci: c0 }))); nextCi = Math.max(nextCi, c0 + 1); } }
+      pos = v; K[0].pr = K[1].o === 'x' && nx.v >= 1; cs.last = K[0]; cs.started = true; const c0 = snap.traces[0].ci; traces = traces.concat(snap.traces.map(q => Object.assign({}, q, { col: q.col === C2 || q.col === C1 ? shade(fc) : q.col, ch: true, carry: true, ci: c0 }))); nextCi = Math.max(nextCi, c0 + 1); } }
   run = null; done = false; segs = []; ends = []; offEnd = null; drone.on = false;
   pushLine(); if (cs.pop) cs.pop = { u: cs.toks[f.b] && cs.toks[f.b].u, t: T + 1.2 };      // le nombre qui vient de remplacer le crochet continue de clignoter un instant
   [2, 1, 0].forEach((i, n) => beep(900 + i * 300, .06, .04, n * .07, 'triangle')); cs.wait = 1.4;
