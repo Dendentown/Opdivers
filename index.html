@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 2 h 40</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 2 h 50</div>
 </div>
 <script>
 "use strict";
@@ -1661,7 +1661,7 @@ let colA = null, colB = null;     // couleur du crochet d'où vient chaque terme
 function play(keep, comb) { pan = 0; cs.demo = null; let swT = false;      // keep : dans une suite de calculs, le véhicule repart de là où il est ; comb : le produit ou quotient s'ajoute (ou se retranche) directement
   if (calc && cs.stack.length) { const tp = cs.stack[cs.stack.length - 1]; if (!tp.out) { tp.out = true; tp.tO = T + (tp.imp ? 0 : .2); if (!tp.imp) { beep(1300, .05, .04, .2, 'triangle'); beep(1750, .07, .04, .26, 'triangle'); } } }   // le drone du crochet ne sort qu'au moment de calculer
   const p0 = keep ? pos : 0; reset(keep); if (!calc) { colA = colB = null; srcSid = null; prodChain = null; quotChain = null; }
-  if (calc && !cs.stack.length) colA = colB = null;      /* les flèches du trajet du véhicule sont toujours jaunes, même quand le nombre vient d'un crochet */
+  if (calc) colA = colB = null;      /* une seule couleur par niveau : jaune pour le trajet du véhicule, la couleur du crochet à l'intérieur d'un crochet, même quand le nombre vient d'un autre crochet */
   if (!keep) { traces = []; nextCi = baseCi; }
   let ci = nextCi, g = null, flipAt = 0; const extra = []; const col = () => ci++;      // chaque flèche (ou chaîne de sauts) prend une nouvelle colonne
   const cp = jumpy() ? col() : -1;
