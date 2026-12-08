@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 2 h 20</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 2 h 30</div>
 </div>
 <script>
 "use strict";
@@ -2424,7 +2424,7 @@ for (const el of document.querySelectorAll('#pad button')) el.onclick = () => ca
     else if (cs.fracView != null) { cs.fracView = null; beep(800, .05, .04, 0, 'triangle'); }
     else if (best) { cs.noSnap = false; cs.snapKeep = null; cs.view.push(best.sid); beep(1200, .05, .04, 0, 'triangle');
       const mt = cs.subMeta[best.sid], impS = mt && mt.row && mt.row.K[mt.i0] && mt.row.K[mt.i0].imp;      /* résultat d'une multiplication ou d'une division d'une suite : l'opération qui l'a donné clignote dans le calcul */
-      if (impS) { let row = null, tk = null; for (const r of cs.hist.concat(...Object.values(cs.subs))) { const q = r.K.find(k => k.sid === best.sid); if (q) { row = r; tk = q; break; } }
+      { let row = null, tk = null;      /* vaut pour tout résultat de crochet, pas seulement pour les suites */ for (const r of cs.hist.concat(...Object.values(cs.subs))) { const q = r.K.find(k => k.sid === best.sid); if (q) { row = r; tk = q; break; } }
         if (tk && tk.u !== undefined) { const src = { us: [tk.u], extra: [], row, val: tk.v }, rel = related(src); cs.flash = { list: rel.list, us: rel.us, row, src, t: Infinity, bySid: true }; } } }
     else if (cs.view.length) { cs.noSnap = false; cs.snapKeep = null; if (cs.flash && cs.flash.bySid) cs.flash = null; cs.view.pop(); beep(800, .05, .04, 0, 'triangle'); } });
   scr.addEventListener('wheel', () => { setTimeout(() => { stick = scr.scrollTop >= over() - 2; }, 50); }, { passive: true });
