@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 20 h 40</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 20 h 50</div>
 </div>
 <script>
 "use strict";
@@ -738,15 +738,30 @@ function gPhase(g, i) { const ph = g.phases[i], n = ph.parts.length, last = i ==
   g.t0 = i ? .3 : .5; g.t1 = g.t0 + Math.min(2.4, .5 + .5 * (n - ph.pre)); g.noRot = !ph.flip; g.tr = g.t1 + (ph.flip ? .5 : 0); g.te = g.tr + (ph.flip ? 1 : .3);
   g.next = last ? Infinity : g.te + .55; g.leave = last ? g.te + .05 : Infinity; g.end = last ? g.te + .6 : Infinity; }
 const gAng = (g, t) => g.noRot || t < g.tr ? 0 : Math.PI * ease(Math.min(1, (t - g.tr) / (g.te - g.tr)));
+// terme fait de multiplications et de divisions à la suite, tracé par le drone : une étape par opération (sauts puis fusion, ou coupe en parts dont on garde une)
+function seqStage(seq, i) { const st = seq[i], first = i === 0, last = i === seq.length - 1; let g;
+  if (st.q) { g = mkQuot(st.ci, st.o, st.neg, st.a, st.b);
+    if (!first) { const sh = g.t1 - .15; for (const f of ['tc0', 'tc1', 'td0', 'td1', 'tr', 'te', 'leave', 'end']) g[f] -= sh; g.t0 = 0; g.t1 = .15; g.pre = 1; } }
+  else { g = mkGhost(st.parts, st.o, st.ci, 1); g.phases = [st]; gPhase(g, 0); delete g.phases; delete g.ph; if (!first) { const d = g.t0 - .3; for (const f of ['t0', 't1', 'tr', 'te', 'leave', 'end']) g[f] -= d; } }
+  if (!last) { g.next = g.te + .55; g.leave = Infinity; g.end = Infinity; }
+  g.seq = seq; g.si = i; return g; }
+function mkSeq(ch, o, ci, neg, extra) { const F = ch.F, O = ch.O, bad = v => !Number.isInteger(v) || Math.abs(v) > 30, seq = []; let R = F[0];
+  for (let i = 0; i < O.length; i++) { const f = F[i + 1], last = i === O.length - 1, ng = neg && last;
+    if (O[i] === '/') { if (!bad(f) && f !== 0) seq.push({ q: true, a: R, b: f, neg: ng, o, ci }); else seq.push({ parts: [{ from: o, to: o + R / f }], flip: ng, pre: 0 }); extra.push(o + R, o - R); R /= f; }
+    else { let cn = f, len = R, pre = i ? 1 : 0; if (!i) { cn = F[0]; len = F[1]; if (cn < 0 && len > 0 && !bad(len)) { cn = F[1]; len = F[0]; } if (bad(cn) && !bad(len)) { const t = cn; cn = len; len = t; } }
+      const n = bad(cn) ? 1 : Math.abs(cn), L = bad(cn) ? len * Math.abs(cn) : len, parts = []; for (let j = 0; j < n; j++) parts.push({ from: o + j * L, to: o + (j + 1) * L });
+      seq.push({ parts, flip: (cn < 0) !== ng, pre: bad(cn) ? 0 : pre }); R *= f; extra.push(o + n * L, o - n * L); }
+    seq[seq.length - 1].o = o; seq[seq.length - 1].ci = ci; extra.push(o + R, o - R); }
+  return seqStage(seq, 0); }
 // quotient : la flèche du dividende est tracée, coupée en |b| parts égales, on n'en garde qu'une (retournée si le diviseur est négatif)
-function mkQuot(ci, o = 0, neg = false) {       // o : point de départ de la flèche ; neg : un demi-tour de plus (terme retranché)
+function mkQuot(ci, o = 0, neg = false, a0 = a, b0 = b) { const a = a0, b = b0;       // o : point de départ de la flèche ; neg : un demi-tour de plus (terme retranché)
   const nb = Math.abs(b), p1 = a / nb, tT = Math.min(2.4, Math.max(1, Math.abs(a) * .15)), rot = (b < 0) !== neg;
   const t1 = .5 + tT, tc0 = t1 + .5, tc1 = tc0 + Math.min(1.8, .4 * nb), td0 = tc1 + .5, td1 = td0 + .9, tr = td1 + .6, te = rot ? tr + 1 : td1 + .4;
-  return { kind: 'quot', nb, p1, o, parts: [{ from: o, to: o + p1 }], pv: o, ci, get px() { return CX(this.ci); }, total: a, t0: .5, t1, tc0, tc1, td0, td1, tr, te, noRot: !rot, leave: te + .05, end: te + .6, cuts: 0 };
+  return { kind: 'quot', a, nb, p1, o, parts: [{ from: o, to: o + p1 }], pv: o, ci, get px() { return CX(this.ci); }, total: a, t0: .5, t1, tc0, tc1, td0, td1, tr, te, noRot: !rot, leave: te + .05, end: te + .6, cuts: 0 };
 }
 function gTip(g, t) {
   if (g.kind !== 'quot') { const n = g.parts.length, f = gFrac(g, t) * n, j = Math.min(n - 1, Math.floor(f)), q = g.parts[j]; return { x: g.px, v: q.from + (q.to - q.from) * Math.min(1, f - j) }; }
-  if (g.kind === 'quot') return { x: g.px, v: g.o + (t < g.t1 ? a * gFrac(g, t) : t < g.td0 ? a : t < g.td1 ? a + (g.p1 - a) * ease((t - g.td0) / (g.td1 - g.td0)) : g.p1) };
+  if (g.kind === 'quot') return { x: g.px, v: g.o + (t < g.t1 ? g.a * gFrac(g, t) : t < g.td0 ? g.a : t < g.td1 ? g.a + (g.p1 - g.a) * ease((t - g.td0) / (g.td1 - g.td0)) : g.p1) };
   const f = gFrac(g, t), n = g.parts.length, j = Math.min(n - 1, Math.floor(f * n)); return { x: g.px, v: g.parts[0].from + g.total * f, f }; }
 // trappe du véhicule, toujours sur son flanc droit : [dx, dy] en pixels par rapport au centre
 const hatchOf = fm => fm === 'scan' ? [13, 0] : fm === 'boat' ? [9, -9] : fm === 'rocket' ? [0, -12] : fm === 'drill' ? [21, 0] : [15, 2];
@@ -1618,7 +1633,8 @@ function play(keep, comb) { pan = 0; let swT = false;      // keep : dans une su
   else if (comb && comb.parts) {   // le drone trace toutes les flèches du terme à partir du véhicule, retourne le paquet s'il est retranché, puis le véhicule suit
     const c = col(), P = comb.parts, o = comb.zero ? 0 : p0, pts = [o]; for (const d of P) pts.push(pts[pts.length - 1] + d);     // o : point de départ du tracé
     const sgn = comb.flip ? -1 : 1, mono = P.every(d => d > 0) || P.every(d => d < 0), end = o + sgn * (pts[pts.length - 1] - o);
-    if (comb.ghost) g = mkGhost(P.map((d, j) => ({ from: pts[j], to: pts[j + 1] })), o, c, Math.min(3, .5 + .6 * P.length));
+    if (comb.ghost && comb.ch) g = mkSeq(comb.ch, o, c, comb.flip, extra);
+    else if (comb.ghost) g = mkGhost(P.map((d, j) => ({ from: pts[j], to: pts[j + 1] })), o, c, Math.min(3, .5 + .6 * P.length));
     if (p0 === o) P.forEach((d, j) => segs.push({ from: o + sgn * (pts[j] - o), to: o + sgn * (pts[j + 1] - o), col: C2, ci: c }));      // le véhicule retrace les flèches une par une, même après un demi-tour : pas de résumé en une seule flèche
     else segs.push({ from: p0, to: end, afrom: o, quiet: p0 !== o, col: C2, ci: c });
     offEnd = end;
@@ -1700,7 +1716,7 @@ function play(keep, comb) { pan = 0; let swT = false;      // keep : dans une su
     if (all) { const vop = evS(row.K.slice(h[0], h[1] + 1)), t1 = endPos() - p0, t2 = endPos(), near = t => Math.abs(Math.abs(t) - Math.abs(vop)) < 6e-4; const [ta, tb] = Math.abs(p0 - a) < 6e-4 && !comb ? [t2, t1] : [t1, t2]; all.val = !isFinite(vop) ? undefined : near(ta) ? ta : near(tb) ? tb : vop; }      // ce que valent ensemble les flèches tracées (avec leur sens)      // flèches répétées : ensemble, elles valent l'opération entière et son résultat, pas chacun de ses nombres
     segs.forEach((q, i) => { q.src = one ? one[i] : all; }); }
   ends = segs.map(() => null); if (p0 !== 0 && segs.length && segs[0].afrom !== undefined) ends[0] = p0;
-  const vals = [0, p0, endPos()].concat(...segs.map(q => [q.from, q.to]), g && !comb ? [-endPos()] : [], g ? g.parts.map(q => q.to) : [], g && g.kind === 'quot' ? [g.o + a] : [], extra);
+  const vals = [0, p0, endPos()].concat(...segs.map(q => [q.from, q.to]), g && !comb ? [-endPos()] : [], g ? g.parts.map(q => q.to) : [], g && g.kind === 'quot' ? [g.o + g.a] : [], extra);
   ext = [Math.min(...vals), Math.max(...vals)];
   if (autoZ) { zi = 0; U = 10; autoZ = false; }
   if (jumpy()) while ((ext[1] - ext[0]) * U > H - 44 && zi < 8) { zoom(1); autoZ = true; }   // la vue dézoome seule si le trajet sort de l'écran
@@ -1716,8 +1732,9 @@ function update(dt) {
       if (run.t >= run.g.leave && !run.sw) { run.sw = true; beep(1500, .06, .04, 0, 'triangle'); beep(1100, .08, .04, .07, 'triangle'); }
       if (run.g.kind === 'quot') { const c = Math.min(run.g.nb - 1, Math.max(0, Math.floor((run.t - run.g.tc0) / (run.g.tc1 - run.g.tc0) * run.g.nb))); if (c > run.g.cuts) { run.g.cuts = c; beep(1900, .03, .05); beep(900, .04, .04, .03); } }
       if (calc && mode === 'diff' && !cs.comb && !run.oppL && run.t >= (run.g.te || run.g.leave)) { run.oppL = true; oppLine(); }      // le drone vient de retourner la flèche : la soustraction s'écrit comme l'addition de l'opposé
-      if (calc && cs.comb && cs.comb.s !== undefined) { if (run.t >= (run.g.td1 || run.g.t1)) termLines(0); if (!run.g.noRot && run.t >= run.g.te) termLines(1); }   // les lignes s'écrivent au fil du tracé
-      if (run.g.phases && run.t >= run.g.next) { chainStep(); gPhase(run.g, run.g.ph + 1); run.t = 0; run.g.fuseT = T + .5; beep(988, .07, .05); beep(1319, .1, .05, .07); }   // tout devient une seule flèche : le saut suivant
+      if (calc && cs.comb && cs.comb.s !== undefined && (!run.g.seq || run.g.si === run.g.seq.length - 1)) { if (run.t >= (run.g.td1 || run.g.t1)) termLines(0); if (!run.g.noRot && run.t >= run.g.te) termLines(1); }   // les lignes s'écrivent au fil du tracé
+      if (run.g.seq && run.t >= run.g.next) { run.g = seqStage(run.g.seq, run.g.si + 1); run.t = 0; run.sw = false; run.g.fuseT = T + .5; beep(988, .07, .05); beep(1319, .1, .05, .07); }      /* étape suivante du terme : la flèche obtenue sert à la multiplication ou à la division suivante */
+      else if (run.g.phases && run.t >= run.g.next) { chainStep(); gPhase(run.g, run.g.ph + 1); run.t = 0; run.g.fuseT = T + .5; beep(988, .07, .05); beep(1319, .1, .05, .07); }   // tout devient une seule flèche : le saut suivant
       else if (run.g.kind === 'quot' && run.g.phN && run.t >= run.g.next) {            // division suivante : la part gardée est la nouvelle flèche à couper
         const o = run.g; chainStep(); const ng = mkQuot(o.ci), sh = ng.t1 - .15, last = o.ph + 1 === o.phN - 1;
         for (const f of ['tc0', 'tc1', 'td0', 'td1', 'tr', 'te', 'leave', 'end']) ng[f] -= sh; ng.t0 = 0; ng.t1 = .15; ng.pre = 1; ng.ph = o.ph + 1; ng.phN = o.phN; ng.fuseT = T + .5;
@@ -1894,8 +1911,8 @@ function draw() {
     const g = run.g, t = run.stage === 'flip' ? run.t : 1e9, f = gFrac(g, t) * g.parts.length, ang = gAng(g, t);
     if (g.kind === 'quot' && t < g.td1) {          // flèche du dividende, traits de coupe, puis on ne garde que la première part
       const fade = t < g.td0 ? 1 : 1 - (t - g.td0) / (g.td1 - g.td0), x = g.px;
-      if (t < g.td0) { ctx.globalAlpha = .45; arrow(x, g.o, g.o + a * gFrac(g, t), GC); }
-      else { ctx.globalAlpha = .45 * fade; arrow(x, g.o + g.p1, g.o + a, GC); ctx.globalAlpha = .45; arrow(x, g.o, g.o + g.p1, GC); }
+      if (t < g.td0) { ctx.globalAlpha = .45; arrow(x, g.o, g.o + g.a * gFrac(g, t), GC); }
+      else { ctx.globalAlpha = .45 * fade; arrow(x, g.o + g.p1, g.o + g.a, GC); ctx.globalAlpha = .45; arrow(x, g.o, g.o + g.p1, GC); }
       ctx.globalAlpha = fade;
       for (let j = 1; j <= g.cuts; j++) { const y = Math.round(CY - (g.o + g.p1 * j + ORG - cam) * U); ctx.fillStyle = BLACK; ctx.fillRect(x - 6, y - 1, 13, 3); ctx.fillStyle = WHITE; ctx.fillRect(x - 5, y, 11, 1); }
       ctx.globalAlpha = 1;
@@ -2028,17 +2045,19 @@ function facEnd(K, i) { if (K[i].t !== '(') return i; let d = 0; for (let j = i;
 function termEnd(K, i) { let e = facEnd(K, i); while (e + 2 < K.length && K[e + 1].t === 'o' && 'x/'.includes(K[e + 1].o)) e = facEnd(K, e + 2); return e; }
 const okCount = v => Number.isInteger(v) && Math.abs(v) >= 1 && Math.abs(v) <= 30;
 // flèches que le drone trace pour un terme : un nombre = une flèche, un produit = des sauts, un crochet = les flèches de son contenu
-function chainParts(F) {
-  const bad = v => !Number.isInteger(v) || Math.abs(v) > 30; let cn = F[0], len = F[1], P, R = Math.abs(F[0] * F[1]), sg = 1;
+function chainParts(F, O) {
+  const bad = v => !Number.isInteger(v) || Math.abs(v) > 30; let P, R, sg = 1;
   for (const f of F) { if (!isFinite(f) || f === 0) return null; if (f < 0) sg = -sg; }
-  if (cn < 0 && len > 0 && !bad(len)) { cn = F[1]; len = F[0]; } if (bad(cn) && !bad(len)) { const t = cn; cn = len; len = t; }
-  P = bad(cn) ? [R] : Array(Math.abs(cn)).fill(Math.abs(len));
-  for (let i = 2; i < F.length; i++) { const n = Math.abs(F[i]); if (bad(F[i])) P = [R * n]; else for (let j = 1; j < n; j++) P.push(R); R *= n; }
-  return P.map(d => sg * d);
+  if (O && O[0] === '/') { R = Math.abs(F[0] / F[1]); P = [R]; }
+  else { let cn = F[0], len = F[1]; R = Math.abs(F[0] * F[1]); if (cn < 0 && len > 0 && !bad(len)) { cn = F[1]; len = F[0]; } if (bad(cn) && !bad(len)) { const t = cn; cn = len; len = t; }
+    P = bad(cn) ? [R] : Array(Math.abs(cn)).fill(Math.abs(len)); }
+  for (let i = 2; i < F.length; i++) { const n = Math.abs(F[i]); if (O && O[i - 1] === '/') { R /= n; P = [R]; } else { if (bad(F[i])) P = [R * n]; else for (let j = 1; j < n; j++) P.push(R); R *= n; } }
+  return P.map(d => sg * r4(d));
 }
+const termChain = T => (T.length > 3 || (T.length === 3 && T[1].o === '/')) && T.every((k, i) => i % 2 ? k.t === 'o' && 'x/'.includes(k.o) : k.t === 'n') && T.every(k => k.t !== 'n' || (isFinite(k.v) && k.v !== 0)) ? { F: T.filter((k, i) => i % 2 === 0).map(k => k.v), O: T.filter((k, i) => i % 2).map(k => k.o) } : null;
 function termParts(T, sg) {
   if (T.length === 1) return [sg * T[0].v];
-  if (T.length > 3 && T.every((k, i) => i % 2 ? k.o === 'x' : k.t === 'n')) { const P = chainParts(T.filter((k, i) => i % 2 === 0).map(k => k.v)); if (P) return P.map(d => sg * d); }
+  { const ch = termChain(T), P = ch && chainParts(ch.F, ch.O); if (P) return P.map(d => sg * d); }
   if (T.length === 3 && T[0].t === 'n' && T[2].t === 'n' && T[1].o === 'x') { let x = T[0].v, y = T[2].v; if ((!okCount(x) && okCount(y)) || (x < 0 && y > 0 && okCount(y))) { const z = x; x = y; y = z; }
     if (okCount(x)) return Array(Math.abs(x)).fill(sg * Math.sign(x) * y); }
   if (T[0].t === '(' && facEnd(T, 0) === T.length - 1) { const G = T.slice(1, -1), out = []; let i = 0, g2 = 1;
@@ -2161,14 +2180,14 @@ function calcStep() {
         const simple = T.length === 3 && T[0].t === 'n' && T[2].t === 'n';
         cs.hot = [i0, e];
         if (simple) { cs.cur = i0 + 1; cs.comb = { s: sg, i0, e, v }; mode = T[1].o === 'x' ? 'prod' : 'quot'; a = T[0].v; b = T[2].v; }
-        else { cs.cur = null; cs.comb = { s: sg, i0, e, v, parts: termParts(T, 1), flip: sg < 0, ghost: true }; mode = 'sum'; a = K[li].v; b = v; }
+        else { cs.cur = null; cs.comb = { s: sg, i0, e, v, parts: termParts(T, 1), ch: termChain(T), flip: sg < 0, ghost: true }; mode = 'sum'; a = K[li].v; b = v; }
         play(true, cs.comb); return;
       }
     }
   } else if (legal(1) && !K[0].sub && !K[2].sub) return go(1, false);                                                      // deux nombres simples pour commencer : on les traite directement
   // un terme (produit, crochet) précédé d'un « − » : le drone le trace à partir de 0, retourne tout le paquet, puis le véhicule le suit
   const droneFirst = (i0, e, sg = -1) => { const T = K.slice(i0, e + 1), v = evalToks(T); if (!isFinite(v)) return false;
-    cs.cur = null; cs.hot = [i0, e]; cs.comb = { s: sg, zero: true, i0, e, v, parts: termParts(T, 1), flip: sg < 0, ghost: true };
+    cs.cur = null; cs.hot = [i0, e]; cs.comb = { s: sg, zero: true, i0, e, v, parts: termParts(T, 1), ch: termChain(T), flip: sg < 0, ghost: true };
     mode = 'sum'; a = 0; b = v; play(!!cs.started, cs.comb); cs.started = true; return true; };
   // sinon : première opération du premier terme qui en contient une (crochets les plus intérieurs, puis × et ÷, puis + et −)
   let lo = 0, hi = K.length;
