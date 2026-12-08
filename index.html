@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 2 h 50</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 3 h 00</div>
 </div>
 <script>
 "use strict";
@@ -1935,6 +1935,7 @@ function tintSpr(d, col) { const key = col + '|' + (d.id || (d.id = TINT.size + 
   return TINT.get(key); }
 let arrowHits = [];               // flèches affichées : un toucher ramène à l'opération (ou au crochet) qui l'a produite
 let hovA = null, hovSid = null;   // flèche ou nombre survolé : il s'illumine un peu pour montrer qu'on peut le toucher
+const sameMove = (s1, s2) => s1 === s2 || (s1.us.some(u => cs.flash.us.has(u)) && Math.abs(s1.val - s2.val) < 1e-9);      // deux flèches ne vont ensemble que si elles représentent exactement le même déplacement (pas l'opposé)
 const hitA = (q, o, v1) => { if (q.src) arrowHits.push({ x: CX(q.ci), y0: sy(q.from + o), y1: sy(v1 + o), src: q.src, from: q.from, to: v1, o }); };
 function draw() {
   arrowHits = [];
@@ -2005,7 +2006,7 @@ function draw() {
     if (q.cuts) for (let j = 1; j <= q.cuts; j++) { const x = CX(q.ci), y = Math.round(CY - (q.from + q.p1 * j + ORG - cam) * U); ctx.fillStyle = BLACK; ctx.fillRect(x - 6, y - 1, 13, 3); ctx.fillStyle = WHITE; ctx.fillRect(x - 5, y, 11, 1); } ctx.globalAlpha = 1; }      /* flèche coupée en parts égales */                  // traces des étapes précédentes
   segs.forEach((q, i) => { if (ends[i] !== null && ends[i] !== undefined && !q.noArrow && !(q.wait && !q.fused)) { hitA({ ci: q.ci, from: q.afrom !== undefined ? q.afrom : q.from, src: q.src }, ORG, ends[i]); ctx.globalAlpha = GA; arrow(CX(q.ci), q.afrom !== undefined ? q.afrom : q.from, ends[i], q.fuseT > T && ((T * 12) | 0) % 2 ? WHITE : AC(q, SC)); ctx.globalAlpha = 1; } });
   for (const h of arrowHits) {      // la flèche touchée clignote (avec ses répétitions) ; la flèche survolée s'illumine
-    if (cs.flash && T < cs.flash.t && (h.src === cs.flash.src || h.src.us.some(u => cs.flash.us.has(u)))) { if (((T * 5) | 0) % 2) arrow(h.x, h.from, h.to, WHITE, h.o); }
+    if (cs.flash && T < cs.flash.t && sameMove(h.src, cs.flash.src)) { if (((T * 5) | 0) % 2) arrow(h.x, h.from, h.to, WHITE, h.o); }
     else if (h.src === hovA) { ctx.globalAlpha = .55; arrow(h.x, h.from, h.to, WHITE, h.o); ctx.globalAlpha = 1; } }
   if (scanFront) { scanFront(); scanFront = null; }
   if (drone.on) { const dv = alt(drone.v + ORG), d = dv >= SPACE - .5 ? DRONE.space : dv > .2 ? DRONE.air : dv <= GROUND - .01 ? DRONE.dig : DRONE.sea, g = drone.ang || 0;
@@ -2444,7 +2445,7 @@ let dragT = 0;
 cv.addEventListener('click', e => { if (performance.now() - dragT < 250) return;      // on vient de faire glisser l'image : ce n'est pas un toucher
   const best = pickArrow(e); if (!best) return;
   const src = best.src;
-  if (cs.flash && (cs.flash.src === src || src.us.some(u => cs.flash.us.has(u)))) {      // on retouche la flèche qui clignote : elle s'arrête
+  if (cs.flash && sameMove(src, cs.flash.src)) {      // on retouche la flèche qui clignote : elle s'arrête
     cs.flash = null; if (cs.noSnap) { cs.view = []; cs.noSnap = false; } beep(800, .05, .04, 0, 'triangle'); return; }
   const rel = related(src);
   const cur = snapSid(), inSnap = cur !== null && cs.snaps[cur];      // on regarde l'image d'un sous-programme : on y reste
