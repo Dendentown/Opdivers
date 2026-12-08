@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 19 h 45</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 20 h 15</div>
 </div>
 <script>
 "use strict";
@@ -1619,7 +1619,7 @@ function play(keep, comb) { pan = 0; let swT = false;      // keep : dans une su
     const c = col(), P = comb.parts, o = comb.zero ? 0 : p0, pts = [o]; for (const d of P) pts.push(pts[pts.length - 1] + d);     // o : point de départ du tracé
     const sgn = comb.flip ? -1 : 1, mono = P.every(d => d > 0) || P.every(d => d < 0), end = o + sgn * (pts[pts.length - 1] - o);
     if (comb.ghost) g = mkGhost(P.map((d, j) => ({ from: pts[j], to: pts[j + 1] })), o, c, Math.min(3, .5 + .6 * P.length));
-    if (mono && p0 === o) P.forEach((d, j) => segs.push({ from: o + sgn * (pts[j] - o), to: o + sgn * (pts[j + 1] - o), col: C2, ci: c }));
+    if (p0 === o) P.forEach((d, j) => segs.push({ from: o + sgn * (pts[j] - o), to: o + sgn * (pts[j + 1] - o), col: C2, ci: c }));      // le véhicule retrace les flèches une par une, même après un demi-tour : pas de résumé en une seule flèche
     else segs.push({ from: p0, to: end, afrom: o, quiet: p0 !== o, col: C2, ci: c });
     offEnd = end;
   }
@@ -1648,7 +1648,10 @@ function play(keep, comb) { pan = 0; let swT = false;      // keep : dans une su
     phases.push(mk(len, cn, 0)); let R = F[0] * F[1];
     for (let i = 2; i < F.length; i++) { phases.push(mk(R, F[i], 1)); R *= F[i]; }
     g = mkGhost(phases[0].parts, 0, cu, 1); g.phases = phases; g.phN = phases.length; gPhase(g, 0);
-    segs.push({ from: p0, to: R, afrom: 0, quiet: p0 !== 0, col: C2, ci: cu, ch: true, jn: 0, fast: true }); offEnd = R;      // un seul trajet, vif, le long de la flèche du drone
+    { const nL = phases[phases.length - 1].parts.length;      // le véhicule refait un par un les sauts de la dernière multiplication (ils accélèrent s'il y en a beaucoup)
+      if (p0 === 0 && nL > 1) for (let j = 0; j < nL; j++) segs.push({ from: j * R / nL, to: (j + 1) * R / nL, col: C2, ci: cu, ch: true, jn: j + 1 });
+      else segs.push({ from: p0, to: R, afrom: 0, quiet: p0 !== 0, col: C2, ci: cu, ch: true, jn: 0, fast: true }); }
+    offEnd = R;
   }
   else if (mode === 'prod') {
     const bad = v => !Number.isInteger(v) || Math.abs(v) > 30, cnt = v => Number.isInteger(v) && v >= 1 && v <= 30;
@@ -1727,9 +1730,10 @@ function update(dt) {
     else if (run.i >= segs.length) { if (run.t >= .8) finish(); }
     else {
       const s = segs[run.i], n = Math.abs(s.to - s.from), d = Math.sign(s.to - s.from);
-      if (run.stage === 'pre') { if (run.t >= (prod ? (run.i ? .3 * run.ps : .6) : .7)) { run.stage = n ? 'move' : 'post'; run.t = 0; run.k = 0; run.q = 0; ends[run.i] = s.from; } }
+      const ac = segs.length > 6 ? Math.min(4, 1 + Math.max(0, run.i - 4) * .3) : 1;      // beaucoup de flèches à tracer : au bout d'un moment, le tracé accélère
+      if (run.stage === 'pre') { if (run.t >= (prod ? (run.i ? .3 * run.ps : .6) : .7) / ac) { run.stage = n ? 'move' : 'post'; run.t = 0; run.k = 0; run.q = 0; ends[run.i] = s.from; } }
       else if (run.stage === 'move') {
-        const sd = s.fast ? Math.max(.02, Math.min(.5, 3 / n)) : prod ? Math.max(.04, Math.min(.5, 20 / run.units)) : Math.max(.01, Math.min(.5, 6 / n));
+        const sd = (s.fast ? Math.max(.02, Math.min(.5, 3 / n)) : prod ? Math.max(.04, Math.min(.5, 20 / run.units)) : Math.max(.01, Math.min(.5, 6 / n))) / ac;
         run.q += rdt / sd;
         const k = Math.min(Math.floor(n), Math.floor(run.q + .36));     // unité atteinte (0,64 du pas = trajet, le reste = pause)
         if (k > run.k) { run.k = k; if (T - (run.lastBeep || 0) > .07) { run.lastBeep = T; beep(note(((s.from + d * k) % 24 + 24) % 24 - 6), .1); } }
@@ -1737,7 +1741,7 @@ function update(dt) {
         pos = run.q >= n ? s.to : s.from + d * Math.min(n, fq + ease(u));
         ends[run.i] = pos;
         if (run.q >= n) { run.stage = 'post'; run.t = 0; run.q = 0; if (prod) { beep(880, .07, .05); beep(1175, .09, .05, .07); } }
-      } else if (run.t >= (prod ? .45 * run.ps : .5)) {
+      } else if (run.t >= (prod ? .45 * run.ps : .5) / ac) {
         run.i++; run.t = 0; run.stage = 'pre'; run.k = 0;
         if (run.i === 1 && mode === 'diff') { run.stage = 'flip'; run.ghost = true; run.g = mkGhost([{ from: a, to: a + b }], a, segs[1].ci, 1); beep(440, .08); }
         if (run.g && !run.fl && run.i === run.flipAt) { run.fl = true; run.ghost = true; run.stage = 'flip'; }
