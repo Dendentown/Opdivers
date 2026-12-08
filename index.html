@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 4 h 10</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 4 h 20</div>
 </div>
 <script>
 "use strict";
@@ -1436,7 +1436,7 @@ function drawVehicle() {
     if (run && run.stage !== 'flip' && run.i < segs.length) { const s = segs[run.i], dd = Math.sign(s.to - s.from), LC = lvCol(cs.stack.length);
       if (tp.imp) { /* étiquette fixe, plus bas */ }
       else if (mode === 'prod') { const jn = s.jn === undefined ? run.i + 1 : s.jn, k = run.stage === 'pre' ? jn - 1 : jn; if (k > 0) { const str = 'x' + k; text(str, SX + 12, top + 2, LC); } }
-      else if (run.stage !== 'pre' && dd && run.k > 0 && !s.quiet) { const str = (dd > 0 ? '+' : '-') + run.k; text(str, VX - (tw(str) >> 1), top - 11, LC); } }
+      else if (run.stage !== 'pre' && dd && run.k > 0 && !s.quiet) { const str = (dd > 0 ? '+' : '-') + run.k; text(str, SX + 12, top + 2, LC); } }
     return;
   }
   const inv = pos + ORG < -ER; ctx.save(); ctx.translate(VX, y); ctx.scale(ZS, inv ? -ZS : ZS); ctx.translate(-VX, -y);      // de l'autre côté de la Terre, le véhicule est retourné, comme tout le reste
@@ -1461,7 +1461,7 @@ function drawVehicle() {
   // compteur : unités parcourues (somme, différence) ou numéro du saut (produit)
   if (run && run.stage !== 'flip' && run.i < segs.length) { const s = segs[run.i], d = Math.sign(s.to - s.from);
     if (mode === 'prod') { const jn = s.jn === undefined ? run.i + 1 : s.jn, k = run.stage === 'pre' ? jn - 1 : jn; if (k > 0) { const str = 'x' + k; text(str, VX + Math.round(17 * ZS) + 2, Math.round(y) - 3, C2); } }      /* toujours à droite du véhicule */
-    else if (run.stage !== 'pre' && d && run.k > 0 && !s.quiet) { const str = (d > 0 ? '+' : '-') + run.k; text(str, VX - (tw(str) >> 1), top - 11, s.col); } }
+    else if (run.stage !== 'pre' && d && run.k > 0 && !s.quiet) { const str = (d > 0 ? '+' : '-') + run.k; text(str, VX + Math.round(17 * ZS) + 2, Math.round(y) - 3, s.col); } }      /* toutes les inscriptions sont à droite */
 }
 
 function drawWaves() {
