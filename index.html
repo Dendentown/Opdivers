@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 0 h 50</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 1 h 00</div>
 </div>
 <script>
 "use strict";
@@ -1403,7 +1403,8 @@ function drawVehicle() {
     let SX = VX;
     { let tgt = null, dir = 1, flyX = null, flyY = 0;
       if (run && (mode === 'prod' || mode === 'quot') && !cs.res) {
-        if (run.stage === 'flip' && run.g) { if (run.g.kind === 'quot') { tgt = run.g.px; dir = Math.sign(run.g.a) || 1; } else if (drone.on) { flyX = drone.x + drone.dir * 8 * Math.sin(drone.ang || 0); flyY = CY - (drone.v + ORG - cam) * U - drone.dir * 8 * Math.cos(drone.ang || 0); if (run.g.stay) { scanK = 1; scanX = run.g.px; scanDir = (run.g.noRot ? 1 : -1) * (Math.sign(run.g.total) || 1); } } }      /* il trace lui-même les flèches à retourner, et reste au bout pendant le demi-tour */
+        if (run.stage === 'flip' && run.g) { if (run.g.kind === 'quot' && !tp.imp) { tgt = run.g.px; dir = Math.sign(run.g.a) || 1; } else if (tp.imp || drone.on) { const g = run.g, tip = gTip(g, run.t), ta = gAng(g, run.t), ddx = tip.x - g.px, ddy = -(tip.v - g.pv) * U, co = Math.cos(ta), si = Math.sin(ta), dr = Math.sign(g.kind === 'quot' ? g.a : g.total) || 1, off = d.h * ZS / 2 + 5;      /* il suit exactement le bout de la flèche, y compris pendant le demi-tour */
+          flyX = g.px + ddx * co - ddy * si + dr * off * si; flyY = CY - (g.pv - (ddx * si + ddy * co) / U + ORG - cam) * U - dr * off * co; if (run.g.stay || run.g.jumpTo !== undefined) { scanK = 1; scanX = run.g.px; scanDir = (run.g.noRot ? 1 : -1) * dr; } } }      /* il trace lui-même les flèches à retourner, et reste au bout pendant le demi-tour */
         else if (segs.length) { const s = segs[Math.min(run.i, segs.length - 1)]; if (!s.noArrow && s.ci >= 0) { tgt = CX(s.ci); dir = Math.sign(s.to - s.from) || Math.sign(s.to - (s.afrom !== undefined ? s.afrom : 0)) || 1; } } }
       scanF += ((flyX !== null ? 1 : 0) - scanF) * .5; if (flyX !== null) { scanFX = flyX; scanFY = flyY; }
       const hold = tp.imp && tp.out && scanK > .5;      /* suite de × et ÷ : entre deux opérations, le drone reste au bout de sa flèche */
@@ -1414,7 +1415,7 @@ function drawVehicle() {
     if (tp.out) { // le drone du crochet sort par la trappe du véhicule, en grossissant, puis rejoint sa place
       const e = Math.max(0, Math.min(1, (T - tp.tO) / (tp.imp ? .35 : .7))), im = tp.imp ? d.c : tintSpr(d, lvCol(cs.stack.length));      /* dans une suite de × et ÷, c'est le drone habituel, sans teinte */
       if (e >= 1) { const top0 = top; scanFront = () => { const top = top0; dimg(im, SX, top + d.h / 2);
-        if (cs.res || (drone.on && run)) { const k = cs.res ? Math.min(1, (1 - cs.wait / cs.res.dur) * 8) : 1, al = Math.round(8 * k), ay = top - al;      // une antenne fine et longue sort par le haut, avec un petit voyant qui bipe
+        if (cs.res || (drone.on && run && !tp.imp)) { const k = cs.res ? Math.min(1, (1 - cs.wait / cs.res.dur) * 8) : 1, al = Math.round(8 * k), ay = top - al;      // une antenne fine et longue sort par le haut, avec un petit voyant qui bipe
           ctx.fillStyle = BLACK; ctx.fillRect(SX, ay, 1, al); ctx.fillRect(SX - 1, ay - 2, 3, 3); ctx.fillStyle = ((T * 8) | 0) % 2 ? BUB : WHITE; ctx.fillRect(SX, ay - 1, 1, 1); }  };      /* dessiné après les flèches : le drone passe devant */ }
       else if (e > 0) { const hd = hatchOf(v0.form), k = ease(e), sc = Math.min(1, .25 + e * 1.6) * ZS;
         const cxp = VX + hd[0] * (1 - k) + Math.sin(Math.PI * e) * 12, cyp = vy + hd[1] + (y + bob - vy - hd[1]) * k - Math.sin(Math.PI * e) * 5, w = Math.max(1, Math.round(im.width * sc)), h = Math.max(1, Math.round(im.height * sc));
@@ -2205,7 +2206,7 @@ function openSub(b, m) {
   { const r = f.srcRow, ixU = j => { const u = cs.toks[j] && cs.toks[j].u, i = r && u !== undefined ? r.K.findIndex(k => k.u === u) : -1; return i < 0 ? j : i; }; f.bi = ixU(b); f.mi = ixU(m); }
   if (!cs.stack.length) ORG += pos;           // le repère est toujours le véhicule : le 0 d'un crochet, même imbriqué, est sur lui
   cs.stack.push(f); baseCi = nextCi; pos = 0; traces = []; form = 'scan'; puff = .3; scanK = 0;
-  colKeep = Math.max(colKeep, nextCi + Math.min(6, cs.toks.slice(b, m + 1).filter(q => q.t === 'n').length));      // dès l'ouverture, la place pour toutes les flèches de ce scanner
+  colKeep = Math.max(colKeep, nextCi + (cs.toks[b].imp ? 1 : Math.min(6, cs.toks.slice(b, m + 1).filter(q => q.t === 'n').length)));      /* une suite de × et ÷ tient dans une seule colonne : le véhicule ne s'écarte que d'une flèche */      // dès l'ouverture, la place pour toutes les flèches de ce scanner
   cs.toks = cloneK(f.toks.slice(b + 1, m)); cs.last = null; cs.started = false; cs.comb = null; cs.cur = null; cs.hot = null;
   run = null; done = false; segs = []; ends = []; offEnd = null; drone.on = false;
   cs.view = []; cs.hist.push({ K: cloneK(cs.toks), lvl: cs.stack.length, c: calcC(), head: true });
