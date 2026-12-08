@@ -153,8 +153,8 @@
     </div>
     <div class="sep"></div>
     <div class="row" id="low">
-      <button id="mb" title="Menu">☰</button><button id="crnd" title="Calcul au hasard">?</button><button id="pg" title="Calculs des crochets : à la suite sur la même page, ou à part dans des fenêtres">▤</button><button id="snd" title="Son">♪</button><button id="spd" title="Vitesse">››</button>
-      <button id="z-" title="Dézoomer">⊖</button><button id="z+" title="Zoomer">⊕</button>
+      <button id="mb" title="Menu">☰</button><button id="crnd" title="Calcul au hasard">?</button><button id="pg" title="Calculs des crochets : à la suite sur la même page, ou à part dans des fenêtres"><svg viewBox="0 0 16 16" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" style="vertical-align:middle;pointer-events:none"><rect x="3" y="1.5" width="10" height="13"/><path d="M6 5.5h4M6 8h4M6 10.5h4" stroke-width="1.3"/></svg></button><button id="snd" title="Son">♪</button><button id="spd" title="Vitesse">››</button>
+      <button id="z-" title="Dézoomer"><svg viewBox="0 0 16 16" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" style="vertical-align:middle;pointer-events:none"><circle cx="7" cy="7" r="5.5" stroke-width="1.6"/><path d="M11.5 11.5l3.5 3.5" stroke-width="2.6"/><path d="M4.5 7h5" stroke-width="1.8"/></svg></button><button id="z+" title="Zoomer"><svg viewBox="0 0 16 16" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" style="vertical-align:middle;pointer-events:none"><circle cx="7" cy="7" r="5.5" stroke-width="1.6"/><path d="M11.5 11.5l3.5 3.5" stroke-width="2.6"/><path d="M4.5 7h5 M7 4.5v5" stroke-width="1.8"/></svg></button>
     </div>
   </div>
 </div>
@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 6 h 10</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 9 h 30</div>
 </div>
 <script>
 "use strict";
@@ -1339,8 +1339,8 @@ function drawAxis() {
   // nombres toujours bien visibles : 0, position en cours (en dézoom), résultat
   const big = [{ v: 0, col: C1 }];                                          // le 0 est toujours encadré en rouge, y compris dans un crochet
   if (run && sc === 2 && Math.round(pos + dO) !== 0) big.push({ v: Math.round(pos + dO), col: WHITE });
-  const shown = !done ? false : form === 'scan' && calc && cs.stack.length ? (cs.toks.length > 1 || (!!cs.res && 1 - cs.wait / cs.res.dur >= .3))      /* fin d'un crochet : le nombre ne s'encadre que lorsque la bulle est arrivée à côté */
-    : mode === 'quot' || drone.pinged || drone.doneT > 4;      /* sinon : seulement quand le drone est arrivé à côté du nombre */
+  const shown = !done ? false : form === 'scan' && calc && cs.stack.length ? (!!cs.res && 1 - cs.wait / cs.res.dur >= .3)      /* fin d'un crochet : le nombre ne s'encadre que lorsque la bulle est arrivée à côté */
+    : drone.pinged || drone.doneT > 4;      /* sinon : seulement quand le drone est arrivé à côté du nombre */
   if (shown && !(dO !== 0 && impTop())) { if (endPos() + dO === 0) big.length = 0; big.push({ v: endPos() + dO, col: blinkR ? CR : WHITE }); }      /* suite de × et ÷ qui ne part pas de 0 : on n'encadre pas le nombre où le drone arrive, il ne correspond à rien dans le calcul */
   const near = y => big.some(g => Math.abs(syR(g.v) - y) < (sc === 2 ? 14 : Number.isInteger(g.v) ? 1 : frac(g.v) ? 0 : 9));
   for (let v = Math.ceil(vBot / step) * step; v <= vTop; v += step) {
@@ -1383,7 +1383,7 @@ const zsc = () => VB * Math.max(.45, 1 - .11 * Math.max(0, Math.log2(10 / U)));
 // très dézoomé, un engin serait aussi gros qu'un continent : on ne l'affiche plus (un simple point marque la place du véhicule)
 const vHide = () => zi >= 4;
 function dimg(im, cxp, cyp) { if (vHide()) return; const z = zsc(), w = Math.max(1, Math.round(im.width * z)), h = Math.max(1, Math.round(im.height * z)); ctx.drawImage(im, Math.round(cxp - w / 2), Math.round(cyp - h / 2), w, h); }
-let sdX = null, sdV = 0, scanPY = 0;
+let sdX = null, sdV = 0, scanPY = 0, antX = 0, antY = 0, antT = -9;      /* bout de l'antenne du drone de crochet : la bulle en part et y revient toujours */
 const sgP = n => '(' + (n < 0 ? '-' : '+') + Math.abs(n) + ')';      // inscription à côté d'un drone : toujours le nombre avec son signe, entre parenthèses      // position lissée du drone (ou de la bulle) d'un crochet : il glisse d'un point à l'autre, jamais de saut
 const bubAt = (bx, by) => { for (let i = 0; i < 2; i++) { const rr = 2 + ((T * 10 + i * 3) % 6); ctx.globalAlpha = 1 - (rr - 2) / 7; ring(bx, by, rr, i ? WHITE : BUB); } ctx.globalAlpha = 1; disc(bx, by, 2, BLACK); ctx.fillStyle = BUB; ctx.fillRect(bx - 1, by - 1, 3, 3); ctx.fillStyle = WHITE; ctx.fillRect(bx - 1, by - 1, 1, 1); };      // la petite bulle d'un drone de crochet
 let scanK = 0, scanX = 0, scanDir = 1, scanF = 0, scanFX = 0, scanFY = 0, scanPX = 0, scanFront = null;      // drone d'un scanner pendant une multiplication ou une division : il se place au bout de la flèche qu'il construit ou qu'il réduit
@@ -1422,16 +1422,16 @@ function drawVehicle() {
       SX = Math.round(bx); top = Math.round(bt); scanPX = SX; }
     { const e0 = !tp.out ? 0 : tp.imp && tp.cc ? 1 : (T - tp.tO) / (tp.imp ? .35 : .7);
       if (e0 < 1) { sdX = VX; sdV = vAt(y + bob); }      /* il sort par la trappe : le lissage repart de là */
-      else { const tV = vAt(top + d.h / 2); if (sdX === null) { sdX = SX; sdV = tV; } else { const ddx = SX - sdX, ddy = (tV - sdV) * U, dist = Math.hypot(ddx, ddy); if (dist > .01) { const st = Math.min(dist, Math.min(7, Math.max(1, dist * .35))) / dist; sdX += ddx * st; sdV += (tV - sdV) * st; } }      /* jamais plus de 7 pixels par image : on le voit se déplacer */
+      else { const tV = vAt(top + d.h / 2); if (sdX === null) { if (tp.imp && tp.cc && T - antT < .3) { sdX = antX; sdV = vAt(antY); } else { sdX = SX; sdV = tV; } } else { const ddx = SX - sdX, ddy = (tV - sdV) * U, dist = Math.hypot(ddx, ddy); if (dist > .01) { const st = Math.min(dist, Math.min(7, Math.max(1, dist * .35))) / dist; sdX += ddx * st; sdV += (tV - sdV) * st; } }      /* jamais plus de 7 pixels par image : on le voit se déplacer */
         SX = Math.round(sdX); top = Math.round(CY - (sdV - cam) * U - d.h / 2); scanPX = SX; }
       scanPY = sdV; }
     if (tp.out) { // le drone du crochet sort par la trappe du véhicule, en grossissant, puis rejoint sa place
       const inB = tp.imp && !!tp.cc;      /* suite de × et ÷ à l'intérieur d'un crochet : c'est la petite bulle du drone du crochet qui fait le travail */
       const e = inB ? 1 : Math.max(0, Math.min(1, (T - tp.tO) / (tp.imp ? .35 : .7))), im = tp.imp ? d.c : tintSpr(d, lvCol(cs.stack.length));      /* dans une suite de × et ÷, c'est le drone habituel, sans teinte */
-      if (e >= 1) { const top0 = top; scanFront = () => { const top = top0; if (inB) { if (eI >= 0 && cs.stack[eI + 1]) { const f1 = cs.stack[eI + 1], up = f1.pos === 0 ? 24 : 0, dE = pickD(f1.ORG + f1.pos + up * ZS / U), ey = sy(f1.ORG + f1.pos) - Math.round(up * ZS) + Math.round(Math.sin(T * 5) * 1.2), at = Math.round(ey - dE.h * ZS / 2) - 4;      /* le drone du crochet, sorti au-dessus du véhicule, antenne dressée : c'est lui qui pilote la bulle */
+      if (e >= 1) { const top0 = top; if (!inB) { antX = SX; antY = Math.round(top + d.h / 2 - d.h * ZS / 2) - 5; antT = T; } scanFront = () => { const top = top0; if (inB) { if (eI >= 0 && cs.stack[eI + 1]) { const f1 = cs.stack[eI + 1], up = f1.pos === 0 ? 24 : 0, dE = pickD(f1.ORG + f1.pos + up * ZS / U), ey = sy(f1.ORG + f1.pos) - Math.round(up * ZS) + Math.round(Math.sin(T * 5) * 1.2), at = Math.round(ey - dE.h * ZS / 2) - 4; antX = VX; antY = at - 1; antT = T;      /* le drone du crochet, sorti au-dessus du véhicule, antenne dressée : c'est lui qui pilote la bulle */
             dimg(tintSpr(dE, cs.stack[eI].c), VX, ey); ctx.fillStyle = '#BCBCBC'; ctx.fillRect(VX, at, 1, 5); ctx.fillStyle = BLACK; ctx.fillRect(VX - 1, at - 2, 3, 3); ctx.fillStyle = ((T * 8) | 0) % 2 ? BUB : WHITE; ctx.fillRect(VX, at - 1, 1, 1); }
           if (!cs.res) bubAt(SX, Math.round(top + d.h / 2)); return; } dimg(im, SX, top + d.h / 2);
-        if (cs.res || (drone.on && run && !tp.imp)) { const k = cs.res ? Math.min(1, (1 - cs.wait / cs.res.dur) * 8) : 1, al = Math.round(4 * k), ay = Math.round(top + d.h / 2 - d.h * ZS / 2) - al;      /* la base de l'antenne touche toujours le drone, quelle que soit sa taille */      // une antenne fine et courte sort par le haut, avec un petit voyant qui bipe
+        if (cs.res || cs.bret || (drone.on && run && !tp.imp)) { const k = cs.res ? Math.min(1, (1 - cs.wait / cs.res.dur) * 8) : 1, al = Math.round(4 * k), ay = Math.round(top + d.h / 2 - d.h * ZS / 2) - al;      /* la base de l'antenne touche toujours le drone, quelle que soit sa taille */      // une antenne fine et courte sort par le haut, avec un petit voyant qui bipe
           ctx.fillStyle = '#BCBCBC'; ctx.fillRect(SX, ay, 1, al + 1); /* tige claire, visible aussi sur le ciel noir, qui descend jusqu'au drone */ ctx.fillStyle = BLACK; ctx.fillRect(SX - 1, ay - 2, 3, 3); ctx.fillStyle = ((T * 8) | 0) % 2 ? BUB : WHITE; ctx.fillRect(SX, ay - 1, 1, 1); }  };      /* dessiné après les flèches : le drone passe devant */ }
       else if (e > 0) { const hd = hatchOf(v0.form), k = ease(e), sc = Math.min(1, .25 + e * 1.6) * ZS;
         const cxp = VX + hd[0] * (1 - k) + Math.sin(Math.PI * e) * 12, cyp = vy + hd[1] + (y + bob - vy - hd[1]) * k - Math.sin(Math.PI * e) * 5, w = Math.max(1, Math.round(im.width * sc)), h = Math.max(1, Math.round(im.height * sc));
@@ -1858,8 +1858,8 @@ function update(dt) {
     if (vT > W - 26) { aT = Math.max(34, AX0 - (vT - (W - 26))); vT = W - 26; }
     const r = Math.min(1, dt * 5); axF += (aT - axF) * r; vxF += (vT - vxF) * r; AX = Math.round(axF); VX = Math.round(vxF); }
   // drone : sort par la trappe, trace la flèche transparente du mode différence, puis rentre
-  const hp = hatch(), hx = VX + hp[0], hv = pos - hp[1] / U;
-  const wx = hx + 13;                                       // point de passage : juste à droite de la trappe
+  const hp = hatch(), sA = form === 'scan' && T - antT < .3, hx = sA ? antX : VX + hp[0], hv = sA ? vAt(antY) - ORG : pos - hp[1] / U;      /* dans un crochet, la bulle part de l'antenne et y revient */
+  const wx = sA ? hx : hx + 13;                                       // point de passage : juste à droite de la trappe
   const g = run && run.g, flying = run && run.stage === 'flip' && run.t < g.leave;
   const waitQ = run && g && g.kind === 'quot' && (run.stage === 'pre' || run.stage === 'move' || (run.stage === 'flip' && !flying));   // quotient : le drone attend le véhicule au bout de la part
   let tx = hx, tv = hv, td = 0, ta = 0, snap = false;
@@ -1876,7 +1876,7 @@ function update(dt) {
     const tr = run.t >= g.t0 && run.t < g.t1, ro = run.t >= g.tr && run.t < g.te;
     if ((tr || ro) && T - drone.snd > .07) { drone.snd = T;
       beep(tr ? 1500 + 700 * gFrac(g, run.t) + (((T * 14) | 0) % 2) * 120 : 1300 + 900 * Math.sin(gAng(g, run.t)), .06, .03, 0, tr ? 'triangle' : 'sine'); }
-  } else if (done && mode !== 'quot') {                     // à l'arrivée, il ressort et va montrer le résultat sur la droite graduée
+  } else if (done) {                     // à l'arrivée, il ressort et va montrer le résultat sur la droite graduée
     drone.doneT = (drone.doneT || 0) + dt;
     if (!drone.on && drone.doneT >= .13) { drone.on = true; drone.home = false; drone.x = hx; drone.v = hv; drone.dir = 0;
       beep(1300, .05, .04, 0, 'triangle'); beep(1750, .07, .04, .06, 'triangle'); }
@@ -1886,7 +1886,7 @@ function update(dt) {
   } else if (drone.on && !drone.home) {                     // retour : il se présente à droite, puis rentre
     tx = wx; if (Math.abs(drone.x - wx) < 3 && Math.abs(drone.v - hv) * U < 3) drone.home = true;
   }
-  const want = flying || waitQ || drone.on || (done && mode !== 'quot' && drone.doneT < .3);                          // la trappe s'ouvre avant sa sortie et se referme après son retour
+  const want = flying || waitQ || drone.on || (done && drone.doneT < .3);                          // la trappe s'ouvre avant sa sortie et se referme après son retour
   if (want && drone.door === 0) beep(200, .04, .05);
   if (!want && drone.door === 1) beep(160, .05, .05);
   drone.door = Math.max(0, Math.min(1, drone.door + (want ? dt : -dt) / .13));
@@ -2030,6 +2030,7 @@ function draw() {
     if (cs.flash && T < cs.flash.t && sameMove(h.src, cs.flash.src)) { if (((T * 5) | 0) % 2) arrow(h.x, h.from, h.to, WHITE, h.o); }
     else if (h.src === hovA) { ctx.globalAlpha = .55; arrow(h.x, h.from, h.to, WHITE, h.o); ctx.globalAlpha = 1; } }
   if (scanFront) { scanFront(); scanFront = null; }
+  if (calc && cs.bret) { const r = cs.bret, e = (T - r.t0) / .35; if (e >= 1 || T - antT > .3) cs.bret = null; else { const k = ease(e), x0 = r.x, y0 = CY - (r.v - cam) * U; bubAt(Math.round(x0 + (antX - x0) * k), Math.round(y0 + (antY - y0) * k)); } }
   if (calc && cs.ret && snapLast === null) { const r = cs.ret, e = (T - r.t0) / .45; if (e >= 1) { cs.ret = null; beep(200, .04, .05); }      /* retour du drone vers la trappe du véhicule */
     else { const k = ease(e), base = cs.stack.length ? cs.stack[0] : null, vv = base ? base.ORG + base.pos : pos + ORG, hd = hatchOf(base ? base.form : form), hx = VX + hd[0], hy = sy(vv) + hd[1], x0 = r.x, y0 = Math.round(CY - (r.v - cam) * U), dv = alt(r.v),
         d = dv >= SPACE - .5 ? DRONE.space : dv > .2 ? DRONE.air : dv <= GROUND - .01 ? DRONE.dig : DRONE.sea, im = r.tint ? tintSpr(d, r.tint) : d.c, sc = zsc() * (1 - .7 * k), w = Math.max(1, Math.round(im.width * sc)), h = Math.max(1, Math.round(im.height * sc));
@@ -2046,7 +2047,7 @@ function draw() {
       ctx.globalAlpha = 1; disc(bx, by, 2, BLACK); ctx.fillStyle = BUB; ctx.fillRect(bx - 1, by - 1, 3, 3); ctx.fillStyle = WHITE; ctx.fillRect(bx - 1, by - 1, 1, 1); } }      // dans un crochet, rien ne sort pendant les calculs : la bulle ne vient qu'à la fin, pour le résultat
 
   if (cs.res && dp) {             // le crochet est calculé : la petite bulle part de l'antenne du drone et va simplement montrer le nombre trouvé sur la droite graduée
-    const X0 = scanK > .5 ? scanPX : VX, r = cs.res, p = Math.max(0, Math.min(1, 1 - cs.wait / r.dur)), zs = 1, tx = AX - 9 - labW(r.v) - 3 - zs - 9, yv = sy(ORG + r.v), ya = yv - 10;      // à gauche du nombre, comme le drone du véhicule
+    const fr = T - antT < .3, X0 = fr ? antX : scanK > .5 ? scanPX : VX, r = cs.res, p = Math.max(0, Math.min(1, 1 - cs.wait / r.dur)), zs = 1, tx = AX - 9 - labW(r.v) - 3 - zs - 9, yv = sy(ORG + r.v), ya = fr ? antY : yv - 10;      // à gauche du nombre, comme le drone du véhicule
     let bx, by; if (p < .3) { const u = ease(p / .3); bx = X0 + (tx - X0) * u; by = ya + (yv - ya) * u - Math.sin(Math.PI * u) * 10; } else if (p < .85) { bx = tx; by = yv; } else { const u = ease((p - .85) / .15); bx = tx + (X0 - tx) * u; by = yv + (ya - yv) * u - Math.sin(Math.PI * u) * 10; }
     bx = Math.round(bx); by = Math.round(by);
     for (let i = 0; i < 2; i++) { const rr = 2 + ((T * 10 + i * 3) % 6); ctx.globalAlpha = 1 - (rr - 2) / 7; ring(bx, by, rr, i ? WHITE : BUB); }
@@ -2266,6 +2267,7 @@ function closeSub() {
   const snap = { stack: cs.stack.slice(), ORG, pos, traces: traces.slice(), nextCi, baseCi, demo: tpf.qdemo ? { st: tpf.qdemo } : null }, f = cs.stack.pop();
   cs.ret = tpf.out && !(tpf.imp && tpf.cc) && sdX !== null ? { x: sdX, v: sdV, t0: T, tint: tpf.imp ? null : fc } : null;      /* le drone rentre dans le véhicule : on le voit revenir */
   ORG = f.ORG; pos = f.pos; traces = f.traces; nextCi = f.nextCi; baseCi = f.baseCi; form = f.form; puff = .3;
+  cs.bret = tpf.imp && tpf.cc && tpf.out && sdX !== null && !impTop() ? { x: sdX, v: sdV, t0: T } : null;      /* la bulle revient à l'antenne avant de disparaître */
   if (tpf.imp && tpf.cc && !impTop()) { sdX = VX; sdV = ORG + pos + (pos === 0 ? 24 * zsc() / U : 0); } else if (!impTop()) sdX = null;      /* la bulle a fini : le drone du crochet, sorti au-dessus du véhicule, reprend sa place en glissant */
   let h0 = cs.hist.length - 1; while (h0 > 0 && !(cs.hist[h0].head && cs.hist[h0].lvl === cs.stack.length + 1)) h0--;
   const sid = ++cs.sidN; cs.subs[sid] = cs.hist.splice(h0); cs.snaps[sid] = snap; cs.subMeta[sid] = { row: f.srcRow, i0: f.bi, i1: f.mi };   // et l'image du scanner, pour la revoir              // ses lignes sont repliées : on les rouvre en touchant le nombre
@@ -2282,7 +2284,7 @@ function closeSub() {
   if (tpf.imp) cs.wait = .4; else { [2, 1, 0].forEach((i, n) => beep(900 + i * 300, .06, .04, n * .07, 'triangle')); cs.wait = 1.4; }
 }
 function calcStep() {
-  const full = cs.toks; stripK(full);
+  const full = cs.toks; stripK(full); if (cs.res && cs.res.mid) cs.res = null;
   if (full.length <= 1 || !full.every(k => k.t !== 'n' || isFinite(k.v))) { if (cs.stack.length) {
       if (!cs.res && full.length === 1 && isFinite(full[0].v) && cs.stack[cs.stack.length - 1].out && !(impTop() && ORG !== axORG())) { { const du = impTop() ? 1.1 : 1.7; cs.res = { v: full[0].v, dur: du }; cs.wait = du; } cs.hot = [0, 0];      // d'abord la bulle trace la flèche du résultat
         for (let i = 0; i < (impTop() ? 2 : 6); i++) beep(900 + i * 140, .06, .035, .3 + i * .13, 'triangle'); return; }
@@ -2375,10 +2377,11 @@ function calcDone() {            // l'étape est finie : le calcul partiel est r
   if (c && c.s !== undefined) { termLines(2); cs.comb = null; cs.cur = null; }
   else { cs.last = { t: 'n', v: isFinite(r) ? r4(r) + 0 : NaN, pr: K[k].o === 'x' }; K.splice(k - 1, 3, cs.last); stripK(K); cs.cur = null; cs.hot = null; pushLine(); }
   if ((K.length <= 1 || !K.every(q => q.t !== 'n' || isFinite(q.v))) && !cs.stack.length) cs.phase = 'end'; else cs.wait = cs.stack.length && K.length <= 1 ? (impTop() ? .25 : 1.1) : 1.8;
+  if (cs.phase === 'run' && cs.stack.length && K.length > 1 && !impTop() && cs.last && isFinite(cs.last.v) && cs.stack[cs.stack.length - 1].out) cs.res = { v: endPos(), dur: 1.8, mid: true };      /* étape intermédiaire d'un crochet : la bulle va aussi montrer le nombre */
   { const i = K.indexOf(cs.last); if (cs.phase === 'run' && cs.last && cs.last.pr && i >= 0 && K[i + 1] && K[i + 1].o === 'x' && K[i + 2] && K[i + 2].t === 'n') cs.wait = .45; }     // multiplications d'affilée : la ligne s'écrit et les flèches fusionnent presque en même temps
 }
 // nouveau départ : le véhicule redevient un bateau, à 0, à sa place, vue normale
-function resetView() { pos = 0; ORG = 0; form = 'boat'; puff = 0; colKeep = 0; scanK = 0; scanF = 0; sdX = null; cs.ret = null; run = null; segs = []; ends = []; done = false; offEnd = null; drone.on = false; pan = 0; cs.closing = null; cs.comb = null; zi = 0; UT = 10; autoZ = false; }
+function resetView() { pos = 0; ORG = 0; form = 'boat'; puff = 0; colKeep = 0; scanK = 0; scanF = 0; sdX = null; cs.ret = null; cs.bret = null; run = null; segs = []; ends = []; done = false; offEnd = null; drone.on = false; pan = 0; cs.closing = null; cs.comb = null; zi = 0; UT = 10; autoZ = false; }
 function calcKey(k) {
   if (!calc) return;
   beep(k === '=' ? 880 : 620, .04, .03);
@@ -2567,7 +2570,8 @@ function randCalc() {
   $('sv').onclick = e => { e.stopPropagation(); if (L.classList.toggle('open')) show(); };
   L.addEventListener('pointerdown', e => e.stopPropagation()); L.addEventListener('pointerup', e => e.stopPropagation());
   document.addEventListener('pointerdown', e => { if (e.target !== $('sv') && !L.contains(e.target)) L.classList.remove('open'); }); }
-$('pg').onclick = () => { cs.winMode = !cs.winMode; cs.view = []; $('pg').classList.toggle('on', cs.winMode); $('pg').textContent = cs.winMode ? '▣' : '▤'; stick = true; };      // crochets : calculs à la suite (par défaut) ou dans des fenêtres à part
+const PGL = '<svg viewBox="0 0 16 16" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" style="vertical-align:middle;pointer-events:none"><rect x="3" y="1.5" width="10" height="13"/><path d="M6 5.5h4M6 8h4M6 10.5h4" stroke-width="1.3"/></svg>', PGW = '<svg viewBox="0 0 16 16" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" style="vertical-align:middle;pointer-events:none"><rect x="2" y="2" width="9" height="8" fill="currentColor" fill-opacity=".25"/><rect x="6" y="6" width="8" height="8" fill="currentColor"/></svg>';
+$('pg').onclick = () => { cs.winMode = !cs.winMode; cs.view = []; $('pg').classList.toggle('on', cs.winMode); $('pg').innerHTML = cs.winMode ? PGW : PGL; stick = true; };      // crochets : calculs à la suite (par défaut) ou dans des fenêtres à part
 $('crnd').onclick = () => { calcKey('c'); for (const k of randCalc()) calcKey(k); };      // le calcul s'écrit ; c'est « = » qui le lance
 $('rnd').onclick = () => { if (mode === 'quot') { const r6 = () => { let n = 0; while (!n) n = Math.round(rnd(-6, 6)); return n; }; const d = r6(); setAB(d * r6(), d); reset(); return; }      // « ? » choisit les nombres ; c'est ▶ qui lance
   const r = () => { let n = 0; const m = mode === 'prod' ? 6 : 10; while (!n) n = Math.round(rnd(-m, m)); return n; }; setAB(r(), r()); reset(); };
