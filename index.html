@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 22 h 50</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 23 h 00</div>
 </div>
 <script>
 "use strict";
@@ -1621,6 +1621,7 @@ function drawHUD() {
 /* ---------- logique ---------- */
 function reset(keep) { if (!keep) { if (!cs.stack.length) digMin = 0; pos = 0; } offEnd = null; run = null; done = false; segs = []; ends = []; ext = [0, 0]; drone.on = false; drone.doneT = 0; drone.pinged = false; }
 function finish() {
+  if (calc && cs.phase === 'run' && run && run.g && run.g.kind === 'quot' && !run.g.phN) { const g = run.g; traces.push({ ci: g.ci, from: g.o, to: g.o + g.a, col: g.col || C2, src: g.dsrc || null, alpha: .3, cuts: g.nb - 1, p1: g.p1 }); }      /* la grande flèche coupée reste visible, transparente, sous la part gardée */
   if (calc && cs.phase === 'run') segs.forEach((q, i) => { if (!q.noArrow && ends[i] !== null && ends[i] !== undefined) { const f = q.afrom !== undefined ? q.afrom : q.from; if (f !== q.to) traces.push({ ci: q.ci, from: f, to: q.to, col: q.col, ch: q.ch, src: q.src, kept: !!q.ksrc }); } });
   run = null; done = true; if (calc && cs.phase === 'run') { const n0 = cs.hist.length, sc0 = form === 'scan'; calcDone();
     if (!sc0 && form !== 'scan' && mode !== 'quot' && cs.hist.length > n0) cs.pend = { row: cs.hist[cs.hist.length - 1], t0: performance.now() };
@@ -1717,9 +1718,10 @@ function play(keep, comb) { pan = 0; cs.demo = null; let swT = false;      // ke
     else if (p0 !== 0) segs.push({ from: p0, to: 0, noArrow: true, quiet: true, col: C2, ci: cp });
     { const car = traces.filter(q => q.carry);      /* la flèche du scanner précédent est déjà là : elle s'unifie, change de couleur, et le drone la coupe directement */
       if (car.length) { const c0 = car[0].ci; for (const q of segs) { q.ci = c0; q.late = true; }
+        if (g && segs.length) { segs[0].from = segs[0].to; g.jumpTo = segs[0].to; }
         if (g) { g.ci = c0; const sh = g.t1 - .15 - 1.3; for (const f of ['tc0', 'tc1', 'td0', 'td1', 'tr', 'te', 'leave', 'end']) g[f] -= sh; g.t0 = 0; g.t1 = .15; g.pre = 1; g.hide = .8; g.col = car[0].col; } else traces = traces.filter(q => !q.carry);
         if (cp === ci - 1) ci--; } }
-    if (calc && g && g.kind === 'quot' && cs.stack.length && cs.toks.length === 3) { const row = cs.hist[cs.hist.length - 1], kd = cs.cur !== null ? cs.toks[cs.cur - 1] : null; cs.stack[cs.stack.length - 1].qdemo = { q: true, a, b, neg: false, o: 0, ci: g.ci, col: g.col || null, src: kd && kd.u !== undefined && row ? { us: [kd.u], extra: [], row, val: a } : null }; }      /* pour revoir toute l'animation de la division en rouvrant ce scanner */
+    if (calc && g && g.kind === 'quot' && cs.cur !== null) { const row = cs.hist[cs.hist.length - 1], kd = cs.toks[cs.cur - 1]; if (row && kd && kd.u !== undefined) g.dsrc = { us: [kd.u], extra: [], row, val: a }; }      /* la grande flèche représente le nombre qu'on partage */
   } else {
     let A = a, cA = colA || C2, cB = colB || C2;                                               // toutes les flèches en jaune, sauf celle d'un nombre calculé par un crochet : couleur du crochet
     if (mode === 'sum' && p0 !== 0 && p0 !== a && p0 === b) { A = b; cA = colB || C2; cB = colA || C2; if (srcSid) srcSid = [srcSid[1], srcSid[0]]; swT = true; }      // on part du terme où l'on se trouve déjà
@@ -1762,7 +1764,7 @@ function update(dt) {
         for (const f of ['tc0', 'tc1', 'td0', 'td1', 'tr', 'te', 'leave', 'end']) ng[f] -= sh; ng.t0 = 0; ng.t1 = .15; ng.pre = 1; ng.ph = o.ph + 1; ng.phN = o.phN; ng.fuseT = T + .5;
         if (!last) { ng.next = ng.te + .55; ng.leave = Infinity; ng.end = Infinity; }
         run.g = ng; run.t = 0; run.sw = false; beep(988, .07, .05); beep(1319, .1, .05, .07); }
-      else if (run.t >= run.g.end) { run.stage = 'pre'; run.t = 0;
+      else if (run.t >= run.g.end) { run.stage = 'pre'; run.t = 0; if (run.g.jumpTo !== undefined) pos = run.g.jumpTo;
         if (autoZ) { const lo = Math.min(0, pos, endPos()), hi = Math.max(0, pos, endPos());      // le drone a fini : si la vue avait reculé pour ses manipulations, elle se resserre sur le trajet qui reste
           while (zi > 0 && (hi - lo) * (10 / Math.pow(2, zi - 1)) <= H - 44) zoom(-1); if (zi === 0) autoZ = false; } }
     }
@@ -1937,27 +1939,28 @@ function draw() {
   if ((run && run.ghost && run.g) || dm) {
     const g = dm ? dm.g : run.g, t = dm ? dmT : run.stage === 'flip' ? run.t : 1e9, f = gFrac(g, t) * g.parts.length, ang = gAng(g, t);
     if (g.hide && !dm && t < g.hide) { /* la flèche gardée est encore affichée telle quelle */ }
-    else if (g.kind === 'quot' && t < g.td1) {          // flèche du dividende, traits de coupe, puis on ne garde que la première part
-      const fade = t < g.td0 ? 1 : 1 - (t - g.td0) / (g.td1 - g.td0), x = g.px;
-      const QC = g.col && GC !== WHITE ? g.col : GC;
-      if (t < g.td0) { ctx.globalAlpha = g.col ? 1 : .45; arrow(x, g.o, g.o + g.a * gFrac(g, t), QC); }
-      else { ctx.globalAlpha = .45 * fade; arrow(x, g.o + g.p1, g.o + g.a, QC); ctx.globalAlpha = .45; arrow(x, g.o, g.o + g.p1, GC); }
-      ctx.globalAlpha = fade;
+    else if (g.kind === 'quot' && t < g.td1) {          // la grande flèche est coupée ; une flèche de la couleur du scanner se pose dessus, puis le drone descend et la réduit à une part, pendant que la grande devient transparente
+      const x = g.px, QC = g.col && GC !== WHITE ? g.col : GC, base = g.col ? 1 : .45, k = t < g.td0 ? 0 : Math.min(1, (t - g.td0) / (g.td1 - g.td0));
+      ctx.globalAlpha = base + (.3 - base) * k; arrow(x, g.o, g.o + g.a * gFrac(g, t), QC);
+      ctx.globalAlpha = 1 - .3 * k;
       for (let j = 1; j <= g.cuts; j++) { const y = Math.round(CY - (g.o + g.p1 * j + ORG - cam) * U); ctx.fillStyle = BLACK; ctx.fillRect(x - 6, y - 1, 13, 3); ctx.fillStyle = WHITE; ctx.fillRect(x - 5, y, 11, 1); }
+      if (t >= g.td0) { ctx.globalAlpha = 1; arrow(x, g.o, g.o + g.a + (g.p1 - g.a) * ease(k), GC); }
       ctx.globalAlpha = 1;
     } else {
+    if (g.kind === 'quot' && !g.phN) { const x = g.px; ctx.globalAlpha = .3; arrow(x, g.o, g.o + g.a, g.col && GC !== WHITE ? g.col : GC); ctx.globalAlpha = .7;      /* la grande flèche coupée reste, transparente, sous la part gardée */
+      for (let j = 1; j < g.nb; j++) { const y = Math.round(CY - (g.o + g.p1 * j + ORG - cam) * U); ctx.fillStyle = BLACK; ctx.fillRect(x - 6, y - 1, 13, 3); ctx.fillStyle = WHITE; ctx.fillRect(x - 5, y, 11, 1); } }
     ctx.globalAlpha = .45;
     if (ang > 0 && ang < Math.PI) { ctx.save(); ctx.translate(g.px + .5, CY - (g.pv + ORG - cam) * U); ctx.rotate(ang); ctx.translate(-.5, 0);
       for (const q of g.parts) arrowPx(0, -(q.from - g.pv) * U, -(q.to - g.pv) * U, q.col && GC !== WHITE ? q.col : GC); ctx.restore(); }
     else g.parts.forEach((q, j) => { const k = Math.max(0, Math.min(1, f - j)); if (k <= 0) return;
       const v0 = q.from, v1 = q.from + (q.to - q.from) * k;
-      const pc = q.col && GC !== WHITE ? q.col : GC; ctx.globalAlpha = q.col && ang <= 0 ? 1 : .45; if (ang <= 0) arrow(g.px, v0, v1, pc); else arrow(g.px, 2 * g.pv - v0, 2 * g.pv - v1, pc); });
+      const pc = q.col && GC !== WHITE ? q.col : GC; ctx.globalAlpha = (q.col || g.kind === 'quot') && ang <= 0 ? 1 : .45; if (ang <= 0) arrow(g.px, v0, v1, pc); else arrow(g.px, 2 * g.pv - v0, 2 * g.pv - v1, pc); });
     ctx.globalAlpha = 1;
     }
   }
   for (const f of cs.stack.slice(-1)) { ctx.globalAlpha = .4; for (const q of f.traces) { arrow(CX(q.ci), q.from, q.to, AC(q, dp >= 2 ? cs.stack[dp - 2].c : null), f.ORG); hitA(q, f.ORG, q.to); } ctx.globalAlpha = 1; }      // traces des niveaux figés
-  for (const q of traces) { arrow(CX(q.ci), q.from, q.to, AC(q, SC)); hitA(q, ORG, q.to);
-    if (q.cuts) for (let j = 1; j <= q.cuts; j++) { const x = CX(q.ci), y = Math.round(CY - (q.from + q.p1 * j + ORG - cam) * U); ctx.fillStyle = BLACK; ctx.fillRect(x - 6, y - 1, 13, 3); ctx.fillStyle = WHITE; ctx.fillRect(x - 5, y, 11, 1); } }      /* flèche coupée en parts égales */                  // traces des étapes précédentes
+  for (const q of traces) { if (q.alpha) ctx.globalAlpha = q.alpha; arrow(CX(q.ci), q.from, q.to, AC(q, SC)); ctx.globalAlpha = q.alpha ? .7 : 1; hitA(q, ORG, q.to);
+    if (q.cuts) for (let j = 1; j <= q.cuts; j++) { const x = CX(q.ci), y = Math.round(CY - (q.from + q.p1 * j + ORG - cam) * U); ctx.fillStyle = BLACK; ctx.fillRect(x - 6, y - 1, 13, 3); ctx.fillStyle = WHITE; ctx.fillRect(x - 5, y, 11, 1); } ctx.globalAlpha = 1; }      /* flèche coupée en parts égales */                  // traces des étapes précédentes
   segs.forEach((q, i) => { if (ends[i] !== null && ends[i] !== undefined && !q.noArrow && !(q.wait && !q.fused)) { hitA({ ci: q.ci, from: q.afrom !== undefined ? q.afrom : q.from, src: q.src }, ORG, ends[i]); arrow(CX(q.ci), q.afrom !== undefined ? q.afrom : q.from, ends[i], q.fuseT > T && ((T * 12) | 0) % 2 ? WHITE : AC(q, SC)); ctx.globalAlpha = 1; } });
   for (const h of arrowHits) {      // la flèche touchée clignote (avec ses répétitions) ; la flèche survolée s'illumine
     if (cs.flash && T < cs.flash.t && (h.src === cs.flash.src || h.src.us.some(u => cs.flash.us.has(u)))) { if (((T * 5) | 0) % 2) arrow(h.x, h.from, h.to, WHITE, h.o); }
