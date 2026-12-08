@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 9 h 40</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 9 h 50</div>
 </div>
 <script>
 "use strict";
@@ -2022,6 +2022,7 @@ function draw() {
   }
   /* en entrant dans un crochet, les flèches du niveau du dessous ne sont plus affichées : on ne voit que celles du crochet */
   if (cs.guide && cs.guide.org === ORG && cs.guide.lvl === cs.stack.length && calc && cs.phase !== 'edit') { ctx.globalAlpha = .5; arrow(CX(cs.guide.ci), cs.guide.from, cs.guide.to, shade(cs.guide.col)); ctx.globalAlpha = 1; }
+  if (calc) for (let i = cs.stack.length - 1; i >= 0 && cs.stack[i].imp; i--) for (const q of cs.stack[i].traces) { ctx.globalAlpha = q.alpha || 1; arrow(CX(q.ci), q.from, q.to, AC(q, SC), cs.stack[i].ORG); ctx.globalAlpha = 1; }      /* pendant une suite de × et ÷, les flèches déjà tracées ne disparaissent pas */
   for (const q of traces) { ctx.globalAlpha = q.alpha ? (GA < 1 ? .22 : q.alpha) : GA; arrow(CX(q.ci), q.from, q.to, AC(q, SC)); ctx.globalAlpha = q.alpha ? .7 : 1; hitA(q, ORG, q.to);
     if (q.cuts) for (let j = 1; j <= q.cuts; j++) { const x = CX(q.ci), y = Math.round(CY - (q.from + q.p1 * j + ORG - cam) * U); ctx.fillStyle = BLACK; ctx.fillRect(x - 6, y - 1, 13, 3); ctx.fillStyle = WHITE; ctx.fillRect(x - 5, y, 11, 1); } ctx.globalAlpha = 1; }      /* flèche coupée en parts égales */                  // traces des étapes précédentes
   if (run && run.stage !== 'flip' && run.i < segs.length && segs[run.i].guide && !segs[run.i].noArrow) { const q = segs[run.i]; ctx.globalAlpha = .5; arrow(CX(q.ci), q.afrom !== undefined ? q.afrom : q.from, q.to, shade(AC(q, SC))); ctx.globalAlpha = 1; }      /* flèche venue d'une suite de × et ÷ : son repère sombre apparaît au moment où le véhicule commence à la tracer, juste là où il la trace */
@@ -2252,9 +2253,9 @@ function openSub(b, m) {
   f.neg = !!cs.toks[b].neg;           // le repère est toujours le véhicule : le 0 d'un crochet, même imbriqué, est sur lui
   if (f.imp) { let E = null; for (const q of cs.stack) if (!q.imp) E = q; if (E && !E.out) { E.out = true; E.tO = T; beep(1300, .05, .04, 0, 'triangle'); beep(1750, .07, .04, .06, 'triangle'); } }      /* le drone du crochet sort : sa bulle va faire la suite de × et ÷ */
   if (!(f.imp && cs.stack.length && cs.stack[cs.stack.length - 1].imp)) sdX = null;
-  cs.stack.push(f); baseCi = 0; nextCi = 0; pos = 0; traces = [];      /* dans un crochet, les flèches repartent de la colonne collée à la droite graduée */
+  cs.stack.push(f); if (f.imp) baseCi = nextCi; else { baseCi = 0; nextCi = 0; } pos = 0; traces = [];      /* une suite de × et ÷ se fait à côté des flèches déjà tracées, qui restent */      /* dans un crochet, les flèches repartent de la colonne collée à la droite graduée */
   form = 'scan'; puff = .3; scanK = 0;
-  colKeep = Math.max(colKeep, (cs.toks[b].imp ? 1 : Math.min(6, cs.toks.slice(b, m + 1).filter(q => q.t === 'n').length)));      /* une suite de × et ÷ tient dans une seule colonne : le véhicule ne s'écarte que d'une flèche */      // dès l'ouverture, la place pour toutes les flèches de ce scanner
+  colKeep = Math.max(colKeep, (cs.toks[b].imp ? nextCi + 1 : Math.min(6, cs.toks.slice(b, m + 1).filter(q => q.t === 'n').length)));      /* une suite de × et ÷ tient dans une seule colonne : le véhicule ne s'écarte que d'une flèche */      // dès l'ouverture, la place pour toutes les flèches de ce scanner
   cs.toks = cloneK(f.toks.slice(b + 1, m)); cs.last = null; cs.started = false; cs.comb = null; cs.cur = null; cs.hot = null;
   run = null; done = false; segs = []; ends = []; offEnd = null; drone.on = false;
   cs.view = []; cs.hist.push({ K: cloneK(cs.toks), lvl: cs.stack.length, c: calcC(), head: true });
