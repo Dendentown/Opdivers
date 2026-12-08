@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 0 h 20</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 0 h 30</div>
 </div>
 <script>
 "use strict";
@@ -1643,14 +1643,14 @@ function finish() {
   run = null; done = true; if (calc && cs.phase === 'run') { const n0 = cs.hist.length, sc0 = form === 'scan'; calcDone();
     if (!sc0 && form !== 'scan' && mode !== 'quot' && cs.hist.length > n0) cs.pend = { row: cs.hist[cs.hist.length - 1], t0: performance.now() };
     else if (cs.hist.length > n0 && cs.last) cs.pop = { u: cs.last.u, t: T + 1.6 }; }      // la ligne du résultat attend que le drone arrive près du nombre
-  [0, 4, 7, 12].forEach((k, i) => beep(523 * Math.pow(2, k / 12), .14, .05, i * .09)); }
+  if (!impTop()) [0, 4, 7, 12].forEach((k, i) => beep(523 * Math.pow(2, k / 12), .14, .05, i * .09)); }      /* pas de petite musique après chaque opération d'une suite de × et ÷ */
 let quotChain = null;             // divisions d'affilée : [dividende, diviseur, diviseur…] quand le drone fait toute la chaîne d'une traite
 let chainL = false;               // produit dont le premier facteur vient du scanner précédent d'une suite : sa flèche est le saut à répéter
 let prodChain = null;             // multiplications d'affilée : { cont : la suite d'un produit, flipNow : ce facteur change le sens, later : un changement de sens reste à venir }
 let srcSid = null;                // crochets d'où viennent les deux termes d'une somme ou d'une différence
 let colA = null, colB = null;     // couleur du crochet d'où vient chaque terme (sinon la flèche est jaune)
 function play(keep, comb) { pan = 0; cs.demo = null; let swT = false;      // keep : dans une suite de calculs, le véhicule repart de là où il est ; comb : le produit ou quotient s'ajoute (ou se retranche) directement
-  if (calc && cs.stack.length) { const tp = cs.stack[cs.stack.length - 1]; if (!tp.out) { tp.out = true; tp.tO = T + .2; beep(1300, .05, .04, .2, 'triangle'); beep(1750, .07, .04, .26, 'triangle'); } }   // le drone du crochet ne sort qu'au moment de calculer
+  if (calc && cs.stack.length) { const tp = cs.stack[cs.stack.length - 1]; if (!tp.out) { tp.out = true; tp.tO = T + (tp.imp ? 0 : .2); if (!tp.imp) { beep(1300, .05, .04, .2, 'triangle'); beep(1750, .07, .04, .26, 'triangle'); } } }   // le drone du crochet ne sort qu'au moment de calculer
   const p0 = keep ? pos : 0; reset(keep); if (!calc) { colA = colB = null; srcSid = null; prodChain = null; quotChain = null; }
   if (!keep) { traces = []; nextCi = baseCi; }
   let ci = nextCi, g = null, flipAt = 0; const extra = []; const col = () => ci++;      // chaque flèche (ou chaîne de sauts) prend une nouvelle colonne
@@ -1765,7 +1765,7 @@ function play(keep, comb) { pan = 0; cs.demo = null; let swT = false;      // ke
   if (autoZ) { zi = 0; U = 10; autoZ = false; }
   if (jumpy()) while ((ext[1] - ext[0]) * U > H - 44 && zi < 8) { zoom(1); autoZ = true; }   // la vue dézoome seule si le trajet sort de l'écran
   run = { gc: (mode === 'diff' || (comb && comb.opp)) && colB || null, i: 0, t: 0, k: 0, q: 0, stage: g && flipAt === 0 ? 'flip' : 'pre', flipAt, fl: flipAt === 0, g, ghost: !!g && flipAt === 0, units: Math.max(1, segs.reduce((q, p) => q + Math.abs(p.to - p.from), 0)), ps: Math.max(.15, Math.min(1, 8 / Math.max(1, segs.length))) };
-  beep(660, .06); beep(880, .08, .05, .07);
+  if (!impTop()) { beep(660, .06); beep(880, .08, .05, .07); }
 }
 function update(dt) {
   T += dt;
@@ -2316,7 +2316,7 @@ function calcDone() {            // l'étape est finie : le calcul partiel est r
   }
   if (c && c.s !== undefined) { termLines(2); cs.comb = null; cs.cur = null; }
   else { cs.last = { t: 'n', v: isFinite(r) ? r4(r) + 0 : NaN, pr: K[k].o === 'x' }; K.splice(k - 1, 3, cs.last); stripK(K); cs.cur = null; cs.hot = null; pushLine(); }
-  if ((K.length <= 1 || !K.every(q => q.t !== 'n' || isFinite(q.v))) && !cs.stack.length) cs.phase = 'end'; else cs.wait = cs.stack.length && K.length <= 1 ? 1.1 : 1.8;
+  if ((K.length <= 1 || !K.every(q => q.t !== 'n' || isFinite(q.v))) && !cs.stack.length) cs.phase = 'end'; else cs.wait = cs.stack.length && K.length <= 1 ? (impTop() ? .25 : 1.1) : 1.8;
   { const i = K.indexOf(cs.last); if (cs.phase === 'run' && cs.last && cs.last.pr && i >= 0 && K[i + 1] && K[i + 1].o === 'x' && K[i + 2] && K[i + 2].t === 'n') cs.wait = .45; }     // multiplications d'affilée : la ligne s'écrit et les flèches fusionnent presque en même temps
 }
 function calcKey(k) {
