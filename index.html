@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 5 h 20</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 5 h 30</div>
 </div>
 <script>
 "use strict";
@@ -1339,7 +1339,7 @@ function drawAxis() {
   // nombres toujours bien visibles : 0, position en cours (en dézoom), résultat
   const big = [{ v: 0, col: C1 }];                                          // le 0 est toujours encadré en rouge, y compris dans un crochet
   if (run && sc === 2 && Math.round(pos + dO) !== 0) big.push({ v: Math.round(pos + dO), col: WHITE });
-  if (done) { if (endPos() + dO === 0) big.length = 0; big.push({ v: endPos() + dO, col: blinkR ? CR : WHITE }); }
+  if (done && !(dO !== 0 && impTop())) { if (endPos() + dO === 0) big.length = 0; big.push({ v: endPos() + dO, col: blinkR ? CR : WHITE }); }      /* suite de × et ÷ qui ne part pas de 0 : on n'encadre pas le nombre où le drone arrive, il ne correspond à rien dans le calcul */
   const near = y => big.some(g => Math.abs(syR(g.v) - y) < (sc === 2 ? 14 : Number.isInteger(g.v) ? 1 : frac(g.v) ? 0 : 9));
   for (let v = Math.ceil(vBot / step) * step; v <= vTop; v += step) {
     const y = syR(v);
