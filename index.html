@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 1 h 30</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 1 h 40</div>
 </div>
 <script>
 "use strict";
@@ -1429,7 +1429,7 @@ function drawVehicle() {
         else { const k = !fl ? n : Math.max(g.pre || 0, Math.min(n, Math.ceil(gFrac(g, run.t) * g.parts.length - 1e-6))); str = k > 0 ? op + k : ''; } } scanFront = () => { if (prev) prev(); text(str, SX + 11, top0 + 1, WHITE); }; }      /* suite de × et ÷ : le drone porte l'opération qu'il est en train de faire */
     if (run && run.stage !== 'flip' && run.i < segs.length) { const s = segs[run.i], dd = Math.sign(s.to - s.from), LC = lvCol(cs.stack.length);
       if (tp.imp) { /* étiquette fixe, plus bas */ }
-      else if (mode === 'prod') { const jn = s.jn === undefined ? run.i + 1 : s.jn, k = run.stage === 'pre' ? jn - 1 : jn; if (k > 0) { const str = 'x' + k; text(str, SX + (SX !== VX ? 12 : -(tw(str) >> 1)), top + (SX !== VX ? 2 : -11), LC); } }
+      else if (mode === 'prod') { const jn = s.jn === undefined ? run.i + 1 : s.jn, k = run.stage === 'pre' ? jn - 1 : jn; if (k > 0) { const str = 'x' + k; text(str, SX + 12, top + 2, LC); } }
       else if (run.stage !== 'pre' && dd && run.k > 0 && !s.quiet) { const str = (dd > 0 ? '+' : '-') + run.k; text(str, VX - (tw(str) >> 1), top - 11, LC); } }
     return;
   }
@@ -1454,7 +1454,7 @@ function drawVehicle() {
   ctx.restore(); top = Math.round(y + ((inv ? y - 28 : top) - y) * ZS);
   // compteur : unités parcourues (somme, différence) ou numéro du saut (produit)
   if (run && run.stage !== 'flip' && run.i < segs.length) { const s = segs[run.i], d = Math.sign(s.to - s.from);
-    if (mode === 'prod') { const jn = s.jn === undefined ? run.i + 1 : s.jn, k = run.stage === 'pre' ? jn - 1 : jn; if (k > 0) { const str = 'x' + k; text(str, VX - (tw(str) >> 1), top - 11, C2); } }
+    if (mode === 'prod') { const jn = s.jn === undefined ? run.i + 1 : s.jn, k = run.stage === 'pre' ? jn - 1 : jn; if (k > 0) { const str = 'x' + k; text(str, VX + Math.round(17 * ZS) + 2, Math.round(y) - 3, C2); } }      /* toujours à droite du véhicule */
     else if (run.stage !== 'pre' && d && run.k > 0 && !s.quiet) { const str = (d > 0 ? '+' : '-') + run.k; text(str, VX - (tw(str) >> 1), top - 11, s.col); } }
 }
 
@@ -2003,7 +2003,9 @@ function draw() {
   if (scanFront) { scanFront(); scanFront = null; }
   if (drone.on) { const dv = alt(drone.v + ORG), d = dv >= SPACE - .5 ? DRONE.space : dv > .2 ? DRONE.air : dv <= GROUND - .01 ? DRONE.dig : DRONE.sea, g = drone.ang || 0;
     const dx = drone.x + drone.dir * 8 * Math.sin(g), dy = CY - (drone.v + ORG - cam) * U - drone.dir * 8 * Math.cos(g);
-    if (!(form === 'scan' && cs.stack.length)) dimg(d.c, dx, dy);
+    if (!(form === 'scan' && cs.stack.length)) { dimg(d.c, dx, dy);
+      if (run && run.stage === 'flip' && run.g && !run.g.kind && mode === 'prod' && !cs.comb && run.g.parts.length) { const gg = run.g, n = gg.parts.length, k = Math.min(n, Math.ceil(gFrac(gg, run.t) * n - 1e-6)), str = !gg.noRot && run.t >= gg.tr ? 'x-' + n : k > 0 ? 'x' + k : '';      /* multiplication simple : le drone compte ses sauts, le moins n'arrive qu'au demi-tour */
+        if (str) text(str, Math.round(dx) + 11, Math.round(dy) - 3, WHITE); } }
     else if (run && mode !== 'prod' && mode !== 'quot') { const bx = Math.round(dx), by = Math.round(dy);      // dans un scanner, la petite bulle du drone fait le travail d'un drone : c'est elle qui trace les flèches à retourner
       for (let i = 0; i < 2; i++) { const rr = 2 + ((T * 10 + i * 3) % 6); ctx.globalAlpha = 1 - (rr - 2) / 7; ring(bx, by, rr, i ? WHITE : BUB); }
       ctx.globalAlpha = 1; disc(bx, by, 2, BLACK); ctx.fillStyle = BUB; ctx.fillRect(bx - 1, by - 1, 3, 3); ctx.fillStyle = WHITE; ctx.fillRect(bx - 1, by - 1, 1, 1); } }      // dans un crochet, rien ne sort pendant les calculs : la bulle ne vient qu'à la fin, pour le résultat
