@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 4 h 50</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 5 h 10</div>
 </div>
 <script>
 "use strict";
@@ -1670,6 +1670,7 @@ let quotChain = null;             // divisions d'affilée : [dividende, diviseur
 let chainL = false;               // produit dont le premier facteur vient du scanner précédent d'une suite : sa flèche est le saut à répéter
 let prodChain = null;             // multiplications d'affilée : { cont : la suite d'un produit, flipNow : ce facteur change le sens, later : un changement de sens reste à venir }
 let srcSid = null;                // crochets d'où viennent les deux termes d'une somme ou d'une différence
+let gdA = false, gdB = false;     // le terme vient d'une suite de × et ÷ : sa flèche est d'abord montrée en sombre transparent, puis le véhicule la complète
 let colA = null, colB = null;     // couleur du crochet d'où vient chaque terme (sinon la flèche est jaune)
 function play(keep, comb) { pan = 0; cs.demo = null; let swT = false;      // keep : dans une suite de calculs, le véhicule repart de là où il est ; comb : le produit ou quotient s'ajoute (ou se retranche) directement
   if (calc && cs.stack.length) { const tp = cs.stack[cs.stack.length - 1]; if (!tp.out) { tp.out = true; tp.tO = T + (tp.imp ? 0 : .2); if (!tp.imp) { beep(1300, .05, .04, .2, 'triangle'); beep(1750, .07, .04, .26, 'triangle'); } } }   // le drone du crochet ne sort qu'au moment de calculer
@@ -1678,7 +1679,7 @@ function play(keep, comb) { pan = 0; cs.demo = null; let swT = false;      // ke
   if (!keep) { traces = []; nextCi = baseCi; }
   let ci = nextCi, g = null, flipAt = 0; const extra = []; const col = () => ci++;      // chaque flèche (ou chaîne de sauts) prend une nouvelle colonne
   const cp = jumpy() ? col() : -1;
-  if (comb && comb.move) { segs.push({ from: p0, to: a, afrom: 0, col: (comb.noLine && colA) || C2, ci: col() }); offEnd = a; }
+  if (comb && comb.move) { segs.push({ from: p0, to: a, afrom: 0, col: (comb.noLine && colA) || C2, ci: col(), guide: !!comb.noLine }); offEnd = a; }
   else if (comb && comb.parts) {   // le drone trace toutes les flèches du terme à partir du véhicule, retourne le paquet s'il est retranché, puis le véhicule suit
     const c = col(), P = comb.parts, o = comb.zero ? 0 : p0, pts = [o]; for (const d of P) pts.push(pts[pts.length - 1] + d);     // o : point de départ du tracé
     const sgn = comb.flip ? -1 : 1, mono = P.every(d => d > 0) || P.every(d => d < 0), end = o + sgn * (pts[pts.length - 1] - o);
@@ -1769,7 +1770,7 @@ function play(keep, comb) { pan = 0; cs.demo = null; let swT = false;      // ke
     let A = a, cA = colA || C2, cB = colB || C2;                                               // toutes les flèches en jaune, sauf celle d'un nombre calculé par un crochet : couleur du crochet
     if (mode === 'sum' && p0 !== 0 && p0 !== a && p0 === b) { A = b; cA = colB || C2; cB = colA || C2; if (srcSid) srcSid = [srcSid[1], srcSid[0]]; swT = true; }      // on part du terme où l'on se trouve déjà
     const here = p0 !== 0 && p0 === A;                                                       // déjà sur le premier terme : pas de nouvelle flèche pour lui
-    segs = [{ from: p0, to: A, afrom: 0, quiet: p0 !== 0, noArrow: here, col: cA, ci: here ? 0 : col() }, { from: A, to: res(), col: cB, ci: col() }];
+    segs = [{ from: p0, to: A, afrom: 0, quiet: p0 !== 0, noArrow: here, col: cA, ci: here ? 0 : col(), guide: calc && (swT ? gdB : gdA) && p0 === 0 }, { from: A, to: res(), col: cB, ci: col(), guide: calc && mode === 'sum' && (swT ? gdA : gdB) }];
   }
   if (ci > 18) { const sh = ci - 18; traces = traces.filter(q => (q.ci -= sh) >= 0); for (const q of segs) q.ci -= sh; if (g) g.ci -= sh; ci = 18; }   // plus de place : les plus anciennes traces s'effacent
   nextCi = ci;
@@ -2014,10 +2015,11 @@ function draw() {
     ctx.globalAlpha = 1;
     }
   }
-  for (const f of cs.stack.slice(-1)) { ctx.globalAlpha = .4; for (const q of f.traces) { arrow(CX(q.ci), q.from, q.to, AC(q, dp >= 2 ? cs.stack[dp - 2].c : null), f.ORG); hitA(q, f.ORG, q.to); } ctx.globalAlpha = 1; }      // traces des niveaux figés
+  /* en entrant dans un crochet, les flèches du niveau du dessous ne sont plus affichées : on ne voit que celles du crochet */
   if (cs.guide && cs.guide.org === ORG && cs.guide.lvl === cs.stack.length && calc && cs.phase !== 'edit') { ctx.globalAlpha = .5; arrow(CX(cs.guide.ci), cs.guide.from, cs.guide.to, shade(cs.guide.col)); ctx.globalAlpha = 1; }
   for (const q of traces) { ctx.globalAlpha = q.alpha ? (GA < 1 ? .22 : q.alpha) : GA; arrow(CX(q.ci), q.from, q.to, AC(q, SC)); ctx.globalAlpha = q.alpha ? .7 : 1; hitA(q, ORG, q.to);
     if (q.cuts) for (let j = 1; j <= q.cuts; j++) { const x = CX(q.ci), y = Math.round(CY - (q.from + q.p1 * j + ORG - cam) * U); ctx.fillStyle = BLACK; ctx.fillRect(x - 6, y - 1, 13, 3); ctx.fillStyle = WHITE; ctx.fillRect(x - 5, y, 11, 1); } ctx.globalAlpha = 1; }      /* flèche coupée en parts égales */                  // traces des étapes précédentes
+  if (run && run.stage !== 'flip' && run.i < segs.length && segs[run.i].guide && !segs[run.i].noArrow) { const q = segs[run.i]; ctx.globalAlpha = .5; arrow(CX(q.ci), q.afrom !== undefined ? q.afrom : q.from, q.to, shade(AC(q, SC))); ctx.globalAlpha = 1; }      /* flèche venue d'une suite de × et ÷ : son repère sombre apparaît au moment où le véhicule commence à la tracer, juste là où il la trace */
   segs.forEach((q, i) => { if (ends[i] !== null && ends[i] !== undefined && !q.noArrow && !(q.wait && !q.fused)) { hitA({ ci: q.ci, from: q.afrom !== undefined ? q.afrom : q.from, src: q.src }, ORG, ends[i]); ctx.globalAlpha = GA; arrow(CX(q.ci), q.afrom !== undefined ? q.afrom : q.from, ends[i], q.fuseT > T && ((T * 12) | 0) % 2 ? WHITE : AC(q, SC)); ctx.globalAlpha = 1; } });
   for (const h of arrowHits) {      // la flèche touchée clignote (avec ses répétitions) ; la flèche survolée s'illumine
     if (cs.flash && T < cs.flash.t && sameMove(h.src, cs.flash.src)) { if (((T * 5) | 0) % 2) arrow(h.x, h.from, h.to, WHITE, h.o); }
@@ -2262,7 +2264,7 @@ function closeSub() {
   f.toks.splice(f.b, f.m - f.b + 1, { t: 'n', v, sid, sc: tpf.imp ? (tpf.cc || undefined) : fc, imp: !!f.toks[f.b].imp });           // un nombre comme un autre : c'est le véhicule qui fait la suite ; sid = page de calcul à rouvrir
   cs.toks = f.toks; cs.last = f.last; cs.started = f.started; cs.comb = null; cs.cur = null; cs.hot = [f.b, f.b];
   { const par = cs.stack[cs.stack.length - 1]; if (par && tpf.lo !== undefined) { const m = 8 / U + 2.4 - 2.4, clo = Math.min(tpf.lo, tpf.keepLo !== undefined ? tpf.keepLo : tpf.lo) - m, chi = Math.max(tpf.hi, tpf.keepHi !== undefined ? tpf.keepHi : tpf.hi) + m; par.keepLo = Math.min(par.keepLo !== undefined ? par.keepLo : 0, clo); par.keepHi = Math.max(par.keepHi !== undefined ? par.keepHi : 0, chi); if (par.lo !== undefined) { par.lo = Math.min(par.lo, par.keepLo); par.hi = Math.max(par.hi, par.keepHi); } } }
-  cs.guide = tpf.imp && !impTop() && v !== 0 ? { ci: nextCi, from: pos, to: pos + v, org: ORG, lvl: cs.stack.length, col: fc } : cs.guide;      /* la suite est finie : sa flèche reste, sombre et transparente, pour que le véhicule la suive */
+  cs.guide = null;      /* le repère sombre est maintenant porté par la flèche du véhicule elle-même (voir play) */
   { const K = f.toks, nx = K[f.b + 2];      /* suite de multiplications : le scanner suivant repart du bout de la flèche du précédent, qui reste affichée ; elle sera unifiée, changera de couleur, puis sera complétée */
     if (K[f.b].imp && f.b === 0 && v !== 0 && cs.stack.length && K[1] && K[1].t === 'o' && 'x/'.includes(K[1].o) && nx && nx.t === 'n' && !nx.sub && Number.isInteger(nx.v) && nx.v !== 0 && Math.abs(nx.v) <= 30 && snap.traces.length) {
       pos = v; K[0].pr = K[1].o === 'x' && nx.v >= 1; cs.last = K[0]; cs.started = true; const c0 = snap.traces[0].ci; traces = traces.concat(snap.traces.map(q => Object.assign({}, q, { col: q.col === C2 || q.col === C1 ? fc : q.col, ch: true, carry: true, ci: c0 }))); nextCi = Math.max(nextCi, c0 + 1); const nt = cs.stack[cs.stack.length - 1]; if (nt && nt.imp) { nt.out = true; nt.tO = T - 2; cs.ret = null; } }      /* le même drone continue, sans rentrer dans le véhicule */
@@ -2293,8 +2295,8 @@ function calcStep() {
     return { cont, all: !cont && F.length >= 3 && turn && F.every(v => v !== 0 && isFinite(v)) && !isO(k - 2, '/') ? F : null }; };
   const quotInfo = k => { const D = [K[k - 1].v, K[k + 1].v]; for (let j = k + 3; j < K.length && isO(j - 1, '/') && K[j].t === 'n'; j += 2) D.push(K[j].v);
     return D.length >= 3 && D[0] !== 0 && isFinite(D[0]) && D.slice(1).every(v => Number.isInteger(v) && v !== 0 && Math.abs(v) <= 30) ? D : null; };
-  const go = (k, keep) => { delete K[k - 1].sub; delete K[k + 1].sub; colA = K[k - 1].sc || null; colB = K[k + 1].sc || null; srcSid = '+-'.includes(K[k].o) ? [K[k - 1].sid, K[k + 1].sid] : null; prodChain = K[k].o === 'x' ? chainInfo(k) : null; chainL = K[k].o === 'x' && !!K[k - 1].imp; quotChain = K[k].o === '/' ? quotInfo(k) : null; cs.cur = k; cs.hot = [k - 1, k + 1]; mode = { '+': 'sum', '-': 'diff', 'x': 'prod', '/': 'quot' }[K[k].o]; a = K[k - 1].v; b = K[k + 1].v; play(keep); cs.started = true; };
-  const li = K.indexOf(cs.last); cs.comb = null; colA = colB = null; srcSid = null; chainL = false; prodChain = null; quotChain = null;
+  const go = (k, keep) => { delete K[k - 1].sub; delete K[k + 1].sub; colA = K[k - 1].sc || null; colB = K[k + 1].sc || null; gdA = !!(K[k - 1].imp && K[k - 1].sid); gdB = !!(K[k + 1].imp && K[k + 1].sid); srcSid = '+-'.includes(K[k].o) ? [K[k - 1].sid, K[k + 1].sid] : null; prodChain = K[k].o === 'x' ? chainInfo(k) : null; chainL = K[k].o === 'x' && !!K[k - 1].imp; quotChain = K[k].o === '/' ? quotInfo(k) : null; cs.cur = k; cs.hot = [k - 1, k + 1]; mode = { '+': 'sum', '-': 'diff', 'x': 'prod', '/': 'quot' }[K[k].o]; a = K[k - 1].v; b = K[k + 1].v; play(keep); cs.started = true; };
+  const li = K.indexOf(cs.last); cs.comb = null; colA = colB = null; gdA = gdB = false; srcSid = null; chainL = false; prodChain = null; quotChain = null;
   if (li >= 0) {
     // a − L avec le véhicule sur L : on prend d'abord l'opposé de L, puis ce sera a + (−L)
     if (li >= 2 && isO(li - 1, '-') && legal(li - 1) && pos === K[li].v && pos !== 0 && pos !== K[li - 2].v) {
@@ -2363,17 +2365,20 @@ function calcDone() {            // l'étape est finie : le calcul partiel est r
   if ((K.length <= 1 || !K.every(q => q.t !== 'n' || isFinite(q.v))) && !cs.stack.length) cs.phase = 'end'; else cs.wait = cs.stack.length && K.length <= 1 ? (impTop() ? .25 : 1.1) : 1.8;
   { const i = K.indexOf(cs.last); if (cs.phase === 'run' && cs.last && cs.last.pr && i >= 0 && K[i + 1] && K[i + 1].o === 'x' && K[i + 2] && K[i + 2].t === 'n') cs.wait = .45; }     // multiplications d'affilée : la ligne s'écrit et les flèches fusionnent presque en même temps
 }
+// nouveau départ : le véhicule redevient un bateau, à 0, à sa place, vue normale
+function resetView() { pos = 0; ORG = 0; form = 'boat'; puff = 0; colKeep = 0; scanK = 0; scanF = 0; sdX = null; cs.ret = null; run = null; segs = []; ends = []; done = false; offEnd = null; drone.on = false; pan = 0; cs.closing = null; cs.comb = null; zi = 0; UT = 10; autoZ = false; }
 function calcKey(k) {
   if (!calc) return;
   beep(k === '=' ? 880 : 620, .04, .03);
   if (k === 'c') { cs.expr = null; return calcClear(); }
   // « = » une seconde fois (pendant ou après le déroulement) : le calcul reste, le raisonnement et l'animation recommencent depuis le début
   const again = () => { const E = cs.expr; calcClear(); if (E) { cs.toks = E.map(q => q.t === 'n' ? { t: 'n', v: q.v } : q.t === 'o' ? { t: 'o', o: q.o } : { t: q.t }); cs.expr = E; } return !!E; };
-  if (cs.phase === 'run') { if (k !== '=' || !again()) return; }
+  if (cs.phase === 'run') { if (k === '=') { again(); resetView(); } return; }      /* « = » pendant le déroulement : tout revient au départ, sans relancer ; un second « = » relance */
   const isOp = k === '+' || k === '-' || k === 'x' || k === '/';
   if (cs.phase === 'end') {                 // après un résultat : une opération repart du résultat, « = » rejoue le même calcul, la touche d'effacement le rend modifiable
     const r = cs.toks[0];
-    if (k === '=' || k === 'b') { if (!again()) return; }
+    if (k === '=') { again(); resetView(); return; }      /* « = » après le résultat : le calcul et l'animation reviennent au départ ; un second « = » relance */
+    if (k === 'b') { if (!again()) return; }
     else { calcClear(); if (isOp && r && isFinite(r.v)) cs.toks.push({ t: 'n', v: r.v }); }
   }
   // on écrit à l'endroit de la barre : ce qui est après elle est mis de côté le temps de la frappe, puis remis
@@ -2394,7 +2399,7 @@ function calcKey(k) {
     while (depth() > 0) K.push({ t: ')' });
     for (const q of K) if (q.t === 'n' && q.edit) { q.v = (q.neg ? -1 : 1) * parseInt(q.s, 10); delete q.edit; }
     cs.expr = K.map(q => Object.assign({}, q));      // le calcul tel qu'il a été lancé, pour pouvoir le rejouer
-    pos = 0; ORG = 0; form = 'boat'; puff = 0; colKeep = 0; scanK = 0; scanF = 0; sdX = null; cs.ret = null; run = null; segs = []; ends = []; done = false; offEnd = null; drone.on = false; pan = 0; cs.closing = null; cs.comb = null; zi = 0; UT = 10; autoZ = false;      /* nouveau départ : le véhicule redevient un bateau, à 0, à sa place, vue normale */
+    resetView();      /* nouveau départ : le véhicule redevient un bateau, à 0, à sa place, vue normale */
     { const W2 = wrapChains(K); K.length = 0; K.push(...W2); }      /* multiplications et divisions à la suite : un crochet (donc un scanner) par opération, emboîtés */
     cs.last = null; cs.started = false; cs.hot = null; cs.hist = []; cs.subs = {}; cs.snaps = {}; cs.subMeta = {}; cs.orig = {}; cs.demos = {}; cs.demo = null; cs.guide = null; cs.resMove = false; cs.uN = 0; cs.pend = null; cs.pop = null; cs.fracView = null; cs.fwC = {}; cs.flash = null; cs.view = []; cs.colN = 0; cs.res = null; pushLine(); cs.phase = 'run';
     stripK(K);
