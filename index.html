@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 22 h 20</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 22 h 30</div>
 </div>
 <script>
 "use strict";
@@ -1940,7 +1940,7 @@ function draw() {
     else if (g.kind === 'quot' && t < g.td1) {          // flèche du dividende, traits de coupe, puis on ne garde que la première part
       const fade = t < g.td0 ? 1 : 1 - (t - g.td0) / (g.td1 - g.td0), x = g.px;
       const QC = g.col && GC !== WHITE ? g.col : GC;
-      if (t < g.td0) { ctx.globalAlpha = g.col ? .55 : .45; arrow(x, g.o, g.o + g.a * gFrac(g, t), QC); }
+      if (t < g.td0) { ctx.globalAlpha = g.col ? 1 : .45; arrow(x, g.o, g.o + g.a * gFrac(g, t), QC); }
       else { ctx.globalAlpha = .45 * fade; arrow(x, g.o + g.p1, g.o + g.a, QC); ctx.globalAlpha = .45; arrow(x, g.o, g.o + g.p1, GC); }
       ctx.globalAlpha = fade;
       for (let j = 1; j <= g.cuts; j++) { const y = Math.round(CY - (g.o + g.p1 * j + ORG - cam) * U); ctx.fillStyle = BLACK; ctx.fillRect(x - 6, y - 1, 13, 3); ctx.fillStyle = WHITE; ctx.fillRect(x - 5, y, 11, 1); }
@@ -1951,14 +1951,13 @@ function draw() {
       for (const q of g.parts) arrowPx(0, -(q.from - g.pv) * U, -(q.to - g.pv) * U, q.col && GC !== WHITE ? q.col : GC); ctx.restore(); }
     else g.parts.forEach((q, j) => { const k = Math.max(0, Math.min(1, f - j)); if (k <= 0) return;
       const v0 = q.from, v1 = q.from + (q.to - q.from) * k;
-      const pc = q.col && GC !== WHITE ? q.col : GC; ctx.globalAlpha = q.col && ang <= 0 ? .55 : .45; if (ang <= 0) arrow(g.px, v0, v1, pc); else arrow(g.px, 2 * g.pv - v0, 2 * g.pv - v1, pc); });
+      const pc = q.col && GC !== WHITE ? q.col : GC; ctx.globalAlpha = q.col && ang <= 0 ? 1 : .45; if (ang <= 0) arrow(g.px, v0, v1, pc); else arrow(g.px, 2 * g.pv - v0, 2 * g.pv - v1, pc); });
     ctx.globalAlpha = 1;
     }
   }
   for (const f of cs.stack.slice(-1)) { ctx.globalAlpha = .4; for (const q of f.traces) { arrow(CX(q.ci), q.from, q.to, AC(q, dp >= 2 ? cs.stack[dp - 2].c : null), f.ORG); hitA(q, f.ORG, q.to); } ctx.globalAlpha = 1; }      // traces des niveaux figés
-  for (const q of traces) { if (q.carry || q.kept) ctx.globalAlpha = .55;      /* flèche gardée du scanner précédent : un peu transparente */
-    arrow(CX(q.ci), q.from, q.to, AC(q, SC)); ctx.globalAlpha = 1; hitA(q, ORG, q.to); }                  // traces des étapes précédentes
-  segs.forEach((q, i) => { if (ends[i] !== null && ends[i] !== undefined && !q.noArrow && !(q.wait && !q.fused)) { hitA({ ci: q.ci, from: q.afrom !== undefined ? q.afrom : q.from, src: q.src }, ORG, ends[i]); if (q.ksrc) ctx.globalAlpha = .55; arrow(CX(q.ci), q.afrom !== undefined ? q.afrom : q.from, ends[i], q.fuseT > T && ((T * 12) | 0) % 2 ? WHITE : AC(q, SC)); ctx.globalAlpha = 1; } });
+  for (const q of traces) { arrow(CX(q.ci), q.from, q.to, AC(q, SC)); ctx.globalAlpha = 1; hitA(q, ORG, q.to); }                  // traces des étapes précédentes
+  segs.forEach((q, i) => { if (ends[i] !== null && ends[i] !== undefined && !q.noArrow && !(q.wait && !q.fused)) { hitA({ ci: q.ci, from: q.afrom !== undefined ? q.afrom : q.from, src: q.src }, ORG, ends[i]); arrow(CX(q.ci), q.afrom !== undefined ? q.afrom : q.from, ends[i], q.fuseT > T && ((T * 12) | 0) % 2 ? WHITE : AC(q, SC)); ctx.globalAlpha = 1; } });
   for (const h of arrowHits) {      // la flèche touchée clignote (avec ses répétitions) ; la flèche survolée s'illumine
     if (cs.flash && T < cs.flash.t && (h.src === cs.flash.src || h.src.us.some(u => cs.flash.us.has(u)))) { if (((T * 5) | 0) % 2) arrow(h.x, h.from, h.to, WHITE, h.o); }
     else if (h.src === hovA) { ctx.globalAlpha = .55; arrow(h.x, h.from, h.to, WHITE, h.o); ctx.globalAlpha = 1; } }
