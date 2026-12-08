@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 21 h 00</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 21 h 10</div>
 </div>
 <script>
 "use strict";
@@ -1626,6 +1626,7 @@ function finish() {
     else if (cs.hist.length > n0 && cs.last) cs.pop = { u: cs.last.u, t: T + 1.6 }; }      // la ligne du résultat attend que le drone arrive près du nombre
   [0, 4, 7, 12].forEach((k, i) => beep(523 * Math.pow(2, k / 12), .14, .05, i * .09)); }
 let quotChain = null;             // divisions d'affilée : [dividende, diviseur, diviseur…] quand le drone fait toute la chaîne d'une traite
+let chainL = false;               // produit dont le premier facteur vient du scanner précédent d'une suite : sa flèche est le saut à répéter
 let prodChain = null;             // multiplications d'affilée : { cont : la suite d'un produit, flipNow : ce facteur change le sens, later : un changement de sens reste à venir }
 let srcSid = null;                // crochets d'où viennent les deux termes d'une somme ou d'une différence
 let colA = null, colB = null;     // couleur du crochet d'où vient chaque terme (sinon la flèche est jaune)
@@ -1690,6 +1691,7 @@ function play(keep, comb) { pan = 0; cs.demo = null; let swT = false;      // ke
       let ja = a, jb = b;
       if (a < 0 && b > 0 && !bad(b)) { ja = b; jb = a; }                             // signes contraires : on répète la longueur négative, le nombre positif de fois
       if (bad(ja) && !bad(jb)) { ja = b; jb = a; }                                   // on saute avec le facteur qui s'y prête (le produit ne change pas)
+      if (calc && chainL && !bad(b)) { ja = b; jb = a; }                             // suite de multiplications : la flèche du scanner précédent est le saut, répété b fois
       if (bad(ja)) segs.push({ from: 0, to: a * b, col: C2, ci: cp, jn: 1, ch: true });         // trop grand ou décimal : un seul trajet
       else { const n = Math.abs(ja), st = ja > 0 ? jb : -jb, js = [];
         for (let j = 0; j < n; j++) js.push({ from: j * st, to: (j + 1) * st, col: C2, ci: cp, jn: j + 1, ch: true });
@@ -2053,6 +2055,15 @@ function evalToks(T) {           // valeur d'un morceau d'expression (priorités
   const sum = () => { let v = term(); while (i < T.length && T[i].t === 'o' && '+-'.includes(T[i].o)) { const o = T[i++].o, w = term(); v = o === '+' ? v + w : v - w; } return v; };
   return sum();
 }
+// a x b / c x d  devient  [[[a x b] / c] x d] : chaque opération d'une suite a son scanner, qui repart du résultat du précédent
+function wrapChains(K) { const out = []; let i = 0;
+  const fac = () => { if (K[i].t !== '(') return [K[i++]]; const e = facEnd(K, i), g = [K[i], ...wrapChains(K.slice(i + 1, e)), K[e]]; i = e + 1; return g; };
+  while (i < K.length) { if (K[i].t === 'o') { out.push(K[i++]); continue; }
+    let acc = fac(), n = 0; const ops = [];
+    while (i < K.length && K[i].t === 'o' && 'x/'.includes(K[i].o)) { ops.push([K[i++], fac()]); }
+    if (ops.length < 2) { out.push(...acc); for (const [o, f] of ops) out.push(o, ...f); }
+    else { for (const [o, f] of ops) acc = [{ t: '(', imp: true }, ...acc, o, ...f, { t: ')', imp: true }]; out.push(...acc); } }
+  return out; }
 function facEnd(K, i) { if (K[i].t !== '(') return i; let d = 0; for (let j = i; j < K.length; j++) { if (K[j].t === '(') d++; if (K[j].t === ')' && --d === 0) return j; } return K.length - 1; }
 function termEnd(K, i) { let e = facEnd(K, i); while (e + 2 < K.length && K[e + 1].t === 'o' && 'x/'.includes(K[e + 1].o)) e = facEnd(K, e + 2); return e; }
 const okCount = v => Number.isInteger(v) && Math.abs(v) >= 1 && Math.abs(v) <= 30;
@@ -2151,7 +2162,7 @@ function closeSub() {
   ORG = f.ORG; pos = f.pos; traces = f.traces; nextCi = f.nextCi; baseCi = f.baseCi; form = f.form; puff = .3;
   let h0 = cs.hist.length - 1; while (h0 > 0 && !(cs.hist[h0].head && cs.hist[h0].lvl === cs.stack.length + 1)) h0--;
   const sid = ++cs.sidN; cs.subs[sid] = cs.hist.splice(h0); cs.snaps[sid] = snap; cs.subMeta[sid] = { row: f.srcRow, i0: f.bi, i1: f.mi };   // et l'image du scanner, pour la revoir              // ses lignes sont repliées : on les rouvre en touchant le nombre
-  f.toks.splice(f.b, f.m - f.b + 1, { t: 'n', v, sid, sc: fc });           // un nombre comme un autre : c'est le véhicule qui fait la suite ; sid = page de calcul à rouvrir
+  f.toks.splice(f.b, f.m - f.b + 1, { t: 'n', v, sid, sc: fc, imp: !!f.toks[f.b].imp });           // un nombre comme un autre : c'est le véhicule qui fait la suite ; sid = page de calcul à rouvrir
   cs.toks = f.toks; cs.last = f.last; cs.started = f.started; cs.comb = null; cs.cur = null; cs.hot = [f.b, f.b];
   run = null; done = false; segs = []; ends = []; offEnd = null; drone.on = false;
   pushLine(); if (cs.pop) cs.pop = { u: cs.toks[f.b] && cs.toks[f.b].u, t: T + 1.2 };      // le nombre qui vient de remplacer le crochet continue de clignoter un instant
@@ -2177,8 +2188,8 @@ function calcStep() {
     return { cont, all: !cont && F.length >= 3 && turn && F.every(v => v !== 0 && isFinite(v)) && !isO(k - 2, '/') ? F : null }; };
   const quotInfo = k => { const D = [K[k - 1].v, K[k + 1].v]; for (let j = k + 3; j < K.length && isO(j - 1, '/') && K[j].t === 'n'; j += 2) D.push(K[j].v);
     return D.length >= 3 && D[0] !== 0 && isFinite(D[0]) && D.slice(1).every(v => Number.isInteger(v) && v !== 0 && Math.abs(v) <= 30) ? D : null; };
-  const go = (k, keep) => { delete K[k - 1].sub; delete K[k + 1].sub; colA = K[k - 1].sc || null; colB = K[k + 1].sc || null; srcSid = '+-'.includes(K[k].o) ? [K[k - 1].sid, K[k + 1].sid] : null; prodChain = K[k].o === 'x' ? chainInfo(k) : null; quotChain = K[k].o === '/' ? quotInfo(k) : null; cs.cur = k; cs.hot = [k - 1, k + 1]; mode = { '+': 'sum', '-': 'diff', 'x': 'prod', '/': 'quot' }[K[k].o]; a = K[k - 1].v; b = K[k + 1].v; play(keep); cs.started = true; };
-  const li = K.indexOf(cs.last); cs.comb = null; colA = colB = null; srcSid = null; prodChain = null; quotChain = null;
+  const go = (k, keep) => { delete K[k - 1].sub; delete K[k + 1].sub; colA = K[k - 1].sc || null; colB = K[k + 1].sc || null; srcSid = '+-'.includes(K[k].o) ? [K[k - 1].sid, K[k + 1].sid] : null; prodChain = K[k].o === 'x' ? chainInfo(k) : null; chainL = K[k].o === 'x' && !!K[k - 1].imp; quotChain = K[k].o === '/' ? quotInfo(k) : null; cs.cur = k; cs.hot = [k - 1, k + 1]; mode = { '+': 'sum', '-': 'diff', 'x': 'prod', '/': 'quot' }[K[k].o]; a = K[k - 1].v; b = K[k + 1].v; play(keep); cs.started = true; };
+  const li = K.indexOf(cs.last); cs.comb = null; colA = colB = null; srcSid = null; chainL = false; prodChain = null; quotChain = null;
   if (li >= 0) {
     // a − L avec le véhicule sur L : on prend d'abord l'opposé de L, puis ce sera a + (−L)
     if (li >= 2 && isO(li - 1, '-') && legal(li - 1) && pos === K[li].v && pos !== 0 && pos !== K[li - 2].v) {
@@ -2278,6 +2289,7 @@ function calcKey(k) {
     while (depth() > 0) K.push({ t: ')' });
     for (const q of K) if (q.t === 'n' && q.edit) { q.v = (q.neg ? -1 : 1) * parseInt(q.s, 10); delete q.edit; }
     cs.expr = K.map(q => Object.assign({}, q));      // le calcul tel qu'il a été lancé, pour pouvoir le rejouer
+    { const W2 = wrapChains(K); K.length = 0; K.push(...W2); }      /* multiplications et divisions à la suite : un crochet (donc un scanner) par opération, emboîtés */
     cs.last = null; cs.started = false; cs.hot = null; cs.hist = []; cs.subs = {}; cs.snaps = {}; cs.subMeta = {}; cs.orig = {}; cs.demos = {}; cs.demo = null; cs.uN = 0; cs.pend = null; cs.pop = null; cs.fracView = null; cs.fwC = {}; cs.flash = null; cs.view = []; cs.colN = 0; cs.res = null; pushLine(); cs.phase = 'run';
     stripK(K);
     // un nombre tout seul : le véhicule monte ou descend simplement jusqu'à lui
