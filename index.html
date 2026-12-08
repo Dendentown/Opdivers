@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 21 h 20</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 8 déc. 2026, 21 h 30</div>
 </div>
 <script>
 "use strict";
@@ -1503,7 +1503,6 @@ function drawHUD() {
         const its = row.K.map((k, j) => tokItem(row.src[j].row, row.src[j].i)), open = {};
         row.src.forEach((sr, j) => { if (!sr.br) return; if (open[sr.br] === undefined) { open[sr.br] = j; return; } const a = open[sr.br]; if (its[a][3] && its[j][3]) for (let q = a + 1; q < j; q++) its[q][3] = true; });      // un crochet entier clignote : son contenu aussi
         return its.map((it, j) => { const sr = row.src[j], c = row.col[j];
-          if (row.plain && row.plain[j] && !it[3] && !it[4]) { const k0 = sr.row.K[sr.i]; it[1] = k0.sid ? k0.sc : GREY; return it; }      /* opération d'une suite pas encore traitée sur cette ligne : sans couleur */
           if (it[3]) it[1] = blink ? WHITE : sr.row.K[sr.i].sid ? sr.row.K[sr.i].sc : c || GREY;      /* un nombre venu d'un crochet clignote entre le blanc et sa couleur, jamais en jaune */ else if (it[4]) { /* en train de clignoter (tracé en cours) : on garde le blanc, signes d'opération compris */ } else if (c && (it[1] === GREY || it[1] === SCRW || sr.row.K[sr.i].t !== 'n')) it[1] = c; return it; }); }); };
     // Calculs des crochets à la suite : on réécrit à chaque étape tout le calcul de départ, le crochet en cours dans la couleur de son scanner (un crochet dans un crochet : une autre couleur)
     let brN = 0;
@@ -1518,10 +1517,7 @@ function drawHUD() {
         return { K: [...P.K.slice(0, a), ...parts.map(q => q.k), ...P.K.slice(z + 1)], src: [...P.src.slice(0, a), ...parts.map(q => q.src), ...P.src.slice(z + 1)], col: [...P.col.slice(0, a), ...parts.map(q => q.col), ...P.col.slice(z + 1)] }; };
       const out = [], emit = row => { const chain = []; let t = row; while (kid.get(t)) { const o = kid.get(t); chain.push(o); t = o.rows[0]; }      // crochets ouverts depuis cette ligne, du plus extérieur au plus intérieur
         const F = full(t);
-        const pl = [];
-        { const st = [];      /* suite de × et ÷ : une opération ne prend la couleur de son scanner que sur la ligne où elle est traitée (plus de crochet à l'intérieur) */
-          F.K.forEach((k, j) => { if (k.t === '(') { if (st.length) st[st.length - 1].nest = true; st.push({ j, imp: k.imp }); } else if (k.t === ')' && st.length) { const e = st.pop(); if (e.imp && e.nest) { let d = 0; for (let q = e.j + 1; q < j; q++) { const t2 = F.K[q].t; if (t2 === '(') d++; else if (t2 === ')') d--; else if (!d) { F.col[q] = null; pl[q] = true; } } } } }); }
-        out.push({ plain: pl, K: F.K, src: F.src, col: F.col, comp: true, lvl: 0, of: row });
+        out.push({ K: F.K, src: F.src, col: F.col, comp: true, lvl: 0, of: row });
         for (let c = chain.length - 1; c >= 0; c--) { const o = chain[c]; o.rows.forEach((r, i) => { if (i && !(o.closed && i === o.rows.length - 1 && r.K.length === 1) && !rowHidden(r)) emit(r); }); } };      // la dernière ligne d'un crochet refermé (son nombre) est la ligne suivante du calcul
       for (const r of cs.hist) if (!r.lvl && !rowHidden(r)) emit(r);
       return out; };
