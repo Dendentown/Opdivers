@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 1 h 40</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 1 h 50</div>
 </div>
 <script>
 "use strict";
@@ -760,7 +760,7 @@ function mkSeq(ch, o, ci, neg, extra) { const F = ch.F, O = ch.O, bad = v => !Nu
 function mkQuot(ci, o = 0, neg = false, a0 = a, b0 = b) { const a = a0, b = b0;       // o : point de départ de la flèche ; neg : un demi-tour de plus (terme retranché)
   const nb = Math.abs(b), p1 = a / nb, tT = Math.min(2.4, Math.max(1, Math.abs(a) * .15)), rot = (b < 0) !== neg;
   const t1 = .5 + tT, tc0 = t1 + .5, tc1 = tc0 + Math.min(1.8, .4 * nb), td0 = tc1 + .5, td1 = td0 + .9, tr = td1 + .6, te = rot ? tr + 1 : td1 + .4;
-  return { kind: 'quot', a, nb, p1, o, parts: [{ from: o, to: o + p1 }], pv: o, ci, get px() { return CX(this.ci); }, total: a, t0: .5, t1, tc0, tc1, td0, td1, tr, te, noRot: !rot, leave: te + .05, end: te + .6, cuts: 0 };
+  return { kind: 'quot', bneg: b < 0, a, nb, p1, o, parts: [{ from: o, to: o + p1 }], pv: o, ci, get px() { return CX(this.ci); }, total: a, t0: .5, t1, tc0, tc1, td0, td1, tr, te, noRot: !rot, leave: te + .05, end: te + .6, cuts: 0 };
 }
 function gTip(g, t) {
   if (g.kind !== 'quot') { const n = g.parts.length, f = gFrac(g, t) * n, j = Math.min(n - 1, Math.floor(f)), q = g.parts[j]; return { x: g.px, v: q.from + (q.to - q.from) * Math.min(1, f - j) }; }
@@ -1425,7 +1425,7 @@ function drawVehicle() {
       if (!g || !Number.isInteger(f)) str = op + fmtD(f);
       else { const n = Math.abs(f), turned = f < 0 && !g.noRot && (!fl || run.t >= g.tr);
         if (turned) str = op + '-' + n;
-        else if (mode === 'quot') str = op + n;
+        else if (mode === 'quot') str = fl && g.kind === 'quot' && run.t < g.td0 ? '' : op + n;      /* « ÷ n » n'apparaît qu'au moment où le drone réduit la flèche */
         else { const k = !fl ? n : Math.max(g.pre || 0, Math.min(n, Math.ceil(gFrac(g, run.t) * g.parts.length - 1e-6))); str = k > 0 ? op + k : ''; } } scanFront = () => { if (prev) prev(); text(str, SX + 11, top0 + 1, WHITE); }; }      /* suite de × et ÷ : le drone porte l'opération qu'il est en train de faire */
     if (run && run.stage !== 'flip' && run.i < segs.length) { const s = segs[run.i], dd = Math.sign(s.to - s.from), LC = lvCol(cs.stack.length);
       if (tp.imp) { /* étiquette fixe, plus bas */ }
@@ -2005,6 +2005,8 @@ function draw() {
     const dx = drone.x + drone.dir * 8 * Math.sin(g), dy = CY - (drone.v + ORG - cam) * U - drone.dir * 8 * Math.cos(g);
     if (!(form === 'scan' && cs.stack.length)) { dimg(d.c, dx, dy);
       if (run && run.stage === 'flip' && run.g && !run.g.kind && mode === 'prod' && !cs.comb && run.g.parts.length) { const gg = run.g, n = gg.parts.length, k = Math.min(n, Math.ceil(gFrac(gg, run.t) * n - 1e-6)), str = !gg.noRot && run.t >= gg.tr ? 'x-' + n : k > 0 ? 'x' + k : '';      /* multiplication simple : le drone compte ses sauts, le moins n'arrive qu'au demi-tour */
+        if (str) text(str, Math.round(dx) + 11, Math.round(dy) - 3, WHITE); }
+      if (run && run.stage === 'flip' && run.g && run.g.kind === 'quot') { const gg = run.g, str = gg.bneg && !gg.noRot && run.t >= gg.tr ? '/-' + gg.nb : run.t >= gg.td0 ? '/' + gg.nb : '';      /* division simple : « ÷ n » quand le drone réduit la flèche, le moins au demi-tour */
         if (str) text(str, Math.round(dx) + 11, Math.round(dy) - 3, WHITE); } }
     else if (run && mode !== 'prod' && mode !== 'quot') { const bx = Math.round(dx), by = Math.round(dy);      // dans un scanner, la petite bulle du drone fait le travail d'un drone : c'est elle qui trace les flèches à retourner
       for (let i = 0; i < 2; i++) { const rr = 2 + ((T * 10 + i * 3) % 6); ctx.globalAlpha = 1 - (rr - 2) / 7; ring(bx, by, rr, i ? WHITE : BUB); }
