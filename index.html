@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 3 h 00</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 3 h 10</div>
 </div>
 <script>
 "use strict";
@@ -181,7 +181,8 @@ let traces = [], nextCi = 0;                    // flèches des étapes précéd
 let mode = 'sum';                      // 'sum', 'diff', 'prod' ou 'quot'
 const SPACE = 20, GROUND = -20;         // l'espace commence à +20, le fond de la mer est à -20 (en dessous : on creuse)
 const MAXP = 12;                       // facteurs du produit entre -12 et +12
-let U = 10, zi = 0;                     // pixels par unité, niveau de zoom
+let U = 10, UT = 10, zi = 0;       // UT : échelle visée ; U la rejoint en douceur (on voit le zoom se faire)
+//                     // pixels par unité, niveau de zoom
 const MAXT = 999;                      // termes entre -999 et +999
 const ZL = 70 - (104 - AX0), ZR = 184 - (104 - AX0);               // couloir réservé à la droite, aux flèches et au véhicule
 const C1 = '#F83800', C2 = '#F8B800', CR = '#B8F818', WHITE = '#FCFCFC', BLACK = '#000000';
@@ -1375,7 +1376,7 @@ function hatchArt(fm, vx, y, top, bobv, door) {
 }
 // plus on dézoome, plus le véhicule et les drones rapetissent, mais tout doucement, et jamais en dessous d'une taille minimale
 const VB = .8;      // taille de base de tous les engins (véhicule, drones, engins du décor)
-const zsc = () => VB * Math.max(.45, 1 - .11 * Math.max(0, zi));
+const zsc = () => VB * Math.max(.45, 1 - .11 * Math.max(0, Math.log2(10 / U)));
 // très dézoomé, un engin serait aussi gros qu'un continent : on ne l'affiche plus (un simple point marque la place du véhicule)
 const vHide = () => zi >= 4;
 function dimg(im, cxp, cyp) { if (vHide()) return; const z = zsc(), w = Math.max(1, Math.round(im.width * z)), h = Math.max(1, Math.round(im.height * z)); ctx.drawImage(im, Math.round(cxp - w / 2), Math.round(cyp - h / 2), w, h); }
@@ -1773,12 +1774,13 @@ function play(keep, comb) { pan = 0; cs.demo = null; let swT = false;      // ke
   ends = segs.map(() => null); if (p0 !== 0 && segs.length && segs[0].afrom !== undefined && !segs[0].late) ends[0] = p0;
   const vals = [0, p0, endPos()].concat(...segs.map(q => [q.from, q.to]), g && !comb && !g.noRot ? [-endPos()] : [], g ? g.parts.map(q => q.to) : [], g && g.kind === 'quot' ? [g.o + g.a] : [], extra);
   ext = [Math.min(...vals), Math.max(...vals)];
-  if (autoZ) { zi = 0; U = 10; autoZ = false; }
-  if (jumpy()) while ((ext[1] - ext[0]) * U > H - 44 && zi < 8) { zoom(1); autoZ = true; }   // la vue dézoome seule si le trajet sort de l'écran
+  if (autoZ) { zi = 0; UT = 10; autoZ = false; }
+  if (jumpy()) while ((ext[1] - ext[0]) * UT > H - 44 && zi < 8) { zoom(1); autoZ = true; }   // la vue dézoome seule si le trajet sort de l'écran
   run = { gc: (mode === 'diff' || (comb && comb.opp)) && colB || null, i: 0, t: 0, k: 0, q: 0, stage: g && flipAt === 0 ? 'flip' : 'pre', flipAt, fl: flipAt === 0, g, ghost: !!g && flipAt === 0, units: Math.max(1, segs.reduce((q, p) => q + Math.abs(p.to - p.from), 0)), ps: Math.max(.15, Math.min(1, 8 / Math.max(1, segs.length))) };
   if (!impTop()) { beep(660, .06); beep(880, .08, .05, .07); }
 }
 function update(dt) {
+  if (U !== UT) { U *= Math.pow(UT / U, Math.min(1, dt * 3.5)); if (Math.abs(U / UT - 1) < .004) U = UT; }      /* zoom progressif */
   T += dt;
   if (run) {
     const prod = mode === 'prod', rdt = dt * SPEEDS[spd];
@@ -1882,7 +1884,7 @@ function update(dt) {
   // caméra : si tout le trajet tient à l'écran on le cadre en entier, sinon on suit le véhicule
   let tgt = pos;
   if (run || done) { let lo = ext[0], hi = ext[1]; if (!(run && run.stage === 'flip') && jumpy()) { lo = Math.min(0, endPos()); hi = Math.max(0, endPos()); }
-    if ((hi - lo) * U <= H - 44) tgt = (lo + hi) / 2; }
+    if ((hi - lo) * UT <= H - 44) tgt = (lo + hi) / 2; }
   if (calc && cs.demo && cs.demo.fit && !run) { const g = cs.demo.g, vs = []; for (const q of g.parts) { vs.push(q.from, q.to); if (!g.noRot) vs.push(2 * g.pv - q.from, 2 * g.pv - q.to); } if (g.kind === 'quot') vs.push(g.o + g.a);      /* le tracé revu doit être visible : la vue se déplace s'il le faut */
     const lo = Math.min(...vs), hi = Math.max(...vs), hh = (H / 2 - 26) / U; cs.demo.fit = false; if (lo < tgt - hh || hi > tgt + hh) pan = (lo + hi) / 2 - tgt; }
   if (drag) cam = tgt + ORG + pan; else cam += (tgt + ORG + pan - cam) * Math.min(1, dt * 4);
@@ -1963,7 +1965,7 @@ function draw() {
     let lo = Math.min(0, pos), hi = Math.max(0, pos); const ex = v => { lo = Math.min(lo, v); hi = Math.max(hi, v); };
     for (const q of segs) { ex(q.from); ex(q.to); } for (const q of traces) { ex(q.from); ex(q.to); } if (run && run.g) for (const q of run.g.parts) { ex(q.from); ex(q.to); }
     tp.keepLo = lo = Math.min(lo, tp.keepLo !== undefined ? tp.keepLo : 0); tp.keepHi = hi = Math.max(hi, tp.keepHi !== undefined ? tp.keepHi : 0);      /* un crochet garde la taille qu'il avait autour du crochet qu'il contenait : un crochet ne rétrécit jamais, il ne peut que grandir */
-    tp.lo += (lo - tp.lo) * .15; tp.hi += (hi - tp.hi) * .15;
+    tp.lo += (lo - tp.lo) * .07; tp.hi += (hi - tp.hi) * .07;      /* le crochet grandit en douceur */
     drawBrackets();
   }
   if (cs.closing) { const q = cs.closing, t = (T - q.t0) / .45;          // retour : les crochets se referment sur le résultat
@@ -2067,7 +2069,7 @@ hold('a-', () => setAB(a - 1, b)); hold('a+', () => setAB(a + 1, b));
 hold('b-', () => setAB(a, b - 1)); hold('b+', () => setAB(a, b + 1));
 const ask = cur => { const s = prompt('Nombre', cur); if (s === null) return cur; const n = parseInt(s.replace('−', '-').replace(/[^0-9-]/g, ''), 10); return isNaN(n) ? cur : n; };
 $('v1').onclick = () => setAB(ask(a), b); $('v2').onclick = () => setAB(a, ask(b));
-function zoom(d) { zi = Math.max(-1, Math.min(8, zi + d)); U = 10 / Math.pow(2, zi); }
+function zoom(d) { zi = Math.max(-1, Math.min(8, zi + d)); UT = 10 / Math.pow(2, zi); }
 addEventListener('wheel', e => { if (e.target.closest && e.target.closest('.crt')) return;      // sur l'écran de calcul, la molette fait défiler
   e.preventDefault(); zoom(e.deltaY > 0 ? 1 : -1); }, { passive: false });
 $('z-').onclick = () => zoom(1); $('z+').onclick = () => zoom(-1);
