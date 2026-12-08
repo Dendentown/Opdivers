@@ -164,7 +164,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 1 h 50</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 2 h 10</div>
 </div>
 <script>
 "use strict";
@@ -1519,9 +1519,11 @@ function drawHUD() {
       const fl = cs.flash && T < cs.flash.t && cs.flash.list.some(f => f.row === row && i >= f.i0 && i <= f.i1);      // l'opération (ou le crochet) d'une flèche touchée clignote
       return [txt(k, cs.phase === 'edit' && i === r.length - 1), fl ? (((T * 5) | 0) % 2 ? WHITE : k.sid && k.sc ? k.sc : row.lvl && row.c ? row.c : GREY) :      /* tout clignote pareil, signes compris : blanc, couleur de base, blanc… */
         live || (cs.pop && T < cs.pop.t && k.t === 'n' && k.u === cs.pop.u) ? (((T * 6) | 0) % 2 ? WHITE : k.sid && k.sc ? k.sc : row.lvl && row.c ? row.c : GREY) : row.lvl && col === C2 ? row.c : col, k.sid, !!fl, !!(live || (cs.pop && T < cs.pop.t && k.t === 'n' && k.u === cs.pop.u)), k.t === 'n' && !k.edit ? frac(k.v) : null, k.u]; };
+    const tokItem2 = (row, i) => { const it = tokItem(row, i), k = row.K[i], mt = k.sid ? cs.subMeta[k.sid] : null;      // en plus : de quoi retrouver d'où vient un nombre quand on le touche
+      it[8] = k.t === 'n' && k.u !== undefined && !k.sid ? { u: k.u, row, val: k.v } : null; it[9] = !!(mt && mt.row && mt.row.K[mt.i0] && mt.row.K[mt.i0].imp); return it; };
     // ligne composée (crochets écrits à la suite) : chaque élément garde la couleur et le clignotement de l'élément d'origine ; le crochet prend la couleur de son scanner
-    const mk = rows => { const lastD = rows[rows.length - 1], blink = ((T * 5) | 0) % 2; return rows.map(row => { if (!row.comp) return row.K.map((k, i) => tokItem(row, i));
-        const its = row.K.map((k, j) => tokItem(row.src[j].row, row.src[j].i)), open = {};
+    const mk = rows => { const lastD = rows[rows.length - 1], blink = ((T * 5) | 0) % 2; return rows.map(row => { if (!row.comp) return row.K.map((k, i) => tokItem2(row, i));
+        const its = row.K.map((k, j) => tokItem2(row.src[j].row, row.src[j].i)), open = {};
         row.src.forEach((sr, j) => { if (!sr.br) return; if (open[sr.br] === undefined) { open[sr.br] = j; return; } const a = open[sr.br]; if (its[a][3] && its[j][3]) for (let q = a + 1; q < j; q++) its[q][3] = true; });      // un crochet entier clignote : son contenu aussi
         return its.map((it, j) => { const sr = row.src[j], c = row.col[j]; it[7] = !!(row.under && row.under[j]);
           if (it[3]) it[1] = blink ? WHITE : sr.row.K[sr.i].sid && sr.row.K[sr.i].sc ? sr.row.K[sr.i].sc : c || GREY;      /* un nombre venu d'un crochet clignote entre le blanc et sa couleur, jamais en jaune */ else if (it[4]) { /* en train de clignoter (tracé en cours) : on garde le blanc, signes d'opération compris */ } else if (c && (it[1] === GREY || it[1] === SCRW || sr.row.K[sr.i].t !== 'n')) it[1] = c; return it; }); }); };
@@ -1563,7 +1565,8 @@ function drawHUD() {
           if (g === cx && cs.phase === 'edit' && li === 0) { if (!edX.length) edX.push(x0); edX.push(x); }
           if (!sid && it[5] && it[6] !== undefined && cs.phase !== 'edit' && fracWhy(it[6], lines)) { g.fillStyle = c; const uy = Math.round(y + 13 * k); for (let ux = Math.round(x0 + 12 * k); ux < x - 7 * k; ux += 2 * d) g.fillRect(ux, uy, d, d);
             hs.push({ x0, x1: x, y0: y - 5 * k, y1: y + 13 * k, fr: it[6] }); }
-          if (sid && cs.phase !== 'edit') { hs.push({ x0, x1: x, y0: y - 2, y1: y + h - 2, sid }); g.fillStyle = c; const uy = Math.round(y + (it[5] ? 13 : 8) * k); for (let u = x0; u < x - 2 * k; u += 2 * k) g.fillRect(Math.round(u), uy, d, d); }   if (it[7]) { g.fillStyle = GREY; const uy = Math.round(y + 10 * k), xa = Math.round(x0 + (l[ii - 1] && l[ii - 1][7] ? 0 : k)), xb = Math.round(x - (l[ii + 1] && l[ii + 1][7] ? 0 : 2 * k)); g.fillRect(xa, uy, xb - xa, d); if (!(l[ii - 1] && l[ii - 1][7])) g.fillRect(xa, uy - d, d, d); if (!(l[ii + 1] && l[ii + 1][7])) g.fillRect(xb - d, uy - d, d, d); } });
+          if (sid && cs.phase !== 'edit') { hs.push({ x0, x1: x, y0: y - 2, y1: y + h - 2, sid }); if (!it[9]) { g.fillStyle = c; const uy = Math.round(y + (it[5] ? 13 : 8) * k); for (let u = x0; u < x - 2 * k; u += 2 * k) g.fillRect(Math.round(u), uy, d, d); } }      /* pas de pointillés sous les résultats d'une suite de × et ÷ */
+          else if (it[8] && cs.phase !== 'edit' && !(it[5] && fracWhy(it[6], lines))) hs.push({ x0, x1: x, y0: y - 2, y1: y + h - 2, num: it[8] });      /* tout nombre est touchable : on voit d'où il vient */   if (it[7]) { g.fillStyle = GREY; const uy = Math.round(y + 10 * k), xa = Math.round(x0 + (l[ii - 1] && l[ii - 1][7] ? 0 : k)), xb = Math.round(x - (l[ii + 1] && l[ii + 1][7] ? 0 : 2 * k)); g.fillRect(xa, uy, xb - xa, d); if (!(l[ii - 1] && l[ii - 1][7])) g.fillRect(xa, uy - d, d, d); if (!(l[ii + 1] && l[ii + 1][7])) g.fillRect(xb - d, uy - d, d, d); } });
         y += h; }); return hs; };
     const sc = sc0, Wp = Math.max(60, sc.clientWidth - 10), big = Math.max(1.5, Math.min(Wp / 83, sc.clientHeight / 40));   // au moins trois lignes visibles
     const rows = cs.phase === 'edit' ? [{ K: cs.toks, lvl: 0 }] : cs.winMode ? cs.hist.filter(r => !r.lvl && !rowHidden(r)) : inlineRows(); liveTok = []; const lines = mk(rows);
@@ -1955,6 +1958,7 @@ function draw() {
     const tp = cs.stack[dp - 1]; cs.stack.forEach(f => { if (f.lo === undefined) { f.lo = 0; f.hi = 0; f.t0 = T; } });
     let lo = Math.min(0, pos), hi = Math.max(0, pos); const ex = v => { lo = Math.min(lo, v); hi = Math.max(hi, v); };
     for (const q of segs) { ex(q.from); ex(q.to); } for (const q of traces) { ex(q.from); ex(q.to); } if (run && run.g) for (const q of run.g.parts) { ex(q.from); ex(q.to); }
+    tp.keepLo = lo = Math.min(lo, tp.keepLo !== undefined ? tp.keepLo : 0); tp.keepHi = hi = Math.max(hi, tp.keepHi !== undefined ? tp.keepHi : 0);      /* un crochet garde la taille qu'il avait autour du crochet qu'il contenait : un crochet ne rétrécit jamais, il ne peut que grandir */
     tp.lo += (lo - tp.lo) * .15; tp.hi += (hi - tp.hi) * .15;
     drawBrackets();
   }
@@ -2230,6 +2234,7 @@ function closeSub() {
   const sid = ++cs.sidN; cs.subs[sid] = cs.hist.splice(h0); cs.snaps[sid] = snap; cs.subMeta[sid] = { row: f.srcRow, i0: f.bi, i1: f.mi };   // et l'image du scanner, pour la revoir              // ses lignes sont repliées : on les rouvre en touchant le nombre
   f.toks.splice(f.b, f.m - f.b + 1, { t: 'n', v, sid, sc: tpf.imp ? (tpf.cc || undefined) : fc, imp: !!f.toks[f.b].imp });           // un nombre comme un autre : c'est le véhicule qui fait la suite ; sid = page de calcul à rouvrir
   cs.toks = f.toks; cs.last = f.last; cs.started = f.started; cs.comb = null; cs.cur = null; cs.hot = [f.b, f.b];
+  { const par = cs.stack[cs.stack.length - 1]; if (par && tpf.lo !== undefined && !tpf.imp) { const m = 8 / U + 2.4 - 2.4, clo = Math.min(tpf.lo, tpf.keepLo !== undefined ? tpf.keepLo : tpf.lo) - m, chi = Math.max(tpf.hi, tpf.keepHi !== undefined ? tpf.keepHi : tpf.hi) + m; par.keepLo = Math.min(par.keepLo !== undefined ? par.keepLo : 0, clo); par.keepHi = Math.max(par.keepHi !== undefined ? par.keepHi : 0, chi); if (par.lo !== undefined) { par.lo = Math.min(par.lo, par.keepLo); par.hi = Math.max(par.hi, par.keepHi); } } }
   cs.guide = tpf.imp && !impTop() && v !== 0 ? { ci: nextCi, from: pos, to: pos + v, org: ORG, lvl: cs.stack.length, col: fc } : cs.guide;      /* la suite est finie : sa flèche reste, sombre et transparente, pour que le véhicule la suive */
   { const K = f.toks, nx = K[f.b + 2];      /* suite de multiplications : le scanner suivant repart du bout de la flèche du précédent, qui reste affichée ; elle sera unifiée, changera de couleur, puis sera complétée */
     if (K[f.b].imp && f.b === 0 && v !== 0 && cs.stack.length && K[1] && K[1].t === 'o' && 'x/'.includes(K[1].o) && nx && nx.t === 'n' && !nx.sub && Number.isInteger(nx.v) && nx.v !== 0 && Math.abs(nx.v) <= 30 && snap.traces.length) {
@@ -2410,7 +2415,9 @@ for (const el of document.querySelectorAll('#pad button')) el.onclick = () => ca
       const tk = cs.toks[c - 1]; if (tk && tk.t === 'n' && !tk.edit && Number.isInteger(tk.v) && Math.abs(tk.v) < 1000) { tk.s = String(Math.abs(tk.v)); tk.neg = tk.v < 0; tk.edit = true; delete tk.v; }      // le nombre juste avant la barre redevient modifiable
       cs.caret = c >= cs.toks.length ? null : c; beep(1000, .03, .03); return; }
     const top = wins[wins.length - 1], best = top ? near(top.hits, px, py) : near(hits, px - (cc.offsetLeft - scr.offsetLeft) + scr.scrollLeft, py + scr.scrollTop);
-    if (best && best.op !== undefined) { const dd = cs.demos[best.op]; cs.demo = cs.demo && cs.demo.u === best.op ? null : { u: best.op, g: seqStage(dd.seq, dd.i), t0: T, fit: true }; if (cs.demo) cs.demo.g.ci = nextCi; pan = 0; beep(1200, .05, .04, 0, 'triangle'); }      /* le tracé du drone pour cette opération repasse en boucle ; on retouche le signe pour l'arrêter */
+    if (best && best.num) { const nm = best.num, same = cs.flash && cs.flash.byNum === nm.u;      /* un nombre touché : tout ce dont il vient, et ce qu'il devient, clignote sur toutes les lignes ; on retouche pour arrêter */
+      if (same) cs.flash = null; else { const src = { us: [nm.u], extra: [], row: nm.row, val: nm.val }, rel = related(src); cs.flash = { list: rel.list, us: rel.us, row: nm.row, src, t: Infinity, byNum: nm.u }; } beep(1200, .05, .04, 0, 'triangle'); }
+    else if (best && best.op !== undefined) { const dd = cs.demos[best.op]; cs.demo = cs.demo && cs.demo.u === best.op ? null : { u: best.op, g: seqStage(dd.seq, dd.i), t0: T, fit: true }; if (cs.demo) cs.demo.g.ci = nextCi; pan = 0; beep(1200, .05, .04, 0, 'triangle'); }      /* le tracé du drone pour cette opération repasse en boucle ; on retouche le signe pour l'arrêter */
     else if (best && best.fr !== undefined) { cs.fracView = best.fr; beep(1200, .05, .04, 0, 'triangle'); }
     else if (cs.fracView != null) { cs.fracView = null; beep(800, .05, .04, 0, 'triangle'); }
     else if (best) { cs.noSnap = false; cs.snapKeep = null; cs.view.push(best.sid); beep(1200, .05, .04, 0, 'triangle');
