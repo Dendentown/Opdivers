@@ -180,7 +180,7 @@
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 6 h 40</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 7 h 20</div>
 </div>
 <script>
 "use strict";
@@ -799,6 +799,7 @@ const hsh = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.f
 const LEDGES = [];      // corniches qui portent les cheminées
 function wallL(v) {            // bord droit de la roche de gauche (rien au-dessus de l'eau, tout est roche sous le fond)
   if (v > 0) return -1; if (v <= GROUND) return W;
+  if (SKIN && SKIN.wall && !MIR) return Math.round(Math.max(6, Math.min(86, SKIN.wall(v))) * LS);      // chaque planète a son tombant
   // la plage se prolonge sous l'eau en pente douce jusqu'à -2,4, puis c'est le tombant
   let x = v >= -2.4 ? 58 + 26 * (-v / 2.4) : v >= -5 ? 84 - (-2.4 - v) / 2.6 * 10 : v >= -10 ? 74 - (-5 - v) / 5 * 24 : 50 + (-10 - v) / 10 * 60;
   if (v < -3) x += (hsh(Math.floor(v * 1.5)) - .5) * 6;
@@ -1090,7 +1091,8 @@ function drawGround() {
       [[-30, 0], [-17, 1], [-4, 2], [10, 0], [24, 1]].forEach(([dx, i], n) => { const c = CRYS[i], w = Math.round(c.w * k * 1.4), h = Math.round(c.h * k * 1.4), yb = y + Math.round(ry * Math.sqrt(1 - Math.pow(dx / 44, 2)) * .8); ctx.drawImage(n % 2 ? c.f : c.c, CAVE_X + Math.round(dx * k) - (w >> 1), yb - h, w, h); });
       for (let i = 0; i < 7; i++) if ((T * 1.5 + hsh(i * 2.1)) % 1 < .3) { ctx.fillStyle = WHITE; ctx.fillRect(CAVE_X + Math.round((hsh(i * 4.3) - .5) * 70 * k), y + Math.round((hsh(i * 6.7) - .6) * 22 * k), 1, 1); } }
   }
-  if (k >= .4 && !MIR) {
+  if (k >= .4 && !MIR && SKIN) drawUnder(k);      // le sous-sol de chaque planète
+  if (k >= .4 && !MIR && !SKIN) {
     for (const [sp, x, v, fl] of BONES) { const w = Math.round(sp.w * k), h = Math.round(sp.h * k), y = sy(v); if (y < HUD - 12 || y > H + 12) continue;
       ctx.drawImage(fl ? sp.f : sp.c, Math.round(x - w / 2), y - (h >> 1), w, h); }
     { const w = Math.round(66 * k), h = Math.round(34 * k), y = sy(TREX_V); if (y > HUD - 20 && y < H + 20) ctx.drawImage(TREX, Math.round(TREX_X - w / 2), y - (h >> 1), w, h); }
@@ -1283,7 +1285,7 @@ function drawMoonPlanet() {
 const offc = document.createElement('canvas'); offc.width = W; offc.height = H; const offx = offc.getContext('2d'); offx.imageSmoothingEnabled = false;
 function drawWorld() {
   ctx.fillStyle = '#000008'; ctx.fillRect(0, 0, W, H);
-  drawStars(); drawCosmos(); drawMoonPlanet();
+  drawStars(); drawCosmos(); if (SKIN && SKIN.space) SKIN.space(); else drawMoonPlanet();
   const vT = vAt(0), vB = vAt(H), ecx = AX0 + .5 + DXC * U, yc = sy(-ER), main = ctx, o = mod(Math.round(cam * U), 32), flat = U >= 5;      // vu de près, la Terre paraît plate ; la courbure n'apparaît qu'en dézoomant
   // tout est rond : l'air, l'océan et les strates de roche et de lave sont des disques emboîtés autour du centre de la Terre
   const edisc = (v, fill, far, px = 0) => { if (ER + v <= 0) return; const R = (flat ? ER + v : Math.sqrt((ER + v) * (ER + v) + DXC * DXC)) * U - px; /* vu de près : des bandes plates, exactement aux graduations */ ctx.fillStyle = fill;
@@ -1294,7 +1296,7 @@ function drawWorld() {
     if (mir ? vB >= -ER : vT <= -ER) continue;          // cette moitié n'est pas à l'écran
     MIR = mir;
     [[SPACE, 1], [18.7, 2], [17.4, 3], [0, 4], [-5, 5], [-9, 6], [-12, 7], [-15, 8]].forEach(([v, i]) => edisc(v, BC(i), mir));
-    const P = mir ? PAT2 : PAT; let top = GROUND;
+    const P = mir ? PAT2 : (SKIN && SKIN.pat) || PAT; let top = GROUND;
     for (const [bot, pat] of P) { edisc(top, BLACK, mir); ctx.save(); ctx.translate(0, o); const ycs = yc; { const R = (flat ? ER + top : Math.sqrt((ER + top) * (ER + top) + DXC * DXC)) * U - 1; ctx.fillStyle = pat;
         if (R > 0) for (let y = Math.max(0, mir ? ycs : Math.ceil(ycs - R)); y < Math.min(H, mir ? ycs + R : ycs); y++) { const w = flat ? W : Math.sqrt(R * R - (y + .5 - ycs) * (y + .5 - ycs)); if (flat) ctx.fillRect(0, y - o, W, 1); else if (w >= .5) ctx.fillRect(Math.round(ecx - w), y - o, Math.round(2 * w), 1); } }
       ctx.restore(); top = bot; }
@@ -2425,6 +2427,66 @@ Object.assign(CEBSK, {
     land: landShape(x => Math.min(1.8, landH(x) * .6), ['#FCF0FC', '#C8A8E0', '#A888C8'], k => { spr2(PINKX, 12 * LS, Math.min(1.8, landH(12 * LS) * .6), k); spr2(PINKX, 30 * LS, Math.min(1.8, landH(30 * LS) * .6), k); }),
     deco() { const k = Math.min(1, U / 10); if (k < .4) return; for (const v of [-1.5, -4.5, -8, -12]) { const x = wallL(v), y = sy(v); if (x > 6 && y > HUD && y < H) ctx.drawImage(PINKX.c, Math.round(x - 3), y - Math.round(PINKX.h * k), Math.round(PINKX.w * k), Math.round(PINKX.h * k)); } } } });
 CEBSK[9] = CEBSK[3];      // la lune de Nimbia garde le décor de sa planète
+// ---- plus de variété : sur chaque planète, d'autres créatures (dessinées pour elle), un autre tombant, d'autres astres dans l'espace, un autre sous-sol
+const SP = (rows, pal) => mkSpr(rows, pal);
+// créatures
+const CAVEFISH = SP(["....kkkkk.....", "..kkwwwwwkk..k", ".kwwwwwwwwwkkk", "kwpwwwwwwwwwwk", ".kwwwwwwwwwkkk", "..kkwwwwwkk..k", "....kkkkk....."], { k: '#3C3030', w: '#E8DCD8', p: '#F8A8A8' });
+const AXOLOTL = [SP(["p.p.....", ".pkkkkk.", "pkwwwwwk", "kwkwwwwwkk", ".kwwwwwwwwk", "..k.k..k.k"], { k: '#502838', w: '#F8B8C8', p: '#F86888' }), SP(["p.p.....", ".pkkkkk.", "pkwwwwwk", "kwkwwwwwkk", ".kwwwwwwwwk", "...k.k..k.k"], { k: '#502838', w: '#F8B8C8', p: '#F86888' })];
+const GLOWWORM = [SP(["..y..", ".yYy.", "..k..", "..k..", "..k.."], { y: '#58F8B8', Y: '#E8FCF0', k: '#3C4C3C' }), SP([".....", "..y..", ".yYy.", "..k..", "..k.."], { y: '#58F8B8', Y: '#E8FCF0', k: '#3C4C3C' })];
+const SWALLOW = [SP(["k.......k", "kk.....kk", ".kkwwwkk.", "...kkk...", "....k...."], { k: '#202838', w: '#F8F8F8' }), SP([".........", ".........", "kkkwwwkkk", "...kkk...", "....k...."], { k: '#202838', w: '#F8F8F8' })];
+const SKYJELLY = [SP(["..kkkkk..", ".kwwwwwk.", "kwwPwwPwk", "kwwwwwwwk", ".k.k.k.k.", ".p.p.p.p.", "p.p.p.p.."], { k: '#585878', w: '#F0ECFC', P: '#B8A8E8', p: '#B8A8E8' }), SP(["..kkkkk..", ".kwwwwwk.", "kwwPwwPwk", "kwwwwwwwk", ".k.k.k.k.", "..p.p.p.p", ".p.p.p.p."], { k: '#585878', w: '#F0ECFC', P: '#B8A8E8', p: '#B8A8E8' })];
+const SKYWHALE = SP(["......kkkkkkkk..........", "....kkwwwwwwwwkk.......k", "..kkwwwwwwwwwwwwkk....kwk", ".kwwkwwwwwwwwwwwwwkk.kwwk", "kwwwwwwwwwwwwwwwwwwwkwwk.", ".kbbbbbbbbbbbbbbbbbbbkk..", "..kkbbbbbbbbbbbbbbkk.....", "....kkkkkkkkkkkkkk......."], { k: '#4C5470', w: '#D8E0F0', b: '#A8B4D0' });
+const DRAGONFLY = [SP(["w.w.w", "kkkkkkkb", "w.w.w"], { k: '#3C6CC8', b: '#58D8F8', w: '#C8E8F8' }), SP([".w.w.", "kkkkkkkb", ".w.w."], { k: '#3C6CC8', b: '#58D8F8', w: '#C8E8F8' })];
+const ICEFISH = SP(["...kkkkkk...", ".kkwwwwwwkk.k", "kwkwwwwwwwwkk", ".kkwwwwwwkk.k", "...kkkkkk..."], { k: '#5C7898', w: '#E8F4FC' });
+const SNOWFLAKE = [SP(["..w..", "w.w.w", ".www.", "w.w.w", "..w.."], { w: '#FCFCFC' }), SP([".w.w.", "..w..", "wwwww", "..w..", ".w.w."], { w: '#E0F0FC' })];
+const SEAL = SP(["....kkkk.......", "..kkggggkk.....", ".kgkgggggkk....", "kggggggggggkk.k", ".kkkgggggggggkk", "....kkkkkkkkk.."], { k: '#2C3848', g: '#8CA0B4' });
+const LAVAFISH = SP(["...kkkkk...k", ".kkoYYYokkkk", "koYkYYYYYYok", ".kkoYYYokkkk", "...kkkkk...k"], { k: '#3C0800', o: '#F85800', Y: '#FCD848' });
+const MAGMAEEL = [SP(["kk.........kk", "kokkk...kkkok", ".kooookkoook.", "..kkkoooookk.", ".....kkkkk..."], { k: '#200400', o: '#F87800' }), SP([".....kkkkk...", "..kkkoooookk.", ".kooookkoook.", "kokkk...kkkok", "kk.........kk"], { k: '#200400', o: '#F87800' })];
+const PHOENIX = [SP(["r.......r", "rro...orr", ".rroYorr.", "...ooo...", "....y...."], { r: '#F83800', o: '#F87800', Y: '#FCE070', y: '#F8B800' }), SP([".........", "r.......r", "rrroYorrr", "...ooo...", "....y...."], { r: '#F83800', o: '#F87800', Y: '#FCE070', y: '#F8B800' })];
+const ANGLER = SP(["..y..........", "...k.........", "..kkkkkk...k.", ".kddddddk.kdk", "kdwdddddddddk", "kwkwkdddddkdk", ".kkkkkkkk..k."], { k: '#04080C', d: '#2C3C48', w: '#E8E8E8', y: '#F8F878' });
+const SQUID = [SP(["...kk...", "..kssk..", ".ksssskk", ".ksssskk", "..kssk..", ".k.kk.k.", "k.k..k.k"], { k: '#2C0C18', s: '#A83850' }), SP(["...kk...", "..kssk..", ".ksssskk", ".ksssskk", "..kssk..", "..kkkk..", ".k.kk.k."], { k: '#2C0C18', s: '#A83850' })];
+const LANTERN = SP(["..kkk...k", ".kgggkkkg", "kgGgggggk", ".kgggkkkg", "..kkk...k"], { k: '#04101C', g: '#1C4C68', G: '#58F8D8' });
+const PRISMFISH = SP(["....kk.....", "...kwck...k", "..kwccck.kk", ".kwcccccckk", "..kwccck.kk", "...kwck...k", "....kk....."], { k: '#3C2060', w: '#FCFCFC', c: '#C8A8F0' });
+const BUTTERFLY = [SP(["pp.pp", "pPkPp", ".pkp.", "pp.pp"], { p: '#E878E8', P: '#FCD8FC', k: '#3C2060' }), SP([".p.p.", ".PkP.", "..k..", ".p.p."], { p: '#E878E8', P: '#FCD8FC', k: '#3C2060' })];
+const GEODE = SP(["..kkkk..", ".kgggggk", "kgcCcCgk", "kgCwCcgk", "kgcCcCgk", ".kgggggk", "..kkkk.."], { k: '#2C1C3C', g: '#7C6C8C', c: '#B888E8', C: '#E8C8FC', w: '#FCFCFC' });
+// astres et objets de l'espace
+const COMET = SP(["..........ww", "......wwwWWw", "..wwwWWWWWWw", "wwwWWWWWWWww", "......wwwWWw", "..........ww"], { w: '#88C8F0', W: '#E8F8FC' });
+const ASTER = SP(["..kkkk...", ".kgggGkk.", "kgGggggk.", "kgggdggGk", ".kggggggk", "..kkkkkk."], { k: '#141010', g: '#6C6058', G: '#948478', d: '#3C3430' });
+const PROBE = SP(["bbb.k.bbb", "bBb.k.bBb", "bbbkwkbbb", "...kwk...", "....y...."], { b: '#3C58A8', B: '#7CA8F8', k: '#303030', w: '#D8D8D8', y: '#F8D800' });
+function orb(x, v, r, a, b, c, ring) { const k = Math.min(2, U / 10); if (k < .15) return; const y = sy(v), R = Math.max(1, Math.round(r * k)); if (y < HUD - 30 || y > H + 30) return;
+  disc(x, y, R, a); if (k >= 1) { disc(x - Math.round(R / 3), y - Math.round(R / 3), Math.max(1, Math.round(R / 2)), b); disc(x + Math.round(R / 3), y + Math.round(R / 4), Math.max(1, Math.round(R / 4)), c); }
+  if (ring && k >= 1) { ctx.fillStyle = ring; ctx.fillRect(x - R - 6, y, 2 * R + 13, 1); } }
+// sous-sol
+const ANCHOR = SP(["..kkk..", "..k.k..", "..kkk..", "kkkkkkk", "...k...", "...k...", "k..k..k", ".kkkkk."], { k: '#3C3C44' });
+const AMMON = SP([".kkkk.", "kbbbbk", "kbkkbk", "kbkbbk", "kbbbk.", ".kkk.."], { k: '#3C2C1C', b: '#C8A878' });
+const CART = SP([".kkkkkkk.", ".kbbbbbk.", ".kbybybk.", "kkkkkkkkk", ".kw...kw."], { k: '#1C1410', b: '#6C4C2C', y: '#F8D800', w: '#5C5C5C' });
+const SHROOM = SP(["..ggg..", ".gGgGg.", "ggggggg", "..www..", "..www.."], { g: '#38C8A8', G: '#A8FCE8', w: '#D8D0C0' });
+const ROOTS = SP(["k..k..k", ".k.k.k.", "..kkk..", "...k...", "..k.k..", ".k...k."], { k: '#5C4428' });
+const EGG = SP(["..kkk..", ".kgggk.", "kgGgggk", "kggGggk", "kgggggk", ".kkkkk."], { k: '#1C2C3C', g: '#A8D8E8', G: '#E8FCFC' });
+const HVENT = [SP(["..s..", ".sss.", "..s..", "kkkkk", "kdddk", "kdddk"], { s: '#8C8C8C', k: '#101010', d: '#3C3030' }), SP([".s.s.", "..s..", ".s.s.", "kkkkk", "kdddk", "kdddk"], { s: '#ACACAC', k: '#101010', d: '#3C3030' })];
+const CLAM = SP(["..kkkkk..", ".kpppppk.", "kpPpPpPpk", "kkkkkkkkk", "kpwppppk.", ".kkkkkk.."], { k: '#2C1C2C', p: '#8C6C8C', P: '#B898B8', w: '#FCFCFC' });
+const MAGPOCK = SP(["..kkkk..", ".kooook.", "koYYYYok", "koYYYYok", ".kooook.", "..kkkk.."], { k: '#200400', o: '#F85800', Y: '#FCD848' });
+const VAR = {
+  1: { wall: null, sub: [], space: () => { orb(W - 28, 25.5, 8, '#E8D8B0', '#FCF0D0', '#C8B890'); orb(52, 32, 7, '#3CB8C8', '#8CE8F0', '#1C8098', '#E8F8FC'); }, under: [[ANCHOR, 40, -23], [AMMON, W - 60, -27], [AMMON, 70, -31], [ANCHOR, W - 30, -34]],
+    pat: '#C8B490', satRep: [[SAT, [COMET]]] },
+  2: { wall: v => 62 + 14 * Math.sin(v * 1.3) + (hsh(Math.floor(v * 2)) - .5) * 12, sub: [[FISH[0], [CAVEFISH]], [FISH[2], AXOLOTL], [JELLY[0], GLOWWORM]], space: () => { orb(W - 28, 25.5, 6, '#7C6C5C', '#A8988C', '#4C4038'); orb(52, 32, 9, '#8C5C3C', '#B88458', '#5C3C24'); },
+    under: [[CART, 40, -23], [SHROOM, W - 60, -26], [SHROOM, 70, -29], [XTAL, W - 30, -31], [CART, W - 90, -34]], pat: '#5C4C3C', satRep: [[SAT, [ASTER]], [ISS, [ASTER]]] },
+  3: { wall: v => v > -4 ? 72 + v * 11 : 8, sub: [[FISH[0], SWALLOW], [FISH[2], DRAGONFLY], [JELLY[0], SKYJELLY], [MONSTER, [SKYWHALE]]], space: () => { orb(W - 28, 25.5, 10, '#E8D8B0', '#FCF0D8', '#C8B490', '#C8B490'); orb(52, 32, 6, '#A8B0D0', '#D8E0F0', '#7880A8'); },
+    under: [[ROOTS, 40, -23], [ROOTS, W - 50, -25], [AMMON, 80, -30]], pat: '#8C8C9C', satRep: [[SAT, [PROBE]]] },
+  4: { wall: v => 82 + v * 2.2, sub: [[FISH[0], [ICEFISH]], [FISH[2], [SEAL]], [JELLY[0], SNOWFLAKE]], space: () => { orb(W - 30, 25.5, 12, '#3C68C8', '#7CC85C', '#E8ECF0'); orb(48, 32, 5, '#C8C8C8', '#FCFCFC', '#8C8C8C'); },
+    under: [[EGG, 40, -23], [EGG, W - 60, -27], [PROBE, 70, -31], [XTAL, W - 30, -26]], pat: '#B8CCE0', satRep: [[ISS, [PROBE]]] },
+  5: { wall: v => 78 - 9 * Math.floor(-v / 3), sub: [[FISH[0], [LAVAFISH]], [FISH[2], MAGMAEEL], [JELLY[0], EMBER], [BIRD[0], PHOENIX]], space: () => { orb(W - 28, 25.5, 9, '#F8B800', '#FCE070', '#F87800'); orb(52, 32, 5, '#F85800', '#F8B800', '#A82000'); },
+    under: [[MAGPOCK, 40, -23], [MAGPOCK, W - 60, -26], [MAGPOCK, 80, -30], [MAGPOCK, W - 30, -33]], pat: null, satRep: [[SAT, [COMET]], [ISS, null]] },
+  6: { wall: v => v > -2 ? 70 + v * 8 : 54 + (hsh(Math.floor(v)) - .5) * 4 - (v < -12 ? (-12 - v) * 3 : 0), sub: [[FISH[0], [LANTERN]], [FISH[2], [ANGLER]], [OCTO[0], SQUID]], space: () => { orb(W - 28, 25.5, 7, '#5C6C7C', '#8C9CAC', '#3C4C5C'); orb(52, 32, 8, '#1C3C6C', '#3C6CA8', '#0C2040'); },
+    under: [[HVENT, 40, -23], [CLAM, W - 60, -26], [CHEST, 70, -30], [HVENT, W - 30, -33]], pat: '#1C2C3C', satRep: [[SAT, [ASTER]]] },
+  7: { wall: v => 64 + 16 * Math.abs(((-v * .7) % 2) - 1), sub: [[FISH[0], [PRISMFISH]], [FISH[2], BUTTERFLY], [JELLY[0], [GEODE]], [BIRD[0], BUTTERFLY]], space: () => { orb(W - 28, 25.5, 9, '#E8C8FC', '#FCF0FC', '#B888E8', '#FCF0FC'); orb(52, 32, 7, '#F878B8', '#FCC8E8', '#B84888'); },
+    under: [[GEODE, 40, -23], [GEODE, W - 60, -26], [PINKX, 70, -30], [GEODE, W - 30, -33]], pat: '#7C5CA8', satRep: [[SAT, [COMET]]] } };
+VAR[9] = VAR[3];
+for (const w in VAR) { const V = VAR[w], sk = CEBSK[w]; if (!sk) continue;
+  const m = new Map(sk.sub); for (const [a, b] of V.sub.concat(V.satRep)) m.set(a, b); sk.sub = [...m];
+  sk.wall = V.wall; sk.space = V.space; sk.under = V.under; if (V.pat) sk.pat = [[-33, mkPat(V.pat, [V.pat, '#000000', V.pat, '#FCFCFC'], 90)], PAT[1], PAT[2]]; else sk.pat = [[-33, PAT[2][1]], PAT[1], PAT[2]];
+  const L = sk.land; sk.land = L; }
+function drawUnder(k) { if (!SKIN || !SKIN.under) return; for (const [sp, x, v] of SKIN.under) { const s = Array.isArray(sp) ? sp[((T * 2) | 0) % sp.length] : sp, w = Math.round(s.w * k * 1.6), h = Math.round(s.h * k * 1.6), y = sy(v); if (y > HUD - 20 && y < H + 20) ctx.drawImage(s.c, Math.round(x - w / 2), y - (h >> 1), w, h); } }
 function cebView(v) { CEB.view = v; document.body.classList.toggle('cebmap', v !== 'level'); cebLabel(); }
 function cebLabel() { $('clv').textContent = CEB.view === 'world' ? 'Carte' : CEBW[CEB.w].name[0] + CEBW[CEB.w].name.slice(1).toLowerCase(); $('cmap').style.visibility = CEB.view === 'world' ? 'hidden' : ''; }
 function cebMsg(txt, ok) { const m = $('cebmsg'); m.textContent = txt; m.classList.toggle('on', !!txt); m.classList.toggle('ko', !ok); }
