@@ -180,7 +180,7 @@
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 5 h 30</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 5 h 40</div>
 </div>
 <script>
 "use strict";
@@ -2311,8 +2311,7 @@ function cebWorldMap() {
     if (!un) { px(x - 4, y - 1, 9, 7, BLACK); px(x - 3, y, 7, 5, '#C8C8C8'); px(x - 2, y - 5, 2, 5, BLACK); px(x + 1, y - 5, 2, 5, BLACK); px(x - 2, y - 6, 5, 2, BLACK); }
     if (CEB.st.done[i]) { const sx = x + r + 2, sy2 = y - r - 2; px(sx - 1, sy2 - 3, 3, 7, BLACK); px(sx - 3, sy2 - 1, 7, 3, BLACK); px(sx, sy2 - 2, 1, 5, CG); px(sx - 2, sy2, 5, 1, CG); }      /* pas de nom sur la carte ; une petite étoile verte : monde fini */ });
   { const [x, y] = P[CEB.w]; cebVeh('rocket', x - SYS.rad[CEB.w] - 9, y - 4 + Math.round(Math.sin(T * 3)), 14); }
-  text(CEBNAME, (W - tw(CEBNAME, 2)) >> 1, 6, '#F8D800', 2);
-  const sub = CEB.st.seed ? 'PARTIE AU HASARD ' + CEB.st.round : 'TOUCHE UNE PLANETE'; text(sub, (W - tw(sub)) >> 1, 24, '#8C94C0');
+  if (CEB.st.seed) { const sub = 'AU HASARD ' + CEB.st.round; text(sub, (W - tw(sub)) >> 1, 6, '#8C94C0'); }      /* pas de titre : la carte parle d'elle-même ; seule une partie au hasard est signalée */
   if (cebAll()) { const s1 = 'TOUT EST FINI !', s2 = 'REJOUER AU HASARD', bx = W - tw(s2) - 18, by = H - 34;
     px(bx - 2, by - 2, tw(s2) + 14, 30, BLACK); px(bx, by, tw(s2) + 10, 26, blink ? '#F8B800' : '#F8D800'); glyphs(s1, bx + 5, by + 4, BLACK, 1); glyphs(s2, bx + 5, by + 15, BLACK, 1); }
 }
