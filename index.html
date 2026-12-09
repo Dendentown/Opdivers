@@ -180,7 +180,7 @@
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 4 h 10</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 4 h 40</div>
 </div>
 <script>
 "use strict";
@@ -2177,9 +2177,12 @@ function setSkin(w) {      // le décor du monde w (ou celui de la Terre)
 // ---- « Cap sur le nombre » (sur le principe du « compte est bon ») : une carte de mondes ; dans chaque monde, un chemin de cases jusqu'à l'arrivée (chaque case est un compte), avec raccourci, bonus, pièges et passage secret
 // chaque compte : [nombre visé (100 au plus), plaques, une solution, nombre d'opérations] ; tirés selon les règles du jeu et vérifiés par ordinateur, de plus en plus difficiles
 const CEBW = [{"name":"LAGONIA","veh":"boat","main":[[7,[2,3,5],"5+2",1],[19,[2,7,10],"10+7+2",2],[12,[4,7,8],"8+4",1],[16,[4,6,8,9],"6x4-8",2],[18,[4,6,9,10],"9x(6-4)",2],[38,[2,5,8,9],"8x5-2",2],[31,[1,5,6,10],"6x5+1",2]],"short":[33,[4,6,7,9],"6x4+9",2],"bonus":[30,[3,5,7,9],"7x3+9",2],"trapT":[8,[1,4,5],"5+4-1",2],"trapR":[16,[4,6,7,8],"6x4-8",2],"secret":null,"sec":null},{"name":"CORALIS","veh":"sub","main":[[27,[3,5,6,7],"7x3+6",2],[29,[2,7,9,10],"10x2+9",2],[72,[6,8,8,10],"10x8-8",2],[93,[4,5,5,7],"5x4x5-7",3],[50,[3,3,5,7],"(7+3)x5",2],[45,[1,3,5,5],"(5+3+1)x5",3],[87,[2,7,10,10],"10x(10-2)+7",3]],"short":[45,[4,6,8,8,9],"9x(4+8/8)",3],"bonus":[66,[2,5,7,8],"8x7+5x2",3],"trapT":[13,[3,5,6,9],"6x3-5",2],"trapR":[70,[2,3,4,8],"(8+2)x(4+3)",3],"secret":[75,[4,6,7,8,9],"(7+4)x6+9",3],"sec":"S1"},{"name":"CAVERNIA","veh":"drill","main":[[53,[1,7,8,10],"(8+1)x7-10",3],[85,[2,5,7,10],"(10+7)x5",2],[71,[2,3,5,7,10],"10x7+3-2",3],[60,[2,2,3,8,25],"(25+3+2)x2",3],[86,[1,1,10,25,50],"50+25+10+1",3],[69,[4,5,6,8,25],"8x5+25+4",3],[52,[3,5,6,9,10],"10x6-(5+3)",3]],"short":[57,[2,2,7,8,10],"8x7+2/2",3],"bonus":[82,[6,7,8,10,25],"(25-10)x6-8",3],"trapT":[96,[2,3,4,10],"4x3x(10-2)",3],"trapR":[70,[1,2,3,5,8],"5x2x(8-1)",3],"secret":[43,[1,1,7,8,100],"100/(1+1)-7",3],"sec":"W5"},{"name":"NIMBIA","veh":"heli","main":[[69,[3,5,5,8,10],"8x(5+3)+5",3],[99,[2,2,3,9,50],"50x2-(3-2)",3],[94,[2,5,7,25,100],"100-(7+5)/2",3],[68,[1,6,7,8,100],"100x6/8-7",3],[40,[3,3,6,9,10],"10x(9+3)/3",3],[86,[2,5,7,7,9,10],"9x(7+2)+5",3],[83,[1,3,5,6,7,8],"5x3x6-7",3]],"short":[83,[1,3,3,5,6,25],"(25+1)x3+5",3],"bonus":[37,[1,3,4,7,100],"(100-1)/3+4",3],"trapT":[51,[3,4,6,7,25],"25x3-6x4",3],"trapR":[65,[5,8,8,9,75],"75-9-8/8",3],"secret":null,"sec":null},{"name":"ASTRALIS","veh":"rocket","main":[[41,[1,7,25,50,75],"(75+7)/(50/25)",3],[79,[1,2,4,7,10,25],"25x(2+1)+4",3],[86,[5,5,8,9,10,10],"10x10-(9+5)",3],[96,[1,3,5,5,8,50],"8x3x(5-1)",3],[93,[1,4,5,6,6,7],"(6x6-5)x(4-1)",4],[74,[1,2,3,4,4,7],"7x2x(4+1)+4",4],[97,[1,5,5,6,7,7],"(7+6)x7+5+1",4]],"short":[67,[1,3,3,5,5,10],"(10+3+1)x5-3",4],"bonus":[62,[1,1,5,8,8,9],"8x8-(1+1)",3],"trapT":[83,[4,5,6,9,9,75],"75+9-(5-4)",3],"trapR":[98,[1,4,4,6,8,9],"(6+4)x9+8",3],"secret":[93,[1,5,8,9,9,25],"(9+8)x(5+1)-9",4],"sec":"S2"},{"name":"MAGMARA","veh":"drill","main":[[82,[1,2,4,4,9,10],"10x(9-1)+2",3],[87,[2,4,4,8,8,10],"10x8+8-4/4",4],[75,[1,2,4,4,6,10],"10x4x2-(4+1)",4],[87,[2,4,5,5,7,7],"(5+5)x4x2+7",4],[93,[2,2,6,6,10,10],"10x10-(6+2/2)",4],[97,[1,4,6,8,9,75],"(6+4+1)x8+9",4],[63,[1,1,4,4,5,10],"10x(5+1)+4-1",4]],"short":[53,[4,5,6,10,10,25],"(5+4)x6-10/10",4],"bonus":[83,[1,2,4,6,6,9],"9x(6+4-1)+2",4],"trapT":[94,[1,1,2,3,7,7],"(7x7-2)x(1+1)",4],"trapR":[67,[2,2,4,4,5,5],"(5+4)x4x2-5",4],"secret":null,"sec":null},{"name":"ABYSSA","veh":"sub","main":[[68,[5,5,6,7,10],"(10+5)x5-7",3],[59,[2,6,6,8,50],"50+6+6/2",3],[68,[6,7,8,9,100],"100x6/8-7",3],[45,[2,2,3,4,4,100],"100/2-(3+2)",3],[84,[2,2,4,4,5,8],"(8+4)x(5+2)",3],[89,[1,2,2,6,8,8],"6x2x8-(8-1)",4],[41,[1,1,2,3,3,6],"(3+1+3)x6-1",4]],"short":[94,[1,3,3,5,6,6],"5x3x6+3+1",4],"bonus":[47,[1,1,2,3,6,9],"9x(6-1)+2",3],"trapT":[34,[5,6,6,7,9],"7x5-6/6",3],"trapR":[68,[3,5,6,8,9,100],"(9+3)x5+8",3],"secret":null,"sec":null},{"name":"PRISMIA","veh":"rocket","main":[[70,[4,8,8,9,10,100],"9x8-8/4",3],[82,[1,4,4,6,6,10],"6x4x(4-1)+10",4],[93,[1,2,2,3,5,8],"8x2x(5+1)-3",4],[87,[1,4,5,6,10,25],"(10+5)x6-(4-1)",4],[93,[1,3,4,4,7,10],"(10+4)x7-(4+1)",4],[67,[1,2,4,9,10,10],"10x4+9x(2+1)",4],[96,[1,1,3,7,8,50],"(7+3+1+1)x8",4]],"short":[79,[1,1,2,4,6,7],"6x4x(2+1)+7",4],"bonus":[69,[2,3,4,4,10,10],"(10+4x2)x4-3",4],"trapT":[57,[2,4,4,6,8,10],"8x6+10/2+4",4],"trapR":[67,[1,5,5,6,10,10],"10x5+10+6+1",4],"secret":null,"sec":null}];
-const CG = '#58F898', CEBK = 'opdivers.ceb2', CEBVIES = 5, CEBTIME = [90, 80, 75, 70, 60, 55, 70, 60];
+// trois lunes de plus, des mondes spéciaux : Ecumia (lune de Lagonia), Brumia (lune de Nimbia), Givria (près de l'étoile) ; chacune s'ouvre par un passage secret
+CEBW.push({ name: 'ECUMIA', veh: 'boat', main: CEBW[1].main, sec: null }, { name: 'BRUMIA', veh: 'heli', main: CEBW[4].main, sec: null }, { name: 'GIVRIA', veh: 'rocket', main: CEBW[5].main, sec: null });
+CEBW[0].sec = 'L1'; CEBW[3].sec = 'L2'; CEBW[5].sec = 'L3';
+const CG = '#58F898', CEBK = 'opdivers.ceb2', CEBVIES = 5, CEBTIME = [90, 80, 75, 70, 60, 55, 70, 60, 75, 60, 55];
 const CEBTH = [['#1C6CD0', '#3C8CF0', '#A8D8F8'], ['#08307C', '#14489C', '#3CBCFC'], ['#5C3418', '#7C4C2C', '#C89C6C'], ['#5CACF0', '#8CC8F8', '#FCFCFC'], ['#06061C', '#14143C', '#FCFCFC'], ['#300808', '#601810', '#F87800'], ['#06283C', '#0C4458', '#58D8B8'], ['#240838', '#401860', '#F8B8F8']];
-const CEBNAME = 'CAP SUR LE NOMBRE', CEBPOS = [[40, 214], [104, 232], [168, 212], [238, 178], [204, 116], [130, 92], [42, 140], [254, 62]], CEBLINK = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]], CEBSEC = { S1: 6, S2: 7, W5: 4 }, CEBSECL = [[1, 6, 'S1'], [4, 7, 'S2'], [2, 4, 'W5']];
+const CEBNAME = 'CAP SUR LE NOMBRE', CEBPOS = [[40, 214], [104, 232], [168, 212], [238, 178], [204, 116], [130, 92], [42, 140], [254, 62]], CEBLINK = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]], CEBSEC = { S1: 6, S2: 7, W5: 4, L1: 8, L2: 9, L3: 10 }, CEBSECL = [[1, 6, 'S1'], [4, 7, 'S2'], [2, 4, 'W5'], [0, 8, 'L1'], [3, 9, 'L2'], [5, 10, 'L3']];
 // les cases d'un monde : [x, y, genre, cases suivantes]
 // chaque monde a son propre réseau de cases, avec plusieurs routes vers l'arrivée : des routes plus sûres mais plus longues, des raccourcis plus durs, des pièges à éviter ou non, des bonus dans des impasses, un passage secret
 // [colonne, rangée, genre] sur une grille de 6 × 5 ; les routes relient des cases voisines, dans le sens du voyage
@@ -2199,7 +2202,13 @@ const CEBT = [
   { n: { S: [0, 0, 'start'], a: [1, 0, 'n'], b: [2, 0, 'n'], c: [2, 1, 'n'], d: [2, 2, 'trapT'], e: [2, 3, 'trapR'], f: [3, 3, 'n'], g: [4, 3, 'n'], h: [4, 4, 'n'], E: [5, 4, 'end'], p: [3, 0, 'short'], q: [4, 0, 'n'], r: [4, 1, 'n'], u: [4, 2, 'n'], bo: [1, 1, 'bonus'] },
     e: 'S-a a-b b-c c-d d-e e-f f-g g-h h-E b-p p-q q-r r-u u-g a-bo' },      // Abyssa : la fosse, ou le long détour
   { n: { S: [0, 2, 'start'], p: [1, 2, 'n'], q: [1, 1, 'n'], r: [1, 3, 'n'], s: [2, 1, 'trapT'], t: [2, 2, 'short'], u: [2, 3, 'trapR'], v: [3, 1, 'n'], x: [3, 2, 'n'], y: [3, 3, 'n'], E: [4, 2, 'end'], bo: [2, 0, 'bonus'], bo2: [2, 4, 'bonus'] },
-    e: 'S-p p-q p-r p-t q-s r-u s-t u-t s-v t-x u-y v-x y-x x-E s-bo u-bo2' }];      // Prismia : un réseau de cristal, à toi de choisir
+    e: 'S-p p-q p-r p-t q-s r-u s-t u-t s-v t-x u-y v-x y-x x-E s-bo u-bo2' },
+  { n: { S: [0, 2, 'start'], a: [1, 2, 'n'], b: [2, 2, 'n'], c: [2, 1, 'trapT'], d: [3, 1, 'n'], g: [3, 2, 'n'], e: [2, 3, 'trapR'], f: [3, 3, 'n'], E: [4, 2, 'end'], bo: [1, 1, 'bonus'] },
+    e: 'S-a a-b b-c c-d d-g b-e e-f f-g g-E a-bo' },      // Ecumia : une petite boucle, deux pièges à choisir
+  { n: { S: [0, 0, 'start'], a: [1, 0, 'n'], b: [2, 0, 'n'], c: [3, 0, 'trapT'], d: [4, 0, 'n'], e: [1, 1, 'n'], f: [2, 1, 'trapR'], g: [3, 1, 'short'], h: [4, 1, 'n'], E: [5, 1, 'end'], bo: [2, 2, 'bonus'] },
+    e: 'S-a a-b b-c c-d d-h a-e e-f f-g g-h h-E b-f c-g f-bo' },      // Brumia : une échelle, on change de rang quand on veut
+  { n: { S: [0, 4, 'start'], a: [1, 4, 'n'], b: [2, 4, 'n'], c: [3, 4, 'n'], d: [3, 3, 'trapT'], e: [3, 2, 'n'], f: [2, 2, 'n'], g: [1, 2, 'trapR'], E: [1, 1, 'end'], s: [2, 3, 'short'], bo: [4, 3, 'bonus'] },
+    e: 'S-a a-b b-c c-d d-e e-f f-g g-E b-s s-f d-bo' }];      // Givria : une spirale, ou un saut par le milieu      // Prismia : un réseau de cristal, à toi de choisir
 const CEBGC = {};
 function cebG(w) {      // le réseau du monde w : positions, genres, suivantes, précédentes, profondeur
   if (CEBGC[w]) return CEBGC[w]; const T0 = CEBT[w], N = {}, P = {};
@@ -2217,7 +2226,7 @@ const cebVis = (w, id) => { const G = cebG(w); return G.N[id][2] !== 'secret' ||
 const cebOpen = (w, id) => cebVis(w, id) && (!!cebWS(w).cl[id] || cebG(w).P[id].some(p => cebWS(w).cl[p]));
 // ---- partie au hasard (une fois tous les mondes finis) : chaque case reçoit un nouveau compte, tiré au sort avec la même difficulté, et vérifié
 const CEBD = [[[1, 1, 1, 2, 2, 2, 2], 2, 2, 1, 2], [[2, 2, 3, 3, 3, 3, 3], 4, 3, 2, 3], [[3, 3, 4, 4, 4, 4, 4], 5, 4, 3, 4], [[4, 4, 5, 5, 5, 6, 6], 6, 5, 4, 5],
-  [[5, 6, 6, 6, 7, 7, 7], 7, 6, 6, 6], [[6, 7, 7, 7, 8, 8, 8], 8, 7, 7, 7], [[4, 5, 5, 6, 6, 7, 7], 7, 6, 5, 6], [[6, 7, 7, 8, 8, 8, 8], 8, 8, 7, 7]];
+  [[5, 6, 6, 6, 7, 7, 7], 7, 6, 6, 6], [[6, 7, 7, 7, 8, 8, 8], 8, 7, 7, 7], [[4, 5, 5, 6, 6, 7, 7], 7, 6, 5, 6], [[6, 7, 7, 8, 8, 8, 8], 8, 8, 7, 7], [[2, 3, 3, 4, 4, 5, 5]], [[5, 5, 6, 6, 7, 7, 7]], [[6, 7, 7, 8, 8, 8, 8]]];
 const S10 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], SM = S10.concat(S10), BIG = [25, 50, 75, 100];
 // difficulté : [plaques, réserve, nombre visé min, max, nombres d'opérations permis, opérations exigées, opérations interdites]
 const CEBDIF = { 1: [3, S10, 4, 20, [1, 2], '', 'x/'], 2: [4, S10, 8, 40, [2], 'x', ''], 3: [4, SM, 20, 99, [2, 3], 'x', ''], 4: [5, SM.concat([25, 50]), 30, 100, [3], '', ''],
@@ -2245,10 +2254,10 @@ function cebPzR(w, id) {      // le compte d'une case en partie au hasard, gard�
 const cebAll = () => [0, 1, 2, 3, 4, 5].every(i => CEB.st.done[i]);
 function cebNewGame() { const n = (CEB.st.round || 1) + 1; CEB.st = { unl: [0], done: {}, w: {}, seed: (Math.random() * 1e9) | 0, round: n, pz: {} }; CEB.w = 0; cebSave(); beep(1047, .1, .05, 0, 'triangle'); beep(1319, .15, .05, .1, 'triangle'); }
 // ---- la carte des mondes, en pixel art : les planètes tournent autour d'une étoile ; on voyage de l'orbite extérieure vers le centre, et l'étoile est le dernier monde
-const SYS = { cx: 144, cy: 154, orb: [[112, 168], [94, 296], [74, 34], [56, 140], [40, 270]], rad: [11, 10, 9, 13, 8, 16, 6, 7] };
+const SYS = { cx: 144, cy: 154, orb: [[112, 168], [94, 296], [74, 34], [56, 140], [40, 270]], rad: [11, 10, 9, 13, 8, 16, 6, 7, 6, 6, 6] };
 SYS.orb.forEach(([r, a], i) => { CEBPOS[i] = [Math.round(SYS.cx + r * Math.cos(a * Math.PI / 180)), Math.round(SYS.cy + r * Math.sin(a * Math.PI / 180))]; });
 CEBPOS[5] = [SYS.cx, SYS.cy];      // l'étoile, au centre : le dernier monde
-CEBPOS[6] = [CEBPOS[1][0] + 30, CEBPOS[1][1] + 18]; CEBPOS[7] = [264, 52];      // les mondes secrets : une lune de Coralis, un astre lointain
+CEBPOS[6] = [CEBPOS[1][0] + 30, CEBPOS[1][1] + 18]; CEBPOS[7] = [264, 52]; CEBPOS[8] = [CEBPOS[0][0] + 2, CEBPOS[0][1] - 26]; CEBPOS[9] = [CEBPOS[3][0] - 30, CEBPOS[3][1] + 16]; CEBPOS[10] = [178, 134];      // les mondes secrets : une lune de Coralis, un astre lointain
 const nz = (x, y) => { const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return s - Math.floor(s); };
 const vnoise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, a = nz(xi, yi), b = nz(xi + 1, yi), c = nz(xi, yi + 1), d = nz(xi + 1, yi + 1), u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
 const fbm = (x, y) => vnoise(x, y) * .6 + vnoise(x * 2.1, y * 2.1) * .3 + vnoise(x * 4.3, y * 4.3) * .1;
@@ -2256,7 +2265,8 @@ const fbm = (x, y) => vnoise(x, y) * .6 + vnoise(x * 2.1, y * 2.1) * .3 + vnoise
 const PLP = [[['#5C94FC', '#2C5CC8', '#18307C'], ['#7CC85C', '#3C8C34', '#24541C'], .56, 2.4], [['#5CD8D8', '#1C9CB0', '#0C5C70'], ['#FCF0C8', '#E8D49C', '#A89C6C'], .7, 3.5],
   [['#A8907C', '#7C6858', '#4C3C34'], ['#3C302C', '#28201C', '#140E0C'], .62, 3], [['#F0E4C8', '#D0B890', '#8C7454'], ['#B89468', '#946C48', '#5C4430'], 0, 0],
   [['#F8FCFC', '#C4D8E8', '#7C98B8'], ['#7CA8D0', '#5C88B8', '#3C5C88'], .6, 4], null, [['#2C5C9C', '#183C6C', '#0C2040'], ['#58F8D8', '#38B8A0', '#1C6C5C'], .78, 5],
-  [['#E8DCF8', '#B8A0E0', '#7C64B0'], ['#FCFCFC', '#D8C8F8', '#9C88D0'], .55, 6]];
+  [['#E8DCF8', '#B8A0E0', '#7C64B0'], ['#FCFCFC', '#D8C8F8', '#9C88D0'], .55, 6],
+  [['#7CA8E8', '#3C6CB8', '#1C3C7C'], ['#FCFCFC', '#D8E4F0', '#8CA0B8'], .62, 4], [['#C8C8D8', '#9C9CB0', '#5C5C74'], ['#E8E8F0', '#B8B8C8', '#7C7C90'], .55, 3], [['#E8F4FC', '#B8D0E8', '#6C88A8'], ['#8CB8E0', '#5C88B8', '#2C4C78'], .66, 5]];
 const PLC = {};
 function planetImg(i, r, grey) {      // une planète en gros pixels : trois tons, une ligne de lumière tramée, éclairée par l'étoile
   const key = i + ':' + r + ':' + grey; if (PLC[key]) return PLC[key];
@@ -2287,6 +2297,7 @@ function cebWorldMap() {
       for (let a = A[i] + 6; a <= a1; a += 240 / r0) dot(SYS.cx + r0 * Math.cos(a * Math.PI / 180), SYS.cy + r0 * Math.sin(a * Math.PI / 180), on);
       const ca = Math.cos(a1 * Math.PI / 180), sa = Math.sin(a1 * Math.PI / 180); for (let rr = r0 - 3; rr > r1 + (i < 4 ? SYS.rad[i + 1] + 3 : 20); rr -= 3) dot(SYS.cx + rr * ca, SYS.cy + rr * sa, on); } }
   for (const [a, b, k] of CEBSECL) if (U2(CEBSEC[k]) && U2(a)) dots(a, b, '#B898D8');
+  [[8, 0], [9, 3], [6, 1]].forEach(([m, par]) => { if (U2(m)) pxCircle(P[par][0], P[par][1], Math.hypot(P[m][0] - P[par][0], P[m][1] - P[par][1]), '#2C2C50', 3); });      // l'orbite d'une lune trouvée
   CEBW.forEach((w, i) => { const [x, y] = P[i], un = U2(i), sp = i >= 6, r = SYS.rad[i];
     if (i === 5) cebStar(x, y, un);
     else if (sp && !un) { if (blink) { px(x - 1, y - 3, 2, 7, '#8C6CB8'); px(x - 3, y - 1, 7, 2, '#8C6CB8'); } px(x - 1, y - 1, 2, 2, '#D8C8F8'); return; }      // un monde secret : une petite lueur
@@ -2295,7 +2306,7 @@ function cebWorldMap() {
       if (i === 3) for (let k = -r * 2; k <= r * 2; k++) { const yy = Math.round(y - k * .22); if (Math.abs(k) > r || k < 0) px(x + k, yy, 1, 2, un ? (k < 0 && Math.abs(k) <= r ? '#8C7454' : '#D8C49C') : '#6C6C6C'); } }      // l'anneau de la géante
     if (un && i === CEB.w && blink) pxCircle(x, y, r + (i === 5 ? 9 : 5), '#FCFCFC', 2);
     if (!un) { px(x - 4, y - 1, 9, 7, BLACK); px(x - 3, y, 7, 5, '#C8C8C8'); px(x - 2, y - 5, 2, 5, BLACK); px(x + 1, y - 5, 2, 5, BLACK); px(x - 2, y - 6, 5, 2, BLACK); }
-    const nm = un ? w.name : '?', col = CEB.st.done[i] ? CG : un ? WHITE : '#5C5C8C', ly = i === 5 ? y + r + 9 : y < SYS.cy - 10 && i !== 6 ? y - r - 11 : y + r + 4;      /* au-dessus pour les planètes du haut */ text(nm, Math.max(2, Math.min(W - tw(nm) - 2, x - (tw(nm) >> 1))), ly, col); });
+    const nm = un ? w.name : '?', col = CEB.st.done[i] ? CG : un ? WHITE : '#5C5C8C', ly = i === 5 ? y + r + 9 : (y < SYS.cy - 10 && i !== 6) || i === 8 ? y - r - 11 : y + r + 4;      /* au-dessus pour les planètes du haut */ text(nm, Math.max(2, Math.min(W - tw(nm) - 2, x - (tw(nm) >> 1))), ly, col); });
   { const [x, y] = P[CEB.w]; cebVeh('rocket', x - SYS.rad[CEB.w] - 9, y - 4 + Math.round(Math.sin(T * 3)), 14); }
   text(CEBNAME, (W - tw(CEBNAME, 2)) >> 1, 6, '#F8D800', 2);
   const sub = CEB.st.seed ? 'PARTIE AU HASARD ' + CEB.st.round : 'TOUCHE UNE PLANETE'; text(sub, (W - tw(sub)) >> 1, 24, '#8C94C0');
@@ -2306,7 +2317,8 @@ function cebWorldMap() {
 // [mer profonde, mer peu profonde, rivage, terre, terre sombre, décor]
 const TOP = [['#2C5CC8', '#3C8CF0', '#F0DCA0', '#58B040', '#3C8C34', 'palm'], ['#0C8CA8', '#3CC8C8', '#FCF0D0', '#E8D8A8', '#D0BC88', 'coral'], ['#140E0C', '#28201C', '#5C4C40', '#7C6858', '#6C5848', 'crystal'],
   ['#5CA8F0', '#7CBCF8', '#C8D8E8', '#F8FCFC', '#DCE8F0', 'bird'], ['#081428', '#183048', '#7C98B8', '#E8F0F8', '#C4D8E8', 'crater'], ['#F85800', '#F89C18', '#7C1C0C', '#302020', '#201414', 'ember'],
-  ['#040C1C', '#0C2040', '#1C4C5C', '#2C6C6C', '#245C5C', 'glow'], ['#24103C', '#3C2464', '#9C88D0', '#D8C8F8', '#B8A0E0', 'shard']];
+  ['#040C1C', '#0C2040', '#1C4C5C', '#2C6C6C', '#245C5C', 'glow'], ['#24103C', '#3C2464', '#9C88D0', '#D8C8F8', '#B8A0E0', 'shard'],
+  ['#1C4C8C', '#3C7CC8', '#FCFCFC', '#D8E8F0', '#B8CCE0', 'bird'], ['#5C6478', '#7C849C', '#B8BCC8', '#D8D8E0', '#C0C0CC', 'bird'], ['#0C1C30', '#1C3858', '#A8C8E8', '#E8F4FC', '#C8DCEC', 'crater']];
 const TOPC = {};
 function cebTopImg(w) {      // le terrain est calculé une fois par monde
   if (TOPC[w]) return TOPC[w];
