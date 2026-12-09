@@ -180,7 +180,7 @@
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 3 h 00</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 3 h 30</div>
 </div>
 <script>
 "use strict";
@@ -2181,7 +2181,7 @@ const CG = '#58F898', CEBK = 'opdivers.ceb2', CEBVIES = 5, CEBTIME = [90, 80, 75
 const CEBTH = [['#1C6CD0', '#3C8CF0', '#A8D8F8'], ['#08307C', '#14489C', '#3CBCFC'], ['#5C3418', '#7C4C2C', '#C89C6C'], ['#5CACF0', '#8CC8F8', '#FCFCFC'], ['#06061C', '#14143C', '#FCFCFC'], ['#300808', '#601810', '#F87800'], ['#06283C', '#0C4458', '#58D8B8'], ['#240838', '#401860', '#F8B8F8']];
 const CEBNAME = 'CAP SUR LE NOMBRE', CEBPOS = [[40, 214], [104, 232], [168, 212], [238, 178], [204, 116], [130, 92], [42, 140], [254, 62]], CEBLINK = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]], CEBSEC = { S1: 6, S2: 7, W5: 4 }, CEBSECL = [[1, 6, 'S1'], [4, 7, 'S2'], [2, 4, 'W5']];
 // les cases d'un monde : [x, y, genre, cases suivantes]
-const CEBN = { S: [24, 248, 'start', ['M0']], M0: [88, 248, 'n', ['M1']], M1: [152, 248, 'n', ['M2', 'X']], X: [232, 248, 'short', ['M4']], M2: [152, 184, 'n', ['M3', 'B']], B: [72, 184, 'bonus', []], M3: [152, 120, 'trapT', ['M4']], M4: [232, 120, 'n', ['M5', 'Z']], Z: [280, 120, 'secret', []], M5: [232, 56, 'trapR', ['M6']], M6: [104, 56, 'end', []] };      // les cases sont posées sur une grille de 16 pixels, reliées par des routes droites
+const CEBN = { S: [24, 248, 'start', ['M0']], M0: [88, 248, 'n', ['M1']], M1: [152, 248, 'n', ['M2', 'X']], X: [232, 248, 'short', ['M5']], M2: [152, 184, 'n', ['M3', 'B']], B: [72, 184, 'bonus', []], M3: [152, 120, 'trapT', ['M4']], M4: [232, 120, 'n', ['M5', 'Z']], Z: [280, 120, 'secret', []], M5: [232, 56, 'trapR', ['M6']], M6: [104, 56, 'end', []] };      // les cases sont posées sur une grille de 16 pixels, reliées par des routes droites
 const CEBPRED = {}; for (const k in CEBN) for (const n of CEBN[k][3]) (CEBPRED[n] = CEBPRED[n] || []).push(k);
 const CEB = { on: false, view: 'world', w: 0, node: null, cur: null, judged: false, ok: false, mv: null, backT: 0, msgT: 0, tLeft: 0, st: null };
 try { CEB.st = JSON.parse(localStorage.getItem(CEBK) || 'null'); } catch (e) {}
@@ -2257,7 +2257,11 @@ function cebWorldMap() {
   for (const [r] of SYS.orb) pxCircle(SYS.cx, SYS.cy, r, '#202040', 5);
   const P = CEBPOS, U2 = i => CEB.st.unl.includes(i);
   const dots = (a, b, c) => { const [x0, y0] = P[a], [x1, y1] = P[b], n = Math.round(Math.hypot(x1 - x0, y1 - y0) / 4); for (let i = 4; i <= n - 4; i++) if (i % 2) px(x0 + (x1 - x0) * i / n - 1, y0 + (y1 - y0) * i / n - 1, 2, 2, c); };
-  for (const [a, b] of CEBLINK) dots(a, b, U2(b) ? '#F8D800' : '#303058');
+  { const ang = SYS.orb.map(o => o[1]), A = [ang[0]]; for (let i = 1; i < ang.length; i++) { let a = ang[i]; while (a <= A[i - 1]) a += 360; A.push(a); }      // le voyage suit chaque orbite, puis descend vers la suivante : une spirale jusqu'à l'étoile
+    let n = 0; const dot = (x, y, on) => { if ((n++ & 1) === 0) px(Math.round(x) - 1, Math.round(y) - 1, 2, 2, on ? '#F8D800' : '#303058'); };
+    for (let i = 0; i < 5; i++) { const on = U2(i + 1), r0 = SYS.orb[i][0], r1 = i < 4 ? SYS.orb[i + 1][0] : 0, a1 = i < 4 ? A[i + 1] : A[i];
+      for (let a = A[i] + 6; a <= a1; a += 240 / r0) dot(SYS.cx + r0 * Math.cos(a * Math.PI / 180), SYS.cy + r0 * Math.sin(a * Math.PI / 180), on);
+      const ca = Math.cos(a1 * Math.PI / 180), sa = Math.sin(a1 * Math.PI / 180); for (let rr = r0 - 3; rr > r1 + (i < 4 ? SYS.rad[i + 1] + 3 : 20); rr -= 3) dot(SYS.cx + rr * ca, SYS.cy + rr * sa, on); } }
   for (const [a, b, k] of CEBSECL) if (U2(CEBSEC[k]) && U2(a)) dots(a, b, '#B898D8');
   CEBW.forEach((w, i) => { const [x, y] = P[i], un = U2(i), sp = i >= 6, r = SYS.rad[i];
     if (i === 5) cebStar(x, y, un);
@@ -2281,7 +2285,7 @@ const TOP = [['#2C5CC8', '#3C8CF0', '#F0DCA0', '#58B040', '#3C8C34', 'palm'], ['
   ['#040C1C', '#0C2040', '#1C4C5C', '#2C6C6C', '#245C5C', 'glow'], ['#24103C', '#3C2464', '#9C88D0', '#D8C8F8', '#B8A0E0', 'shard']];
 const TOPC = {};
 function cebTopImg(w) {      // le terrain est calculé une fois par monde
-  const L = CEBLAY[w]; if (TOPC[w + ':' + L]) return TOPC[w + ':' + L];
+  if (TOPC[w]) return TOPC[w];
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), p = TOP[w], S2 = 3;
   const nodes = Object.keys(CEBN).map(id => cebP(id)), roads = []; for (const id in CEBN) for (const n of CEBN[id][3]) roads.push([cebP(id), cebP(n)]);
   const val = (x, y) => { let v = fbm(x * .035 + w * 13, y * .035 + w * 7) * .55; for (const [a, b] of nodes) v += .55 * Math.exp(-((x - a) ** 2 + (y - b) ** 2) / 260);
@@ -2297,7 +2301,7 @@ function cebTopImg(w) {      // le terrain est calculé une fois par monde
   for (let k = 0; k < 260; k++) { const x = (r() * (W - 8)) | 0, y = 26 + ((r() * (H - 32)) | 0), v = val(x, y); if (near(x, y)) continue;
     const ok = D[2] === 'any' || (D[2] === 'land' ? v > .7 : D[2] === 'shallow' ? v > .47 && v < .58 : v < .45); if (ok && r() < .45) put(D[0], D[1], x, y); }
   if (w === 0 || w === 1) for (let k = 0; k < 3; k++) { const x = 30 + ((r() * (W - 60)) | 0), y = 40 + ((r() * (H - 60)) | 0); if (val(x, y) < .44 && !near(x, y)) put(["..w...", ".wkw..", "kkkkkk", ".kkkk."], { w: '#FCFCFC', k: '#8C5428' }, x, y); }      // petits voiliers
-  return TOPC[w + ':' + L] = c; }
+  return TOPC[w] = c; }
 function cebTop(w) { ctx.drawImage(cebTopImg(w), 0, 0); const p = TOP[w];
   for (let k = 0; k < 14; k++) { const x = (nz(k, 3) * W) | 0, y = 26 + ((nz(k, 9) * (H - 30)) | 0), ph = (T * .8 + nz(k, 5)) % 1; if (ph < .3) px(x, y, ph < .15 ? 3 : 1, 1, w === 5 ? '#FCFC78' : w === 2 ? '#5C4C40' : '#FCFCFC'); } }      // reflets qui scintillent
 // ---- un phare sur la côte, dans « Cap sur le nombre »
@@ -2374,8 +2378,21 @@ function cebTint(w, y0, ys) {      // repeint ce qui est déjà dessiné avec le
 const px = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
 const art = (rows, x, y, pal, k = 1) => rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const c = pal[r[i]]; if (c) px(x + i * k, y + j * k, k, k, c); } });
 // chaque monde a son tracé : le même réseau de cases, retourné de gauche à droite et/ou de haut en bas
-const CEBLAY = [0, 1, 2, 3, 3, 1, 2, 0];
-const cebP = id => { const [x, y] = CEBN[id], L = CEBLAY[CEB.w]; return [L & 1 ? W - x : x, L & 2 ? 304 - y : y]; };
+// chaque monde a son propre tracé : un chemin qui serpente sur une grille de 6 × 5 cases, tiré une fois pour toutes ; le raccourci passe par une case voisine des deux bouts, le bonus et le secret sont dans des impasses
+const CEBLC = {};
+function cebLayout(w) { if (CEBLC[w]) return CEBLC[w];
+  let s = 977 + w * 7919; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, C = 6, R = 5, K = (c, q) => c + ',' + q, nb = ([c, q]) => [[c + 1, q], [c - 1, q], [c, q + 1], [c, q - 1]].filter(([a, b]) => a >= 0 && a < C && b >= 0 && b < R);
+  for (let tr = 0; tr < 20000; tr++) { const path = [[(r() * C) | 0, (r() * R) | 0]], used = new Set([K(...path[0])]);
+    while (path.length < 8) { const f = nb(path[path.length - 1]).filter(([a, b]) => !used.has(K(a, b))); if (!f.length) break; const n = f[(r() * f.length) | 0]; path.push(n); used.add(K(...n)); }
+    if (path.length < 8) continue;
+    const adj = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1, free = n => !used.has(K(...n));
+    const xs = nb(path[2]).filter(n => free(n) && adj(n, path[6])); if (!xs.length) continue; const X = xs[(r() * xs.length) | 0]; used.add(K(...X));
+    const bs = nb(path[3]).filter(free); if (!bs.length) continue; const B = bs[(r() * bs.length) | 0]; used.add(K(...B));
+    const zs = nb(path[5]).filter(free); if (!zs.length) continue; const Z = zs[(r() * zs.length) | 0];
+    const at = ([c, q]) => [26 + c * 47, 50 + q * 47], L = {}; ['S', 'M0', 'M1', 'M2', 'M3', 'M4', 'M5', 'M6'].forEach((id, i) => { L[id] = at(path[i]); }); L.X = at(X); L.B = at(B); L.Z = at(Z);
+    return CEBLC[w] = L; }
+  const L = {}; for (const id in CEBN) L[id] = [CEBN[id][0], CEBN[id][1]]; return CEBLC[w] = L; }
+const cebP = id => cebLayout(CEB.w)[id];
 const SKYB = ['#2038A8', '#3050C8', '#4068E0', '#5C94FC', '#7CA8FC'], SEAB = ['#0070F8', '#0058E0', '#0044C0', '#0034A0', '#002478'];
 function cebScene(y0, y1, sea, w) {      // une tranche de la planète, dans le même style que sa droite graduée : ciel, nuages, surface, eau, créatures qui passent, relief à gauche, fond
   const M = CEBSK[w] && CEBSK[w].map, sky = M ? M.sky : SKYB, sb = M ? M.sea : SEAB, k = 1;
