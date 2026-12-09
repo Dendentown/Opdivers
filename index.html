@@ -78,6 +78,12 @@
   #steps { display: flex; flex-direction: column; align-items: center; gap: 10px; }
   #pad { display: none; grid-template-columns: repeat(5, 54px); gap: 8px; }
   body.calc #steps { display: none; } body.calc #pad { display: grid; }
+  #cpad { display: none; grid-template-columns: repeat(5, 54px); gap: 8px; } body.ceb #pad { display: none; } body.ceb #cpad { display: grid; }      /* « Le compte est bon » : les plaques remplacent les chiffres */
+  .kpl { background: #2038A8; color: #FCFCFC; font-size: 20px; box-shadow: inset 0 -8px 0 #101C68; } .kpl:active { box-shadow: inset 0 -2px 0 #101C68; } .kpl.used { opacity: .25; } .kpl.none { visibility: hidden; }
+  #clv { display: flex; align-items: center; justify-content: center; font: bold 14px "Courier New", monospace; color: #202020; white-space: nowrap; }
+  body.calc.ceb #crnd, body.calc.ceb #sv { display: none; }
+  #port { position: relative; } #cebmsg { display: none; position: absolute; left: 50%; top: 12%; transform: translateX(-50%); padding: 10px 16px; background: #000; border: 3px solid #58F898; color: #58F898; font: bold 22px "Courier New", monospace; text-align: center; white-space: nowrap; pointer-events: none; z-index: 2; }
+  #cebmsg.ko { border-color: #F8B800; color: #F8B800; font-size: 18px; } #cebmsg.on { display: block; }
   .kop { background: #F8B800; box-shadow: inset 0 -8px 0 #C84C0C; } .kop:active { box-shadow: inset 0 -2px 0 #C84C0C; }
   .keq { background: #00A800; color: #FCFCFC; box-shadow: inset 0 -8px 0 #006800; } .keq:active { box-shadow: inset 0 -2px 0 #006800; }
   .kc { background: #F83800; color: #FCFCFC; box-shadow: inset 0 -8px 0 #A81000; } .kc:active { box-shadow: inset 0 -2px 0 #A81000; }
@@ -137,7 +143,7 @@
 </style>
 </head>
 <body>
-<div id="port"><canvas id="c" width="288" height="270"></canvas></div>
+<div id="port"><canvas id="c" width="288" height="270"></canvas><div id="cebmsg"></div></div>
 <div id="side">
   <div class="plate"><span>OPDIVERS</span><span class="led"></span></div>
   <div class="crt"><div class="scr" id="scr"><canvas id="calc" width="84" height="38"></canvas></div><canvas id="wins" width="1" height="1"></canvas><div id="gauge"><div id="thumb"></div></div><div id="gaugeH"><div id="thumbH"></div></div><div id="svl"></div></div>
@@ -154,6 +160,12 @@
       <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="(" title="Ouvrir un crochet">[</button><button data-k=")" title="Fermer le crochet">]</button>
       <button data-k="s" title="Changer le signe">±</button><button data-k="0">0</button><button data-k="b" title="Effacer le dernier">←</button><button data-k="c" class="kc" title="Tout effacer">C</button><button data-k="=" class="keq">=</button>
     </div>
+    <div id="cpad">
+      <button data-k="p0" class="kpl"></button><button data-k="p1" class="kpl"></button><button data-k="p2" class="kpl"></button><button data-k="/" class="kop">÷</button><button data-k="x" class="kop">×</button>
+      <button data-k="p3" class="kpl"></button><button data-k="p4" class="kpl"></button><button data-k="p5" class="kpl"></button><button data-k="-" class="kop">−</button><button data-k="+" class="kop">+</button>
+      <button id="cprev" title="Compte précédent">‹</button><span id="clv"></span><button id="cnext" title="Compte suivant">›</button><button data-k="(" title="Ouvrir un crochet">[</button><button data-k=")" title="Fermer le crochet">]</button>
+      <button id="csol" title="Voir une solution">?</button><span></span><button data-k="b" title="Effacer le dernier">←</button><button data-k="c" class="kc" title="Tout effacer">C</button><button data-k="=" class="keq">=</button>
+    </div>
     <div class="sep"></div>
     <div class="row" id="low">
       <button id="mb" title="Menu">☰</button><button id="crnd" title="Calcul au hasard">?</button><button id="sv" title="Calculs enregistrés">★</button><button id="pg" title="Calculs des crochets : à la suite sur la même page, ou à part dans des fenêtres"><svg viewBox="0 0 16 16" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" style="vertical-align:middle;pointer-events:none"><rect x="2" y="2" width="9" height="9"/></svg></button><button id="snd" title="Son">♪</button><button id="spd" title="Vitesse">››</button>
@@ -167,7 +179,8 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 19 h 40</div>
+  <button class="wide" id="m-ceb">Le compte est bon</button>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 23 h 10</div>
 </div>
 <script>
 "use strict";
@@ -1345,6 +1358,10 @@ function drawAxis() {
   const shown = !done ? false : form === 'scan' && calc && cs.stack.length ? (!!cs.res && 1 - cs.wait / cs.res.dur >= .3)      /* fin d'un crochet : le nombre ne s'encadre que lorsque la bulle est arrivée à côté */
     : drone.pinged || drone.doneT > 4;      /* sinon : seulement quand le drone est arrivé à côté du nombre */
   if (shown && !(dO !== 0 && impTop())) { if (endPos() + dO === 0) big.length = 0; big.push({ v: endPos() + dO, col: blinkR ? CR : WHITE }); }      /* suite de × et ÷ qui ne part pas de 0 : on n'encadre pas le nombre où le drone arrive, il ne correspond à rien dans le calcul */
+  let cOff = null;
+  if (CEB.on && !dp) { if (shown && !CEB.judged && cs.phase === 'end' && cs.expr) cebJudge(endPos());
+    const tv = CEBL[CEB.i][1] - AOX, yt = syR(tv), col = CEB.ok ? (blinkR ? '#F8D800' : CG) : CG;      /* le nombre visé, en vert ; il clignote en or quand le compte est bon */
+    if (yt >= HUD + 10 && yt <= H - 10) { for (let k = big.length - 1; k >= 0; k--) if (big[k].v === tv && CEB.ok) big.splice(k, 1); big.push({ v: tv, col }); } else cOff = { s: lab(tv), up: yt < HUD + 10, col }; }
   const near = y => big.some(g => Math.abs(syR(g.v) - y) < (sc === 2 ? 14 : Number.isInteger(g.v) ? 1 : frac(g.v) ? 0 : 9));
   for (let v = Math.ceil(vBot / step) * step; v <= vTop; v += step) {
     const y = syR(v);
@@ -1354,6 +1371,9 @@ function drawAxis() {
     const s = lab(Math.round(v * 100) / 100); text(s, AX - 8 - tw(s), y - 3, LC);
   }
   for (const g of big) { const y = syR(g.v); if (y > HUD - 12 && y < H + 12) { const f = frac(g.v); if (f) fracBox(f, y, g.col); else box(labR(g.v), y, g.col, sc); } }
+  if (cOff) { const y = cOff.up ? HUD + 16 : H - 16, w = tw(cOff.s), cx = Math.round(AX - 9 - w / 2); box(cOff.s, y, cOff.col, 1);      /* le nombre visé est hors de l'écran : il attend au bord, avec une flèche vers lui */
+    for (let i = 0; i < 4; i++) { const r = cOff.up ? y - 9 + i : y + 11 - i; ctx.fillStyle = BLACK; ctx.fillRect(cx - i - 1, r - 1, 2 * i + 3, 3); }
+    for (let i = 0; i < 4; i++) { ctx.fillStyle = cOff.col; ctx.fillRect(cx - i, cOff.up ? y - 9 + i : y + 11 - i, 2 * i + 1, 1); } }
 }
 
 function arrow(x, v0, v1, col, o = ORG) { arrowPx(x, CY - (v0 + o - cam) * U, CY - (v1 + o - cam) * U, col); }
@@ -2080,7 +2100,7 @@ function drawSnap(sn) {
   try { draw(); } finally { snapDemo = null; cs.stack = sv.stack; ORG = sv.ORG; pos = sv.pos; traces = sv.traces; nextCi = sv.nextCi; baseCi = sv.baseCi; form = sv.form; cam = sv.cam; run = sv.run; segs = sv.segs; ends = sv.ends; done = sv.done; offEnd = sv.offEnd; drone.on = sv.on; }
 }
 let snapCam = 0;
-function frame(ts) { const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; update(dt);
+function frame(ts) { const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; update(dt); if (CEB.on) cebPads();
   const sn = cs.snaps[snapSid()] || null; if (sn) drawSnap(sn); else { snapLast = null; snapCam = cam; draw(); }
   requestAnimationFrame(frame); }
 
@@ -2107,11 +2127,33 @@ addEventListener('wheel', e => { if (e.target.closest && e.target.closest('.crt'
   e.preventDefault(); zoom(e.deltaY > 0 ? 1 : -1); }, { passive: false });
 $('z-').onclick = () => zoom(1); $('z+').onclick = () => zoom(-1);
 $('go').onclick = () => play();      // sans argument : sinon l'événement du clic était pris pour « continuer depuis la position actuelle »
+// ---- « Le compte est bon » : avec les plaques données (chacune une fois au plus, pas forcément toutes), écrire un calcul qui tombe sur le nombre visé, marqué en vert sur la droite graduée
+// comptes rangés du plus facile au plus difficile : [niveau, nombre visé, plaques, une solution] (exemples de fiches d'école et d'Eduscol, de l'émission, puis tirages vérifiés par ordinateur)
+const CEBL = [[1,5,[2,7,9],'7-2'],[1,9,[4,5,10],'5+4'],[1,13,[3,5,8],'8+5'],[1,16,[3,7,9],'9+7'],[1,17,[7,8,10],'10+7'],[1,8,[4,5,9],'9-(5-4)'],[1,11,[6,8,9],'9+8-6'],[1,12,[1,2,4,5],'4x(2+1)'],[1,15,[2,6,7],'6+2+7'],[1,19,[2,3,4,7],'4x3+7'],[1,20,[2,4,8,9],'8x2+4'],[1,20,[1,4,6,7],'(6-1)x4'],[1,22,[2,5,6,7],'(6+5)x2'],[1,36,[1,5,9,10],'9x(5-1)'],[1,40,[1,3,8,10],'10x(3+1)'],[2,9,[1,3,5,25],'5+3+1'],[2,10,[1,3,5,25],'5x(3-1)'],[2,27,[2,3,5,7],'(7+2)x3'],[2,34,[3,7,8,10],'8x3+10'],[2,64,[1,2,4,8],'8x4x2'],[2,73,[5,7,9,10],'9x7+10'],[2,88,[5,6,6,8],'(6+5)x8'],[2,29,[6,8,9,10],'8x6-(10+9)'],[2,38,[1,2,2,10],'(10x2-1)x2'],[2,48,[1,3,5,25],'(25-1)x(5-3)'],[2,72,[1,1,7,8],'(7+1+1)x8'],[2,89,[2,5,8,9],'5x2x8+9'],[2,99,[1,3,4,8],'(8x4+1)x3'],[3,42,[1,3,5,25],'(25x5+1)/3'],[3,60,[1,3,4,8,10],'10x(4+3-1)'],[3,61,[1,3,5,25],'(25-5)x3+1'],[3,69,[1,3,5,25],'25x3-(5+1)'],[3,73,[1,2,4,6,6],'6x2x6+1'],[3,76,[1,5,6,8,10],'10x8-(5-1)'],[3,88,[1,2,4,7,7],'(7+4)x(7+1)'],[3,94,[5,6,8,9,10],'9x6+8x5'],[3,94,[2,2,3,5,9],'(9x5+2)x2'],[3,99,[3,3,6,9,25],'(9x3+6)x3'],[3,114,[2,2,5,6,9],'(5x2+9)x6'],[3,197,[3,4,5,9,10],'5x4x10-3'],[3,198,[1,2,2,7,25],'25x(7+1)-2'],[4,123,[3,4,8,9,25],'(8x4+9)x3'],[4,123,[3,5,6,9,75],'75+(5+3)x6'],[4,140,[1,3,7,9,50],'50x3-(9+1)'],[4,144,[5,5,6,10,10],'(10+5)x10-6'],[4,148,[1,4,4,8,75],'(75-1)x8/4'],[4,162,[6,7,10,75,100],'100+75-(7+6)'],[4,192,[1,3,4,9,25],'(25-9)x4x3'],[4,228,[3,4,7,9,75],'75x3+7-4'],[4,258,[4,6,8,25],'25x(6+4)+8'],[4,403,[3,9,10,50,100],'50x10-(100-3)'],[4,412,[3,4,5,8,75],'(75+8)x5-3'],[5,133,[1,2,4,6,9,100],'100+9+6x4'],[5,153,[4,5,9,10,25,75],'(75+10)/5x9'],[5,166,[2,5,7,7,10,25],'25x7-(7+2)'],[5,170,[1,2,3,5,8,9],'(9+8)x5x2'],[5,192,[3,4,4,8,9,9],'8x3x(4+4)'],[5,305,[1,3,4,4,10,100],'100x3+4+1'],[5,363,[4,7,7,9,50,75],'50x7+9+4'],[5,448,[1,1,7,10,75,100],'(75-(10+1))x7'],[5,551,[1,2,4,5,10,50],'(50+5)x10+1'],[5,558,[1,5,7,8,10,100],'(100-7)x(5+1)'],[5,686,[1,1,6,9,10,75],'75x9+10+1'],[5,882,[1,2,6,10,50,100],'(100-2)x(10-1)'],[5,567,[2,2,6,10,25,100],'100x6-(25+10-2)'],[6,241,[1,2,3,6,8,9],'9x3x(8+1)-2'],[6,296,[8,8,9,10,25,75],'(9x8-(25+10))x8'],[6,446,[2,4,6,7,8,10],'7x4x(10+6)-2'],[6,447,[6,8,9,10,25,75],'8x6x9+25-10'],[6,471,[3,5,6,8,9,9],'9x6x9-5x3'],[6,555,[4,8,9,10,75,100],'75x9-(8+4)x10'],[6,587,[1,6,8,10,10,75],'(75+10)x(6+1)-8'],[6,741,[1,2,8,9,9,10],'(9x8+2)x10+1'],[6,790,[1,5,6,8,9,10],'(9x8+6+1)x10'],[6,790,[1,4,5,7,8,100],'100x8-(5+4+1)'],[6,866,[2,6,7,8,9,50],'(50x2+9)x8-6'],[6,930,[2,6,6,8,9,10],'((8+6)x6+9)x10'],[6,678,[2,7,7,9,10,25],'(7x7+25)x9+10+2'],[7,212,[1,3,5,5,7,9],'(9x7-(5+5))x(3+1)'],[7,393,[4,6,8,10,75,100],'(100-10-(8+4))x6-75'],[7,599,[2,3,5,6,7,9],'9x6x(7x2-3)+5'],[7,674,[1,1,4,6,8,100],'(100+8+4)x6+1+1'],[7,701,[2,3,4,4,9,10],'(9x2x10-4)x4-3'],[7,811,[2,5,7,8,9,10],'9x7x(10+5-2)-8'],[7,842,[1,4,6,7,8,10],'(7x6x10+1)x8/4'],[7,866,[1,3,4,6,8,50],'(50+8)x(6-1)x3-4'],[7,960,[4,7,9,9,25,75],'(25+7)x(75-9-9x4)'],[7,964,[2,3,5,7,10,25],'(25x5+10+3)x7-2']];
+const CEB = { on: false, i: 0, judged: false, ok: false, solved: {} }, CEBK = 'opdivers.ceb', CG = '#58F898';
+try { const q = JSON.parse(localStorage.getItem(CEBK) || '{}'); CEB.i = Math.max(0, Math.min(CEBL.length - 1, q.i | 0)); CEB.solved = q.ok || {}; } catch (e) {}
+const cebSave = () => { try { localStorage.setItem(CEBK, JSON.stringify({ i: CEB.i, ok: CEB.solved })); } catch (e) {} };
+function cebLoad(i) {
+  CEB.i = Math.max(0, Math.min(CEBL.length - 1, i)); CEB.judged = false; CEB.ok = false; cebSave();
+  cs.expr = null; calcClear(); resetView(); cebMsg('');
+  const P = CEBL[CEB.i][2]; for (let k = 0; k < 6; k++) { const el = document.querySelector('#cpad [data-k="p' + k + '"]'); el.textContent = P[k] !== undefined ? P[k] : ''; el.classList.toggle('none', P[k] === undefined); }
+  cebLabel(); sizeCalc(true);
+}
+const cebLabel = () => { $('clv').textContent = (CEB.i + 1) + '/' + CEBL.length + (CEB.solved[CEB.i] ? ' ✓' : ''); $('clv').title = 'Compte n° ' + (CEB.i + 1) + ', difficulté ' + CEBL[CEB.i][0] + ' sur 7'; };
+function cebMsg(txt, ok) { const m = $('cebmsg'); m.textContent = txt; m.classList.toggle('on', !!txt); m.classList.toggle('ko', !ok); }
+function cebJudge(v) {      // le véhicule est arrivé : a-t-on trouvé le nombre visé ?
+  const t = CEBL[CEB.i][1]; CEB.judged = true; CEB.ok = Math.abs(v - t) < 1e-9;
+  if (CEB.ok) { CEB.solved[CEB.i] = 1; cebSave(); cebLabel(); cebMsg('Le compte est bon !', true); [523, 659, 784, 1047].forEach((f, n) => beep(f, .12, .05, .35 + n * .12, 'triangle')); }
+  else { const d = lab(Math.abs(t - v)); cebMsg('Tu trouves ' + labR(v).replace('\\', '/') + (v > t ? ' : ' + d + ' de trop' : ' : il manque ' + d), false); }
+}
+function cebPads() { const src = cs.phase === 'edit' ? cs.toks : (cs.expr || []), used = new Set(src.filter(q => q.pl !== undefined).map(q => q.pl));
+  for (let k = 0; k < 6; k++) { const el = document.querySelector('#cpad [data-k="p' + k + '"]'); el.classList.toggle('used', used.has(k)); }
+  if (cs.phase === 'edit' && $('cebmsg').classList.contains('on')) cebMsg(''); }
 function setMode(m) {
   mode = m;
   $('op').textContent = m === 'diff' ? '−' : m === 'prod' ? '×' : m === 'quot' ? '÷' : '+';
   for (const k of ['sum', 'diff', 'prod', 'quot']) $('m-' + k).classList.toggle('sel', !calc && m === k);
-  $('m-calc').classList.toggle('sel', calc); document.body.classList.toggle('calc', calc);
+  if (!calc) CEB.on = false; $('m-calc').classList.toggle('sel', calc && !CEB.on); $('m-ceb').classList.toggle('sel', CEB.on); document.body.classList.toggle('calc', calc); document.body.classList.toggle('ceb', CEB.on); if (!CEB.on) cebMsg('');
   a = clampA(a); b = clampB(b); refresh();
   $('menu').classList.remove('open'); reset();
   traces = []; nextCi = 0; baseCi = 0; ORG = 0; cs.stack = []; if (form === 'scan') form = 'boat'; cs.toks = []; cs.hist = []; cs.subs = {}; cs.snaps = {}; cs.subMeta = {}; cs.orig = {}; cs.demos = {}; cs.demo = null; cs.guide = null; cs.resMove = false; cs.uN = 0; cs.pend = null; cs.pop = null; cs.fracView = null; cs.fwC = {}; cs.flash = null; cs.view = []; cs.colN = 0; cs.res = null; cs.phase = 'edit'; cs.cur = null; cs.wait = 0; setTimeout(() => sizeCalc(true), 0);
@@ -2401,19 +2443,21 @@ function calcKey(k) {
   beep(k === '=' ? 880 : 620, .04, .03);
   if (k === 'c') { cs.expr = null; return calcClear(); }
   // « = » une seconde fois (pendant ou après le déroulement) : le calcul reste, le raisonnement et l'animation recommencent depuis le début
-  const again = () => { const E = cs.expr; calcClear(); if (E) { cs.toks = E.map(q => q.t === 'n' ? { t: 'n', v: q.v } : q.t === 'o' ? { t: 'o', o: q.o } : { t: q.t }); cs.expr = E; } return !!E; };
+  const again = () => { const E = cs.expr; calcClear(); if (E) { cs.toks = E.map(q => q.t === 'n' ? (q.pl !== undefined ? { t: 'n', v: q.v, pl: q.pl } : { t: 'n', v: q.v }) : q.t === 'o' ? { t: 'o', o: q.o } : { t: q.t }); cs.expr = E; } return !!E; };
   if (cs.phase === 'run') { if (k === '=') { again(); resetView(); } return; }      /* « = » pendant le déroulement : tout revient au départ, sans relancer ; un second « = » relance */
   const isOp = k === '+' || k === '-' || k === 'x' || k === '/';
   if (cs.phase === 'end') {                 // après un résultat : une opération repart du résultat, « = » rejoue le même calcul, la touche d'effacement le rend modifiable
     const r = cs.toks[0];
     if (k === '=') { again(); resetView(); return; }      /* « = » après le résultat : le calcul et l'animation reviennent au départ ; un second « = » relance */
-    if (k === 'b') { if (!again()) return; }
+    if (k === 'b' || CEB.on) { if (!again()) return; }      /* le compte est bon : toute touche reprend le calcul essayé, pour le corriger */
     else { calcClear(); if (isOp && r && isFinite(r.v)) cs.toks.push({ t: 'n', v: r.v }); }
   }
+  if (k[0] === 'p' && cs.toks.some(q => q.pl === +k.slice(1))) { beep(220, .12, .05); return; }      // une plaque ne sert qu'une fois
   // on écrit à l'endroit de la barre : ce qui est après elle est mis de côté le temps de la frappe, puis remis
   let tail = []; if (k !== '=' && cs.caret != null) { const c = Math.min(cs.caret, cs.toks.length); tail = cs.toks.slice(c); cs.toks = cs.toks.slice(0, c); }
   const K = cs.toks, l = K[K.length - 1], free = !l || l.t === 'o' || l.t === '(';
-  if (/^[0-9]$/.test(k)) { if (l && l.t === 'n' && l.edit) { if (l.s.length < 3) l.s = String(parseInt(l.s + k, 10)); } else if (free) K.push({ t: 'n', s: k, neg: false, edit: true }); }
+  if (k[0] === 'p') { const P = CEBL[CEB.i][2], i = +k.slice(1); if (CEB.on && free && P[i] !== undefined) K.push({ t: 'n', v: P[i], pl: i }); else beep(220, .12, .05); }
+  else if (/^[0-9]$/.test(k)) { if (l && l.t === 'n' && l.edit) { if (l.s.length < 3) l.s = String(parseInt(l.s + k, 10)); } else if (free) K.push({ t: 'n', s: k, neg: false, edit: true }); }
   else if (k === 's') { if (l && l.t === 'n' && l.edit) l.neg = !l.neg; else if (l && l.t === 'n') l.v = -l.v; else if (free) K.push({ t: 'n', s: '', neg: true, edit: true }); }
   else if (isOp) { if (numOK(l) || (l && l.t === ')')) K.push({ t: 'o', o: k }); else if (l && l.t === 'o') l.o = k; }
   else if (k === '(') { if (free) K.push({ t: '(' }); }
@@ -2428,6 +2472,7 @@ function calcKey(k) {
     while (depth() > 0) K.push({ t: ')' });
     for (const q of K) if (q.t === 'n' && q.edit) { q.v = (q.neg ? -1 : 1) * parseInt(q.s, 10); delete q.edit; }
     cs.expr = K.map(q => Object.assign({}, q));      // le calcul tel qu'il a été lancé, pour pouvoir le rejouer
+    CEB.judged = false; CEB.ok = false;
     resetView();      /* nouveau départ : le véhicule redevient un bateau, à 0, à sa place, vue normale */
     { const W2 = wrapChains(K); K.length = 0; K.push(...W2); }      /* multiplications et divisions à la suite : un crochet (donc un scanner) par opération, emboîtés */
     cs.last = null; cs.started = false; cs.hot = null; cs.hist = []; cs.subs = {}; cs.snaps = {}; cs.subMeta = {}; cs.orig = {}; cs.demos = {}; cs.demo = null; cs.guide = null; cs.resMove = false; cs.uN = 0; cs.pend = null; cs.pop = null; cs.fracView = null; cs.fwC = {}; cs.flash = null; cs.view = []; cs.colN = 0; cs.res = null; pushLine(); cs.phase = 'run';
@@ -2491,7 +2536,14 @@ for (const el of document.querySelectorAll('#pad button')) el.onclick = () => ca
     else if (cs.flash) { cs.flash = null; beep(800, .05, .04, 0, 'triangle'); } });      /* un toucher à côté : plus rien ne clignote */
   scr.addEventListener('wheel', () => { setTimeout(() => { stick = scr.scrollTop >= over() - 2; }, 50); }, { passive: true });
 }
-$('m-calc').onclick = () => { calc = true; setMode('sum'); calcClear(); };
+$('m-calc').onclick = () => { calc = true; CEB.on = false; setMode('sum'); calcClear(); };
+$('m-ceb').onclick = () => { calc = true; CEB.on = true; setMode('sum'); cebLoad(CEB.i); };
+for (const el of document.querySelectorAll('#cpad button[data-k]')) el.onclick = () => calcKey(el.dataset.k);
+$('cprev').onclick = () => { beep(700, .04, .03); cebLoad(CEB.i - 1); }; $('cnext').onclick = () => { beep(700, .04, .03); cebLoad(CEB.i + 1); };
+$('csol').onclick = () => {      // une solution s'écrit dans le calcul ; « = » la lance
+  const [, , P, sol] = CEBL[CEB.i], used = new Set(), K = []; cs.expr = null; calcClear(); resetView();
+  for (const m of sol.match(/\d+|[-+x\/()]/g)) { if (/\d/.test(m)) { const v = +m, i = P.findIndex((p, j) => p === v && !used.has(j)); used.add(i); K.push({ t: 'n', v, pl: i }); } else if (m === '(' || m === ')') K.push({ t: m }); else K.push({ t: 'o', o: m }); }
+  cs.toks = K; beep(1200, .05, .04, 0, 'triangle'); sizeCalc(true); };
 $('mb').onclick = () => $('menu').classList.toggle('open');
 for (const k of ['sum', 'diff', 'prod', 'quot']) $('m-' + k).onclick = () => { calc = false; setMode(k); };
 cv.addEventListener('pointerdown', () => $('menu').classList.remove('open'));
