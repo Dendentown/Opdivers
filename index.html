@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Opdivers</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#20242C">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Opdivers">
 <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGgAAABoCAYAAAAdHLWhAAABOklEQVR42u3bPQ6CQBAGUDAUlB7HwtLCI3hEj0BpYcFxLC1I1lok/ASQBd7rjErifs6Mq2uSAAAAAAAAAAAAwHakG3xNYUtrcPAejZuABMQY2dZf4Lv4vp1fVRACEhBm0GL7HhWEgARE4ru4OWbO+9T+5Lxc15qoIC0OAZlB8exjumbMUD1m0qJrpoK0OARkBi23b4nNv/dRKkiLQ0A7n0Fh4HPClDMme1at91fnLKrrN8yoVAVpcQiI3mcSQse5sjDn5/56Dz8/2h//LMf9HjT19ev35+W49VJBWhwCci5u0ExCBQkIATHLDGr4f0065Vnpn33EJZv0jMLc11dBWhwCIonn96BiXwvaY0arIC0OARHJubj7cV0Ldns5F4eABMRe/x+0tzVTQVocAgIAAAAAAAAAAAAAgBYfg9Y5KFZ0OPoAAAAASUVORK5CYII=">
 <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALYAAAC2CAYAAAB08HcEAAACXElEQVR42u3dsW2DQBiG4c8RBWXGSeEyhUdgnIzDCClTuPA4Ka+w5EyQEz7ZJ8DP00YQhF+d0K+zOWQqt8DOvLkFCBuEDcIGYYOwETYIG4QNwgZhg7ARNggbhA3CBmGDsBE2CBuEDcIGYSNsEDYIG4QNwgZhI2wQNggbhA3CBmEjbBA2CBuEDcIGYbNfg1vQ0Tw+/pxTcV+t2AgbhA3CBmGDsCHGfatSvv//23hyf6zYIGyEDcIGYYOwIcZ92ccOPqzYIGyEDcIGYYOwYZFDpnJzG9JlpFc+2v7deIkv+lqxQdgIG4QNwgZhQ4z7nrLbrnVs9wzNo8Dse0xoxcajCAgbhA3CBmET477YUUf2sZvQio1HERA2CBuEDcImxn151PitdexTOWfvsd1wvjYddz0OL3ud1TFh51GgFRuPIiBsEDYIG4RNvKoj94zfqm+SHTexA6w2njr+tJ3zfOn7231rus7acePctwkrNh5FQNggbBA2CJsY9z1K8ygQrNggbIQNwgZhg7AhKxv3jae07eSa+44Cq7vRPofV/FbgVq7Tig3CBmGDsBE2CBuy6nFfZTTX/Qu7X31vzFbeTbum62we81qxQdgIG4QNwgZhQ7yZd9lh7z7ke02/3swLHkVA2CBsEDbChhj3ZUdjwpc2lVixQdggbBA2CBthQ/x2X4yusGKDsEHYCBuEDcIGYYOwQdgIG4QNwgZhg7BB2AgbhA3CBmGDsEHYCBuEDcIGYYOwETYIG4QNwgZhg7ARNggbhA3CBmGDsBE2CBuEDcIGYYOwETYIG4QNwoZF/gAxiFavKSgyrgAAAABJRU5ErkJggg==">
 <style>
@@ -164,7 +169,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 10 h 00</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 14 h 40</div>
 </div>
 <script>
 "use strict";
@@ -2587,6 +2592,7 @@ addEventListener('keydown', e => {
 setMode('sum'); refresh(); requestAnimationFrame(frame);
 // accès pour les tests
 window.__op = { get state() { return { a, b, pos, done, form, U, running: !!run }; }, setAB, play, zoom, setMode, calcKey };
+if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));      /* installable comme une appli, et utilisable hors ligne */
 </script>
 </body>
 </html>
