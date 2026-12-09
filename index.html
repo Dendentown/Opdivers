@@ -180,7 +180,7 @@
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 1 h 10</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 1 h 30</div>
 </div>
 <script>
 "use strict";
@@ -2144,9 +2144,38 @@ try { CEB.st = JSON.parse(localStorage.getItem(CEBK) || 'null'); } catch (e) {}
 if (!CEB.st || !CEB.st.unl) CEB.st = { unl: [0], done: {}, w: {} };
 const cebSave = () => { try { localStorage.setItem(CEBK, JSON.stringify(CEB.st)); } catch (e) {} };
 const cebWS = i => CEB.st.w[i] || (CEB.st.w[i] = { cl: { S: 1 }, pos: 'S', lives: CEBVIES });
-const cebPz = (w, id) => { const W = CEBW[w]; return id === 'X' ? W.short : id === 'B' ? W.bonus : id === 'M3' ? W.trapT : id === 'M5' ? W.trapR : id === 'Z' ? W.secret : W.main[+id.slice(1)]; };
+const cebPz = (w, id) => { if (CEB.st.seed) return cebPzR(w, id); const W = CEBW[w]; return id === 'X' ? W.short : id === 'B' ? W.bonus : id === 'M3' ? W.trapT : id === 'M5' ? W.trapR : id === 'Z' ? W.secret : W.main[+id.slice(1)]; };
 const cebVis = (w, id) => id !== 'Z' || !!(CEBW[w].sec && (cebWS(w).cl.M4 || cebWS(w).cl.Z));      // le passage secret n'apparaît qu'une fois la case d'avant réussie
 const cebOpen = (w, id) => cebVis(w, id) && (!!cebWS(w).cl[id] || (CEBPRED[id] || []).some(p => cebWS(w).cl[p]));
+// ---- partie au hasard (une fois tous les mondes finis) : chaque case reçoit un nouveau compte, tiré au sort avec la même difficulté, et vérifié
+const CEBD = [[[1, 1, 1, 2, 2, 2, 2], 2, 2, 1, 2], [[2, 2, 3, 3, 3, 3, 3], 4, 3, 2, 3], [[3, 3, 4, 4, 4, 4, 4], 5, 4, 3, 4], [[4, 4, 5, 5, 5, 6, 6], 6, 5, 4, 5],
+  [[5, 6, 6, 6, 7, 7, 7], 7, 6, 6, 6], [[6, 7, 7, 7, 8, 8, 8], 8, 7, 7, 7], [[4, 5, 5, 6, 6, 7, 7], 7, 6, 5, 6], [[6, 7, 7, 8, 8, 8, 8], 8, 8, 7, 7]];
+const S10 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], SM = S10.concat(S10), BIG = [25, 50, 75, 100];
+// difficulté : [plaques, réserve, nombre visé min, max, nombres d'opérations permis, opérations exigées, opérations interdites]
+const CEBDIF = { 1: [3, S10, 4, 20, [1, 2], '', 'x/'], 2: [4, S10, 8, 40, [2], 'x', ''], 3: [4, SM, 20, 99, [2, 3], 'x', ''], 4: [5, SM.concat([25, 50]), 30, 100, [3], '', ''],
+  5: [5, SM.concat(BIG), 30, 100, [3], '/', ''], 6: [6, SM.concat(BIG), 40, 100, [3], '', ''], 7: [6, SM, 40, 100, [4], '', ''], 8: [6, SM.concat(BIG), 50, 100, [4, 5], '', ''] };
+function cebSolve(nums, t, maxD) {      // le moins d'opérations pour tomber sur t (règles du jeu : entiers positifs), et une solution
+  const go = (ns, d) => { for (const q of ns) if (q[0] === t) return q[1]; if (!d || ns.length < 2) return null;
+    for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) { let [a, ea] = ns[i], [b, eb] = ns[j]; if (a < b) [a, b, ea, eb] = [b, a, eb, ea];
+      const rest = ns.filter((_, k) => k !== i && k !== j), C = [[a + b, ['+', ea, eb]]]; if (b > 1) C.push([a * b, ['x', ea, eb]]); if (a > b) C.push([a - b, ['-', ea, eb]]); if (b > 1 && a % b === 0) C.push([a / b, ['/', ea, eb]]);
+      for (const c of C) { const r = go(rest.concat([c]), d - 1); if (r) return r; } } return null; };
+  for (let d = 0; d <= maxD; d++) { const e = go(nums.map(n => [n, n]), d); if (e) return [d, e]; } return null; }
+const opsOf = e => typeof e === 'number' ? '' : e[0] + opsOf(e[1]) + opsOf(e[2]);
+function cebGen(dif, seed) {
+  let s = seed >>> 0 || 1; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  const [k, pool, lo, hi, nops, need, forb] = CEBDIF[dif];
+  for (let tr = 0; tr < 5000; tr++) { const p = pool.slice(); for (let i = p.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [p[i], p[j]] = [p[j], p[i]]; }
+    const nums = p.slice(0, k).sort((a, b) => a - b), t = lo + ((r() * (hi - lo + 1)) | 0); if (nums.includes(t)) continue;
+    const sv = cebSolve(nums, t, Math.max(...nums.length ? nops : [5])); if (!sv || !nops.includes(sv[0])) continue;
+    const o = opsOf(sv[1]); if ([...need].some(c => !o.includes(c)) || [...forb].some(c => o.includes(c))) continue;
+    return [t, nums, '', sv[0]]; }
+  return null; }
+function cebPzR(w, id) {      // le compte d'une case en partie au hasard, gardé une fois tiré
+  const key = w + id, st = CEB.st; st.pz = st.pz || {}; if (st.pz[key]) return st.pz[key];
+  const D = CEBD[w], dif = id === 'X' ? D[1] : id === 'B' ? D[2] : id === 'M3' ? D[3] : id === 'M5' ? D[4] : id === 'Z' ? Math.min(8, Math.max(...D[0]) + 1) : D[0][+id.slice(1)];
+  const pz = cebGen(dif, st.seed * 131 + w * 977 + id.charCodeAt(id.length - 1) * 31 + id.length) || CEBW[w].main[0]; st.pz[key] = pz; cebSave(); return pz; }
+const cebAll = () => [0, 1, 2, 3, 4, 5].every(i => CEB.st.done[i]);
+function cebNewGame() { const n = (CEB.st.round || 1) + 1; CEB.st = { unl: [0], done: {}, w: {}, seed: (Math.random() * 1e9) | 0, round: n, pz: {} }; CEB.w = 0; cebSave(); beep(1047, .1, .05, 0, 'triangle'); beep(1319, .15, .05, .1, 'triangle'); }
 function cebView(v) { CEB.view = v; document.body.classList.toggle('cebmap', v !== 'level'); cebLabel(); }
 function cebLabel() { $('clv').textContent = CEB.view === 'world' ? 'Carte' : CEBW[CEB.w].name[0] + CEBW[CEB.w].name.slice(1).toLowerCase(); $('cmap').style.visibility = CEB.view === 'world' ? 'hidden' : ''; }
 function cebMsg(txt, ok) { const m = $('cebmsg'); m.textContent = txt; m.classList.toggle('on', !!txt); m.classList.toggle('ko', !ok); }
@@ -2266,7 +2295,9 @@ function cebDraw() {
       if (!un) { px(x - 5, y - 1, 11, 9, BLACK); px(x - 4, y, 9, 7, '#F8D800'); px(x - 3, y - 6, 2, 6, BLACK); px(x + 2, y - 6, 2, 6, BLACK); px(x - 3, y - 7, 7, 2, BLACK); }      // cadenas
       if (un) { const nm = w.name; text(nm, Math.max(2, Math.min(W - tw(nm) - 2, x - (tw(nm) >> 1))), y + 24, WHITE); } });
     { const [x, y] = P[CEB.w]; cebVeh(CEBW[CEB.w].veh, x - 24, y - 14 + Math.round(Math.sin(T * 3)), 16); }
-    text(CEBNAME, (W - tw(CEBNAME, 2)) >> 1, 6, '#F8D800', 2); text('TOUCHE UNE PLANETE', (W - tw('TOUCHE UNE PLANETE')) >> 1, 24, '#A8A8F8');
+    text(CEBNAME, (W - tw(CEBNAME, 2)) >> 1, 6, '#F8D800', 2); text(CEB.st.seed ? 'PARTIE AU HASARD ' + CEB.st.round : 'TOUCHE UNE PLANETE', (W - tw(CEB.st.seed ? 'PARTIE AU HASARD ' + CEB.st.round : 'TOUCHE UNE PLANETE')) >> 1, 24, '#A8A8F8');
+    if (cebAll()) { const s1 = 'TOUT EST FINI !', s2 = 'REJOUER AU HASARD', bx = W - tw(s2) - 18, by = H - 34;      // tous les mondes finis : on peut rejouer avec d'autres comptes
+      px(bx - 2, by - 2, tw(s2) + 14, 30, BLACK); px(bx, by, tw(s2) + 10, 26, blink ? '#F8B800' : '#F8D800'); glyphs(s1, bx + 5, by + 4, BLACK, 1); glyphs(s2, bx + 5, by + 15, BLACK, 1); }
     return; }
   // le chemin d'un monde, posé sur une tranche de sa planète
   const w = CEB.w, Wd = CEBW[w], S = cebWS(w), nm = Wd.name;
@@ -2293,6 +2324,7 @@ function cebDraw() {
 function cebClick(e) {
   const r = cv.getBoundingClientRect(), t = matchMedia('(orientation: portrait) and (max-width: 700px)').matches;
   const x = (t ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width) * W, y = (t ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height) * H;
+  if (CEB.view === 'world' && cebAll() && x > W - 125 && y > H - 40) { cebNewGame(); return; }
   if (CEB.view === 'world') { for (let i = 0; i < CEBW.length; i++) if (Math.hypot(x - CEBPOS[i][0], y - CEBPOS[i][1]) < 20) {
       if (!CEB.st.unl.includes(i)) { beep(220, .12, .05); return; } CEB.w = i; CEB.mv = null; beep(988, .06, .04, 0, 'triangle'); cebView('path'); return; } return; }
   if (CEB.mv) return; const w = CEB.w, S = cebWS(w);
