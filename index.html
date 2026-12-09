@@ -169,7 +169,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 18 h 20</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 18 h 50</div>
 </div>
 <script>
 "use strict";
@@ -180,7 +180,7 @@ let AX = AX0, VX = VX0, axF = AX0, vxF = VX0;   // la droite graduée et le véh
 const CX = ci => AX + 13 + 11 * ci;             // abscisse d'une colonne de flèches
 let ORG = 0, baseCi = 0;                        // sous-programme : origine déplacée sur le véhicule figé, première colonne libre
 const BUB = '#58F898';      // la bulle des drones : toujours ce vert, pour trancher sur les couleurs des crochets
-const LV = ['#A878FC', '#FC74B4', '#FCA044', '#3CBCFC', '#D8D8D8', '#FC7C5C'], lvCol = d => cs.stack[d - 1].c;   // une couleur par sous-programme, pour ne pas les confondre
+const LV = ['#A878FC', '#FC74B4', '#FCA044', '#3CBCFC', '#4CDC48', '#FC7C5C'], lvCol = d => cs.stack[d - 1].c;   // une couleur par sous-programme, pour ne pas les confondre
 let colKeep = 0;                                // colonnes de flèches gardées pendant tout un calcul de la calculatrice
 let traces = [], nextCi = 0;                    // flèches des étapes précédentes (suite de calculs) et prochaine colonne libre
 let mode = 'sum';                      // 'sum', 'diff', 'prod' ou 'quot'
@@ -1501,7 +1501,7 @@ function sizeCalc(toEnd) {
   const sc = document.getElementById('scr');
   if (!calc) { const k = Math.max(.5, Math.min((sc.clientWidth - 2) * .9 / cc.width, (sc.clientHeight - 2) / cc.height));
     cc.style.width = Math.floor(cc.width * k) + 'px'; cc.style.height = Math.floor(cc.height * k) + 'px'; }
-  if (toEnd) { stick = true; sc.scrollTop = sc.scrollHeight; sc.scrollLeft = 0; }
+  if (toEnd) { stick = true; sc.scrollTop = sc.scrollHeight; if (calc && cs.phase === 'edit') { caretSee = true; caretT = T; } else sc.scrollLeft = 0; }      /* pendant qu'on écrit, l'écran ne revient pas à gauche : il glisse seulement pour garder la barre d'écriture visible */
 }
 // dimensions réellement visibles : sur téléphone, 100vh compte la barre du navigateur et le coin droit de la console passait dessous
 function fitView() { const v = window.visualViewport, st = document.documentElement.style;
@@ -1598,12 +1598,14 @@ function drawHUD() {
     if (cc.width !== Wc || cc.height !== Hp) { const grow = cc.height !== Hp; cc.width = Wc; cc.height = Hp; cc.style.width = Wc + 'px'; cc.style.height = Hp + 'px'; if (grow) stick = true; }
     if (stick && cs.phase !== 'edit' && sc.scrollTop < sc.scrollHeight - sc.clientHeight - 1) sc.scrollTop = sc.scrollHeight;   // on suit la dernière ligne
     if (cs.phase === 'edit') sc.scrollTop = 0;
-    cx.clearRect(0, 0, Wp, Hp);
+    cx.clearRect(0, 0, cc.width, cc.height);      /* tout l'écran, même la partie cachée à droite : sinon d'anciennes barres d'écriture y restaient */
     hits = paint(cx, rows, lines, k0, 0, 3);
-    if (cs.phase === 'edit' && edX.length && ((T * 3) | 0) % 2) {      // barre d'écriture verticale, à l'endroit où l'on écrit (on la déplace en touchant le calcul)
+    if (cs.phase === 'edit' && edX.length) {      // barre d'écriture verticale, une seule, à l'endroit où l'on écrit (on la déplace en touchant le calcul)
       const c = cs.caret == null ? cs.toks.length : Math.min(cs.caret, cs.toks.length), tk = cs.toks[c - 1]; let bx = edX[Math.min(c, edX.length - 1)];
       if (tk && tk.t === 'n' && tk.edit && tk.s === '') bx -= (tk.neg ? 12 : 6) * k0;
-      cx.fillStyle = SCRW; cx.fillRect(Math.round(bx - k0), Math.round(3 - k0), Math.max(2, Math.round(k0)), Math.ceil(9 * k0)); }
+      if (caretSee) { caretSee = false; const off = cc.offsetLeft - sc.offsetLeft, xs = bx + off, mg = Math.min(30, sc.clientWidth / 4);      /* comme dans un traitement de texte : l'écran ne bouge que si la barre allait sortir */
+        if (xs - sc.scrollLeft > sc.clientWidth - mg) sc.scrollLeft = xs - sc.clientWidth + mg; else if (xs - sc.scrollLeft < mg) sc.scrollLeft = Math.max(0, xs - mg); }
+      if (T - caretT < .5 || ((T * 3) | 0) % 2) { cx.fillStyle = SCRW; cx.fillRect(Math.round(bx - k0), Math.round(3 - k0), Math.max(2, Math.round(k0)), Math.ceil(9 * k0)); } }
     if (cs.flash && cs.flash.scroll) { cs.flash.scroll = false; const ix = rows.findIndex(r => r === cs.flash.row || r.of === cs.flash.row); if (ix >= 0) { stick = false; sc.scrollTop = Math.max(0, 3 + ix * Math.ceil(lu0 * k0) - (sc.clientHeight >> 1)); } }
     // fenêtres des sous-programmes
     const list = [];
@@ -2213,6 +2215,7 @@ const pushLine = () => { cs.view = []; if (!cs.orig) { cs.orig = {}; cs.demos = 
 // dans la page du crochet qui le calcule, et dans la ligne d'où ce crochet a été ouvert. Parmi toutes ces formes, clignotent celles qui valent exactement la flèche,
 // ou « - forme » quand la forme vaut l'opposé et qu'un « - » la précède. La page d'un crochet ne s'ouvre que si elle vaut exactement la flèche.
 const evS = K => { try { return evalToks(K); } catch (e) { return NaN; } };
+let caretSee = false, caretT = -9;
 let edX = [];      // positions des éléments du calcul en cours d'écriture, pour placer la barre d'écriture en touchant
 let opWhite = {};      // signes d'opération dessinés en blanc pendant un tracé (pour les tests)
 let liveTok = [], liveC = null;      // ce qui clignote en ce moment sur l'écran de calcul (pour les tests)
@@ -2472,7 +2475,7 @@ for (const el of document.querySelectorAll('#pad button')) el.onclick = () => ca
     if (cs.phase === 'edit') { if (!cs.toks.length || edX.length < 2) return; const x = px - (cc.offsetLeft - scr.offsetLeft) + scr.scrollLeft; let c = 0;
       for (let i = 0; i < cs.toks.length; i++) if (x > (edX[i] + edX[i + 1]) / 2) c = i + 1;
       const tk = cs.toks[c - 1]; if (tk && tk.t === 'n' && !tk.edit && Number.isInteger(tk.v) && Math.abs(tk.v) < 1000) { tk.s = String(Math.abs(tk.v)); tk.neg = tk.v < 0; tk.edit = true; delete tk.v; }      // le nombre juste avant la barre redevient modifiable
-      cs.caret = c >= cs.toks.length ? null : c; beep(1000, .03, .03); return; }
+      cs.caret = c >= cs.toks.length ? null : c; caretT = T; beep(1000, .03, .03); return; }
     const top = wins[wins.length - 1], best = top ? near(top.hits, px, py) : near(hits, px - (cc.offsetLeft - scr.offsetLeft) + scr.scrollLeft, py + scr.scrollTop);
     if (best && best.num) { const nm = best.num, same = cs.flash && cs.flash.byNum === nm.u;      /* un nombre touché : tout ce dont il vient, et ce qu'il devient, clignote sur toutes les lignes ; on retouche pour arrêter */
       if (same) cs.flash = null; else { const src = { us: [nm.u], extra: [], row: nm.row, val: nm.val }, rel = related(src); cs.flash = { list: rel.list, us: rel.us, row: nm.row, src, t: Infinity, byNum: nm.u }; } beep(1200, .05, .04, 0, 'triangle'); }
