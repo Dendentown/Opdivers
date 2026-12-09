@@ -81,7 +81,7 @@
   #cpad { display: none; grid-template-columns: repeat(5, 54px); gap: 8px; } body.ceb #pad { display: none; } body.ceb #cpad { display: grid; }      /* « Le compte est bon » : les plaques remplacent les chiffres */
   .kpl { background: #2038A8; color: #FCFCFC; font-size: 20px; box-shadow: inset 0 -8px 0 #101C68; } .kpl:active { box-shadow: inset 0 -2px 0 #101C68; } .kpl.used { opacity: .25; } .kpl.none { visibility: hidden; }
   #clv { display: flex; align-items: center; justify-content: center; font: bold 14px "Courier New", monospace; color: #202020; white-space: nowrap; }
-  body.calc.ceb #crnd, body.calc.ceb #sv { display: none; } body.cebmap #cpad button[data-k] { opacity: .3; pointer-events: none; } body.cebmap #scr, body.cebmap #gauge, body.cebmap #gaugeH { visibility: hidden; }
+  body.calc.ceb #crnd, body.calc.ceb #sv { display: none; } body.cebmap #cpad button[data-k], body.cebpred #cpad button[data-k] { opacity: .3; pointer-events: none; } body.cebpred .kpl { visibility: hidden; } body.cebmap #scr, body.cebmap #gauge, body.cebmap #gaugeH { visibility: hidden; }
   #port { position: relative; } #cebmsg { display: none; position: absolute; right: 30px; bottom: 30px; padding: 4px 8px; background: rgba(0,0,0,.75); border: 2px solid #58F898; color: #58F898; font: bold 13px "Courier New", monospace; text-align: center; white-space: nowrap; pointer-events: none; z-index: 2; }
   #cebmsg.ko { border-color: #F8B800; color: #F8B800; } #cebmsg.on { display: block; }
   .kop { background: #F8B800; box-shadow: inset 0 -8px 0 #C84C0C; } .kop:active { box-shadow: inset 0 -2px 0 #C84C0C; }
@@ -180,7 +180,7 @@
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 7 h 50</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 9 h 50</div>
 </div>
 <script>
 "use strict";
@@ -1366,8 +1366,9 @@ function drawAxis() {
   if (shown && !(dO !== 0 && impTop())) { if (endPos() + dO === 0) big.length = 0; big.push({ v: endPos() + dO, col: blinkR ? CR : WHITE }); }      /* suite de × et ÷ qui ne part pas de 0 : on n'encadre pas le nombre où le drone arrive, il ne correspond à rien dans le calcul */
   let cOff = null;
   if (CEB.on && CEB.cur && !dp) { if (shown && !CEB.judged && !CEB.backT && cs.phase === 'end' && cs.expr) cebJudge(endPos());
+    if (CEB.pred) { if (CEB.pred.guess != null) big.push({ v: CEB.pred.guess - AOX, col: blinkR ? '#F8D800' : '#F8B800' }); } else {
     const tv = CEB.cur[0] - AOX, yt = syR(tv), col = CEB.ok ? (blinkR ? '#F8D800' : CG) : CG;      /* le nombre visé, en vert ; il clignote en or quand le compte est bon */
-    if (yt >= HUD + 10 && yt <= H - 10) { for (let k = big.length - 1; k >= 0; k--) if (big[k].v === tv && CEB.ok) big.splice(k, 1); big.push({ v: tv, col }); } else cOff = { s: lab(tv), up: yt < HUD + 10, col }; }
+    if (yt >= HUD + 10 && yt <= H - 10) { for (let k = big.length - 1; k >= 0; k--) if (big[k].v === tv && CEB.ok) big.splice(k, 1); big.push({ v: tv, col }); } else cOff = { s: lab(tv), up: yt < HUD + 10, col }; } }
   const near = y => big.some(g => Math.abs(syR(g.v) - y) < (sc === 2 ? 14 : Number.isInteger(g.v) ? 1 : frac(g.v) ? 0 : 9));
   for (let v = Math.ceil(vBot / step) * step; v <= vTop; v += step) {
     const y = syR(v);
@@ -2191,25 +2192,25 @@ const CEBNAME = 'CAP SUR LE NOMBRE', CEBPOS = [[40, 214], [104, 232], [168, 212]
 // chaque monde a son propre réseau de cases, avec plusieurs routes vers l'arrivée : des routes plus sûres mais plus longues, des raccourcis plus durs, des pièges à éviter ou non, des bonus dans des impasses, un passage secret
 // [colonne, rangée, genre] sur une grille de 6 × 5 ; les routes relient des cases voisines, dans le sens du voyage
 const CEBT = [
-  { n: { S: [0, 4, 'start'], a: [1, 4, 'n'], b: [2, 4, 'n'], c: [2, 3, 'n'], d: [2, 2, 'trapR'], e: [3, 2, 'n'], f: [4, 2, 'n'], g: [3, 4, 'trapT'], h: [4, 4, 'n'], i: [4, 3, 'n'], k: [5, 2, 'n'], E: [5, 1, 'end'], bo: [1, 3, 'bonus'], z: [3, 1, 'secret'] },
+  { n: { S: [0, 4, 'start'], a: [1, 4, 'n'], b: [2, 4, 'n'], c: [2, 3, 'pred'], d: [2, 2, 'trapR'], e: [3, 2, 'n'], f: [4, 2, 'n'], g: [3, 4, 'trapT'], h: [4, 4, 'pred'], i: [4, 3, 'n'], k: [5, 2, 'n'], E: [5, 1, 'end'], bo: [1, 3, 'bonus'], z: [3, 1, 'secret'] },
     e: 'S-a a-b a-bo b-c c-d d-e e-f b-g g-h h-i i-f f-k k-E e-z' },      // Lagonia : deux routes, chacune avec son piège
-  { n: { S: [0, 0, 'start'], a: [1, 0, 'n'], b: [1, 1, 'n'], bo: [0, 1, 'bonus'], c: [2, 1, 'n'], d: [2, 2, 'n'], e: [3, 2, 'trapT'], f: [3, 3, 'trapR'], g: [4, 3, 'n'], h: [4, 4, 'n'], E: [5, 4, 'end'], s1: [3, 1, 'short'], s2: [4, 1, 'short'], s3: [4, 2, 'n'], z: [3, 4, 'secret'] },
+  { n: { S: [0, 0, 'start'], a: [1, 0, 'n'], b: [1, 1, 'n'], bo: [0, 1, 'bonus'], c: [2, 1, 'n'], d: [2, 2, 'pred'], e: [3, 2, 'trapT'], f: [3, 3, 'trapR'], g: [4, 3, 'n'], h: [4, 4, 'n'], E: [5, 4, 'end'], s1: [3, 1, 'short'], s2: [4, 1, 'short'], s3: [4, 2, 'pred'], z: [3, 4, 'secret'] },
     e: 'S-a a-b b-bo b-c c-d d-e e-f f-g g-h h-E c-s1 s1-s2 s2-s3 s3-g h-z' },      // Coralis : un zigzag piégé, ou une route sans piège mais plus dure
-  { n: { S: [0, 2, 'start'], a: [1, 2, 'n'], b: [2, 2, 'n'], c: [2, 1, 'trapR'], d: [3, 1, 'n'], e: [4, 1, 'n'], f: [2, 3, 'n'], g: [3, 3, 'trapT'], h: [4, 3, 'n'], i: [4, 2, 'n'], j: [5, 2, 'n'], E: [5, 1, 'end'], bo: [3, 0, 'bonus'], bo2: [1, 3, 'bonus'], z: [5, 3, 'secret'] },
+  { n: { S: [0, 2, 'start'], a: [1, 2, 'n'], b: [2, 2, 'n'], c: [2, 1, 'trapR'], d: [3, 1, 'pred'], e: [4, 1, 'n'], f: [2, 3, 'pred'], g: [3, 3, 'trapT'], h: [4, 3, 'n'], i: [4, 2, 'n'], j: [5, 2, 'n'], E: [5, 1, 'end'], bo: [3, 0, 'bonus'], bo2: [1, 3, 'bonus'], z: [5, 3, 'secret'] },
     e: 'S-a a-b b-c c-d d-e e-i b-f f-g g-h h-i i-j j-E d-bo a-bo2 j-z' },      // Cavernia : deux galeries autour d'un pilier
-  { n: { S: [0, 4, 'start'], a: [0, 3, 'n'], b: [0, 2, 'n'], c: [0, 1, 'n'], d: [1, 1, 'trapT'], e: [2, 1, 'n'], f: [2, 2, 'n'], g: [2, 3, 'n'], h: [3, 3, 'n'], i: [4, 3, 'trapR'], j: [4, 2, 'n'], k: [4, 1, 'n'], E: [5, 1, 'end'], s: [1, 2, 'short'], t: [3, 2, 'short'], bo: [3, 4, 'bonus'], z: [4, 0, 'secret'] },
+  { n: { S: [0, 4, 'start'], a: [0, 3, 'n'], b: [0, 2, 'n'], c: [0, 1, 'n'], d: [1, 1, 'trapT'], e: [2, 1, 'n'], f: [2, 2, 'n'], g: [2, 3, 'pred'], h: [3, 3, 'n'], i: [4, 3, 'trapR'], j: [4, 2, 'pred'], k: [4, 1, 'n'], E: [5, 1, 'end'], s: [1, 2, 'short'], t: [3, 2, 'short'], bo: [3, 4, 'bonus'], z: [4, 0, 'secret'] },
     e: 'S-a a-b b-c c-d d-e e-f f-g g-h h-i i-j j-k k-E b-s s-f f-t t-j h-bo k-z' },      // Nimbia : un long serpent, avec deux sauts possibles
-  { n: { S: [2, 4, 'start'], a: [2, 3, 'n'], b: [1, 3, 'n'], c: [0, 3, 'n'], d: [0, 2, 'trapT'], e: [0, 1, 'n'], f: [1, 1, 'n'], n1: [1, 0, 'n'], g: [2, 2, 'short'], h: [2, 1, 'short'], i: [3, 3, 'n'], j: [4, 3, 'n'], k: [4, 2, 'trapR'], l: [4, 1, 'n'], m: [3, 1, 'n'], o: [3, 0, 'n'], E: [2, 0, 'end'], bo: [0, 4, 'bonus'], bo2: [5, 3, 'bonus'], z: [5, 1, 'secret'] },
+  { n: { S: [2, 4, 'start'], a: [2, 3, 'n'], b: [1, 3, 'pred'], c: [0, 3, 'n'], d: [0, 2, 'trapT'], e: [0, 1, 'n'], f: [1, 1, 'n'], n1: [1, 0, 'n'], g: [2, 2, 'short'], h: [2, 1, 'short'], i: [3, 3, 'n'], j: [4, 3, 'pred'], k: [4, 2, 'trapR'], l: [4, 1, 'n'], m: [3, 1, 'n'], o: [3, 0, 'n'], E: [2, 0, 'end'], bo: [0, 4, 'bonus'], bo2: [5, 3, 'bonus'], z: [5, 1, 'secret'] },
     e: 'S-a a-b b-c c-d d-e e-f f-n1 n1-E a-g g-h h-E a-i i-j j-k k-l l-m m-o o-E c-bo j-bo2 l-z' },      // Astralis : trois routes vers le sommet
-  { n: { S: [0, 2, 'start'], a: [1, 2, 'n'], b: [1, 1, 'n'], c: [2, 1, 'trapT'], d: [3, 1, 'n'], e: [4, 1, 'n'], f: [1, 3, 'n'], g: [2, 3, 'n'], h: [3, 3, 'trapR'], i: [4, 3, 'n'], j: [4, 2, 'n'], E: [5, 2, 'end'], bo: [2, 2, 'bonus'], z: [2, 4, 'secret'] },
+  { n: { S: [0, 2, 'start'], a: [1, 2, 'n'], b: [1, 1, 'n'], c: [2, 1, 'trapT'], d: [3, 1, 'pred'], e: [4, 1, 'n'], f: [1, 3, 'pred'], g: [2, 3, 'n'], h: [3, 3, 'trapR'], i: [4, 3, 'n'], j: [4, 2, 'n'], E: [5, 2, 'end'], bo: [2, 2, 'bonus'], z: [2, 4, 'secret'] },
     e: 'S-a a-b b-c c-d d-e e-j a-f f-g g-h h-i i-j j-E c-bo g-z' },      // Magmara : un anneau autour du cœur de l'étoile
-  { n: { S: [0, 0, 'start'], a: [1, 0, 'n'], b: [2, 0, 'n'], c: [2, 1, 'n'], d: [2, 2, 'trapT'], e: [2, 3, 'trapR'], f: [3, 3, 'n'], g: [4, 3, 'n'], h: [4, 4, 'n'], E: [5, 4, 'end'], p: [3, 0, 'short'], q: [4, 0, 'n'], r: [4, 1, 'n'], u: [4, 2, 'n'], bo: [1, 1, 'bonus'] },
+  { n: { S: [0, 0, 'start'], a: [1, 0, 'n'], b: [2, 0, 'n'], c: [2, 1, 'pred'], d: [2, 2, 'trapT'], e: [2, 3, 'trapR'], f: [3, 3, 'n'], g: [4, 3, 'n'], h: [4, 4, 'n'], E: [5, 4, 'end'], p: [3, 0, 'short'], q: [4, 0, 'n'], r: [4, 1, 'pred'], u: [4, 2, 'n'], bo: [1, 1, 'bonus'] },
     e: 'S-a a-b b-c c-d d-e e-f f-g g-h h-E b-p p-q q-r r-u u-g a-bo' },      // Abyssa : la fosse, ou le long détour
-  { n: { S: [0, 2, 'start'], p: [1, 2, 'n'], q: [1, 1, 'n'], r: [1, 3, 'n'], s: [2, 1, 'trapT'], t: [2, 2, 'short'], u: [2, 3, 'trapR'], v: [3, 1, 'n'], x: [3, 2, 'n'], y: [3, 3, 'n'], E: [4, 2, 'end'], bo: [2, 0, 'bonus'], bo2: [2, 4, 'bonus'] },
+  { n: { S: [0, 2, 'start'], p: [1, 2, 'n'], q: [1, 1, 'pred'], r: [1, 3, 'n'], s: [2, 1, 'trapT'], t: [2, 2, 'short'], u: [2, 3, 'trapR'], v: [3, 1, 'n'], x: [3, 2, 'n'], y: [3, 3, 'pred'], E: [4, 2, 'end'], bo: [2, 0, 'bonus'], bo2: [2, 4, 'bonus'] },
     e: 'S-p p-q p-r p-t q-s r-u s-t u-t s-v t-x u-y v-x y-x x-E s-bo u-bo2' },
   { n: { S: [0, 2, 'start'], a: [1, 2, 'n'], b: [2, 2, 'n'], c: [2, 1, 'trapT'], d: [3, 1, 'n'], g: [3, 2, 'n'], e: [2, 3, 'trapR'], f: [3, 3, 'n'], E: [4, 2, 'end'], bo: [1, 1, 'bonus'] },
     e: 'S-a a-b b-c c-d d-g b-e e-f f-g g-E a-bo' },      // Ecumia : une petite boucle, deux pièges à choisir
-  { n: { S: [0, 0, 'start'], a: [1, 0, 'n'], b: [2, 0, 'n'], c: [3, 0, 'trapT'], d: [4, 0, 'n'], e: [1, 1, 'n'], f: [2, 1, 'trapR'], g: [3, 1, 'short'], h: [4, 1, 'n'], E: [5, 1, 'end'], bo: [2, 2, 'bonus'] },
+  { n: { S: [0, 0, 'start'], a: [1, 0, 'n'], b: [2, 0, 'n'], c: [3, 0, 'trapT'], d: [4, 0, 'n'], e: [1, 1, 'pred'], f: [2, 1, 'trapR'], g: [3, 1, 'short'], h: [4, 1, 'n'], E: [5, 1, 'end'], bo: [2, 2, 'bonus'] },
     e: 'S-a a-b b-c c-d d-h a-e e-f f-g g-h h-E b-f c-g f-bo' },      // Brumia : une échelle, on change de rang quand on veut
   { n: { S: [0, 4, 'start'], a: [1, 4, 'n'], b: [2, 4, 'n'], c: [3, 4, 'n'], d: [3, 3, 'trapT'], e: [3, 2, 'n'], f: [2, 2, 'n'], g: [1, 2, 'trapR'], E: [1, 1, 'end'], s: [2, 3, 'short'], bo: [4, 3, 'bonus'] },
     e: 'S-a a-b b-c c-d d-e e-f f-g g-E b-s s-f d-bo' }];      // Givria : une spirale, ou un saut par le milieu      // Prismia : un réseau de cristal, à toi de choisir
@@ -2504,11 +2505,35 @@ const BIGX = mkSpr(["....c....", "...cCc...", "..cCwCc..", "..cCCCc..", ".cCCcCC
 const CEBEND = [null, BUOY, ARCH, FLAG, RADAR, CORE, CHESTE, BIGX, null, FLAG, null];
 const CEBPROP = { 1: [[HUT, 30]], 2: [[MINE, 28]], 3: [[MILL, 26]], 4: [[DOME, 22], [RADAR, 40]], 5: [[OBSID, 16], [OBSID, 36]], 6: [], 7: [] };
 function cebProps(hk) { if (!CEB.on || MIR) return; const k = Math.min(1, U / 10); if (k < .4) return; for (const [sp, xx] of CEBPROP[CEB.w] || []) { const s = Array.isArray(sp) ? sp[((T * 3) | 0) % sp.length] : sp, x = Math.round(xx * LS); spr2(s, x, hk(x), k * 1.3); } }
+// ---- cases spéciales « prédiction » : un calcul s'affiche ; le joueur touche la droite graduée là où le véhicule va s'arrêter, puis le calcul se joue
+function cebPredGen(dif, seed) {      // un calcul sur les relatifs, de plus en plus riche, dont le résultat reste visible à l'écran (entre −12 et 12)
+  let s = seed >>> 0 || 1; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }, ri = (a, b) => a + ((r() * (b - a + 1)) | 0), nz0 = (a, b) => { let v = 0; while (!v) v = ri(a, b); return v; };
+  for (let tr = 0; tr < 2000; tr++) { let parts;
+    if (dif <= 2) parts = [nz0(-9, 9), r() < .5 ? '+' : '-', nz0(-9, 9)];
+    else if (dif <= 4) parts = [nz0(-9, 9), r() < .5 ? '+' : '-', nz0(-9, 9), r() < .5 ? '+' : '-', nz0(-9, 9)];
+    else if (dif <= 6) parts = r() < .5 ? [nz0(-5, 5), 'x', nz0(-4, 4), r() < .5 ? '+' : '-', nz0(-9, 9)] : [nz0(-9, 9), r() < .5 ? '+' : '-', nz0(-4, 4), 'x', nz0(-4, 4)];
+    else { const a = nz0(-6, 6), b = nz0(-6, 6), c = nz0(-6, 6), d = nz0(-3, 3); parts = r() < .5 ? [a, '-', '(', b, r() < .5 ? '+' : '-', c, ')', 'x', d] : ['(', a, r() < .5 ? '+' : '-', b, ')', 'x', d, r() < .5 ? '+' : '-', c]; }
+    const js = parts.map(p => typeof p === 'number' ? '(' + p + ')' : p === 'x' ? '*' : p).join(' '), v = Function('return ' + js)();
+    if (!Number.isInteger(v) || Math.abs(v) > 12 || v === 0 && r() < .7) continue;
+    const toks = parts.map(p => typeof p === 'number' ? { t: 'n', v: p } : p === '(' || p === ')' ? { t: p } : { t: 'o', o: p });
+    return { toks, val: v }; }
+  return { toks: [{ t: 'n', v: 3 }, { t: 'o', o: '-' }, { t: 'n', v: -5 }], val: 8 }; }
+function cebPredPz(w, id) { const key = 'P' + w + id, st = CEB.st; st.pz = st.pz || {}; if (st.pz[key]) return st.pz[key];
+  const G = cebG(w), dE = Math.max(2, G.dep.E || 6), dif = CEBD[w][0][Math.max(0, Math.min(6, Math.round(((G.dep[id] || 1) - 1) * 6 / (dE - 1))))];
+  const pz = cebPredGen(dif, (st.seed || 4242) * 71 + w * 613 + id.charCodeAt(0) * 17 + id.length); st.pz[key] = pz; cebSave(); return pz; }
+function cebGuess(e) {      // le joueur a touché la droite graduée : sa prédiction, puis le calcul se joue
+  const r = cv.getBoundingClientRect(), t = matchMedia('(orientation: portrait) and (max-width: 700px)').matches, y = (t ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height) * H;
+  if (y < HUD) return; CEB.pred.guess = Math.round(vAt(y)); beep(988, .06, .04, 0, 'triangle'); cebMsg('Ta prédiction : ' + lab(CEB.pred.guess), true); CEB.msgT = 0;
+  CEB.predGo = true; calcKey('='); CEB.predGo = false; }
 function cebView(v) { CEB.view = v; document.body.classList.toggle('cebmap', v !== 'level'); cebLabel(); }
 function cebLabel() { $('clv').textContent = CEB.view === 'world' ? 'Carte' : CEBW[CEB.w].name[0] + CEBW[CEB.w].name.slice(1).toLowerCase(); $('cmap').style.visibility = CEB.view === 'world' ? 'hidden' : ''; }
 function cebMsg(txt, ok) { const m = $('cebmsg'); m.textContent = txt; m.classList.toggle('on', !!txt); m.classList.toggle('ko', !ok); }
-function cebToMap() { cs.expr = null; calcClear(); resetView(); cebMsg(''); CEB.backT = 0; CEB.tLeft = 0; CEB.cur = null; cebView('path'); sizeCalc(true); }
+function cebToMap() { CEB.pred = null; document.body.classList.remove('cebpred'); cs.expr = null; calcClear(); resetView(); cebMsg(''); CEB.backT = 0; CEB.tLeft = 0; CEB.cur = null; cebView('path'); sizeCalc(true); }
 function cebPlay(id) {      // on entre dans une case : son compte s'affiche
+  CEB.pred = null; document.body.classList.remove('cebpred');
+  if (cebG(CEB.w).N[id][2] === 'pred') { const P = cebPredPz(CEB.w, id); CEB.node = id; CEB.cur = [P.val, []]; CEB.judged = false; CEB.ok = false; CEB.backT = 0; CEB.tLeft = 0;
+    cs.expr = null; calcClear(); resetView(); cebView('level'); setSkin(CEB.w); cs.toks = P.toks.map(q => Object.assign({}, q)); CEB.pred = { val: P.val, guess: null }; document.body.classList.add('cebpred');
+    cebMsg('Où va-t-il s\'arrêter ? Touche la droite', true); CEB.msgT = 0; sizeCalc(true); beep(1319, .08, .04, 0, 'triangle'); return; }
   const pz = cebPz(CEB.w, id); CEB.node = id; CEB.cur = pz; CEB.judged = false; CEB.ok = false; CEB.backT = 0;
   cs.expr = null; calcClear(); resetView(); cebView('level'); setSkin(CEB.w);
   for (let k = 0; k < 6; k++) { const el = document.querySelector('#cpad [data-k="p' + k + '"]'); el.textContent = pz[1][k] !== undefined ? pz[1][k] : ''; el.classList.toggle('none', pz[1][k] === undefined); }
@@ -2522,6 +2547,10 @@ function cebLose(txt) {      // une vie perdue ; plus de vies : on recommence le
   else cebMsg(txt + ' · −1 vie', false);
   cebSave(); }
 function cebJudge(v) {      // le véhicule est arrivé : a-t-on trouvé le nombre visé ?
+  if (CEB.pred) { const S = cebWS(CEB.w), g = CEB.pred.guess; CEB.judged = true; CEB.ok = g === Math.round(v); CEB.backT = performance.now() + 3000;
+    if (CEB.ok) { S.cl[CEB.node] = 1; cebMsg('Bien vu : ' + lab(Math.round(v)) + ' !', true); [523, 659, 784, 1047].forEach((f, n) => beep(f, .12, .05, .2 + n * .12, 'triangle')); cebSave(); }
+    else cebLose('Raté : c\'était ' + lab(Math.round(v)) + ', tu avais dit ' + lab(g));
+    return; }
   const t = CEB.cur[0], S = cebWS(CEB.w), id = CEB.node, kind = cebG(CEB.w).N[id][2]; CEB.judged = true; CEB.ok = Math.abs(v - t) < 1e-9;
   if (CEB.ok) { S.cl[id] = 1; let txt = 'Nombre atteint !';
     if (kind === 'bonus') { S.lives = Math.min(9, S.lives + 1); txt += ' +1 vie'; }
@@ -2630,14 +2659,15 @@ function cebDraw() {
     if (kind === 'start') { disc(x, y, 6, BLACK); disc(x, y, 4, '#FCFCFC'); disc(x, y, 2, '#F83800'); continue; }      // le point de départ, comme le 0 de la droite
     if (kind === 'end') { const e = CEBEND[w]; if (!e) cebLight(x, y, cl ? '#58D858' : op ? '#F83800' : '#7C7C7C', !!cl || hot); else { const sp = Array.isArray(e) ? e[((T * 3) | 0) % e.length] : e, sc = 2; if (hot) disc(x, y, 12, '#FCFCFC'); ctx.drawImage(sp.c, x - sp.w * sc / 2, y - sp.h * sc + 6, sp.w * sc, sp.h * sc); if (cl) { px(x + 8, y - 4, 2, 2, BLACK); px(x + 10, y - 6, 2, 2, BLACK); px(x + 6, y - 6, 2, 2, BLACK); } } continue; }
     if (cl) { cebPanel(x, y, CG); px(x - 4, y, 2, 2, BLACK); px(x - 2, y + 2, 2, 2, BLACK); px(x, y, 2, 2, BLACK); px(x + 2, y - 2, 2, 2, BLACK); continue; }
-    const fill = !op ? '#7C7C7C' : hot ? '#FCFCFC' : { n: '#F8B800', short: '#F8D800', bonus: '#F878B8', trapT: '#F83800', trapR: '#F87800', secret: '#B870F8' }[kind];
+    const fill = !op ? '#7C7C7C' : hot ? '#FCFCFC' : { n: '#F8B800', short: '#F8D800', bonus: '#F878B8', trapT: '#F83800', trapR: '#F87800', secret: '#B870F8', pred: '#3CBCFC' }[kind];
     if (kind === 'n') cebPanel(x, y, fill, String(num));
     else { cebPanel(x, y, fill);
       if (kind === 'bonus') cebHeart(x - 3, y - 3, '#F83858');
       else if (kind === 'trapT') { px(x - 3, y - 4, 7, 1, BLACK); px(x - 3, y + 4, 7, 1, BLACK); px(x - 2, y - 3, 5, 2, BLACK); px(x - 1, y - 1, 3, 2, BLACK); px(x - 2, y + 1, 5, 3, BLACK); }
       else if (kind === 'trapR') { for (let i = 0; i < 4; i++) px(x - 3 + i, y - i, 1, 2 * i + 1, BLACK); px(x + 1, y - 1, 3, 3, BLACK); }
       else if (kind === 'short') { for (const o of [-3, 1]) for (let i = 0; i < 3; i++) { px(x + o + i, y - 2 + i, 1, 1, BLACK); px(x + o + i, y + 2 - i, 1, 1, BLACK); } }
-      else if (kind === 'secret') glyphs('?', x - 2, y - 3, BLACK, 1); } }
+      else if (kind === 'secret') glyphs('?', x - 2, y - 3, BLACK, 1);
+      else if (kind === 'pred') { px(x - 4, y, 9, 1, BLACK); px(x, y - 4, 1, 9, BLACK); px(x - 2, y - 2, 5, 5, BLACK); px(x - 1, y - 1, 3, 3, fill); px(x, y, 1, 1, BLACK); } } }      // une mire : case de prédiction
   let vx, vy; const m = CEB.mv; if (m) { const a = m.pts[m.i], b = m.pts[Math.min(m.i + 1, m.pts.length - 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; vx = a[0] + (b[0] - a[0]) * Math.min(1, m.t / L); vy = a[1] + (b[1] - a[1]) * Math.min(1, m.t / L); } else [vx, vy] = cebP(S.pos);
   cebVeh(Wd.veh, vx, vy - 15 + Math.round(m ? Math.sin(T * 18) : Math.sin(T * 3)), 18);
   px(0, 0, W, 22, '#000'); text((w < 6 ? String(w + 1) : '*') + ' ' + nm, 6, 8, WHITE); cebHud(S.lives);
@@ -2949,7 +2979,7 @@ function calcDone() {            // l'étape est finie : le calcul partiel est r
 // nouveau départ : le véhicule redevient un bateau, à 0, à sa place, vue normale
 function resetView() { pos = 0; ORG = 0; form = 'boat'; puff = 0; colKeep = 0; scanK = 0; scanF = 0; sdX = null; cs.ret = null; cs.bret = null; run = null; segs = []; ends = []; done = false; offEnd = null; drone.on = false; pan = 0; cs.closing = null; cs.comb = null; zi = 0; UT = 10; autoZ = false; }
 function calcKey(k) {
-  if (!calc || (CEB.on && (CEB.view !== 'level' || CEB.backT))) return;
+  if (!calc || (CEB.on && (CEB.view !== 'level' || CEB.backT || (CEB.pred && !CEB.predGo)))) return;
   beep(k === '=' ? 880 : 620, .04, .03);
   if (k === 'c') { cs.expr = null; return calcClear(); }
   // « = » une seconde fois (pendant ou après le déroulement) : le calcul reste, le raisonnement et l'animation recommencent depuis le début
@@ -3060,7 +3090,7 @@ cv.addEventListener('pointerdown', () => $('menu').classList.remove('open'));
   const end = () => { if (drag && drag.moved) dragT = performance.now(); drag = null; };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); }
 let dragT = 0;
-cv.addEventListener('click', e => { if (CEB.on && CEB.view !== 'level') return cebClick(e); if (performance.now() - dragT < 250) return;      // on vient de faire glisser l'image : ce n'est pas un toucher
+cv.addEventListener('click', e => { if (CEB.on && CEB.view !== 'level') return cebClick(e); if (CEB.on && CEB.pred && CEB.pred.guess == null) return cebGuess(e); if (performance.now() - dragT < 250) return;      // on vient de faire glisser l'image : ce n'est pas un toucher
   const best = pickArrow(e); if (!best) return;
   const src = best.src;
   if (cs.flash && sameMove(src, cs.flash.src)) {      // on retouche la flèche qui clignote : elle s'arrête
