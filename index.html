@@ -180,7 +180,7 @@
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 4 h 40</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 4 h 50</div>
 </div>
 <script>
 "use strict";
@@ -2179,7 +2179,8 @@ function setSkin(w) {      // le décor du monde w (ou celui de la Terre)
 const CEBW = [{"name":"LAGONIA","veh":"boat","main":[[7,[2,3,5],"5+2",1],[19,[2,7,10],"10+7+2",2],[12,[4,7,8],"8+4",1],[16,[4,6,8,9],"6x4-8",2],[18,[4,6,9,10],"9x(6-4)",2],[38,[2,5,8,9],"8x5-2",2],[31,[1,5,6,10],"6x5+1",2]],"short":[33,[4,6,7,9],"6x4+9",2],"bonus":[30,[3,5,7,9],"7x3+9",2],"trapT":[8,[1,4,5],"5+4-1",2],"trapR":[16,[4,6,7,8],"6x4-8",2],"secret":null,"sec":null},{"name":"CORALIS","veh":"sub","main":[[27,[3,5,6,7],"7x3+6",2],[29,[2,7,9,10],"10x2+9",2],[72,[6,8,8,10],"10x8-8",2],[93,[4,5,5,7],"5x4x5-7",3],[50,[3,3,5,7],"(7+3)x5",2],[45,[1,3,5,5],"(5+3+1)x5",3],[87,[2,7,10,10],"10x(10-2)+7",3]],"short":[45,[4,6,8,8,9],"9x(4+8/8)",3],"bonus":[66,[2,5,7,8],"8x7+5x2",3],"trapT":[13,[3,5,6,9],"6x3-5",2],"trapR":[70,[2,3,4,8],"(8+2)x(4+3)",3],"secret":[75,[4,6,7,8,9],"(7+4)x6+9",3],"sec":"S1"},{"name":"CAVERNIA","veh":"drill","main":[[53,[1,7,8,10],"(8+1)x7-10",3],[85,[2,5,7,10],"(10+7)x5",2],[71,[2,3,5,7,10],"10x7+3-2",3],[60,[2,2,3,8,25],"(25+3+2)x2",3],[86,[1,1,10,25,50],"50+25+10+1",3],[69,[4,5,6,8,25],"8x5+25+4",3],[52,[3,5,6,9,10],"10x6-(5+3)",3]],"short":[57,[2,2,7,8,10],"8x7+2/2",3],"bonus":[82,[6,7,8,10,25],"(25-10)x6-8",3],"trapT":[96,[2,3,4,10],"4x3x(10-2)",3],"trapR":[70,[1,2,3,5,8],"5x2x(8-1)",3],"secret":[43,[1,1,7,8,100],"100/(1+1)-7",3],"sec":"W5"},{"name":"NIMBIA","veh":"heli","main":[[69,[3,5,5,8,10],"8x(5+3)+5",3],[99,[2,2,3,9,50],"50x2-(3-2)",3],[94,[2,5,7,25,100],"100-(7+5)/2",3],[68,[1,6,7,8,100],"100x6/8-7",3],[40,[3,3,6,9,10],"10x(9+3)/3",3],[86,[2,5,7,7,9,10],"9x(7+2)+5",3],[83,[1,3,5,6,7,8],"5x3x6-7",3]],"short":[83,[1,3,3,5,6,25],"(25+1)x3+5",3],"bonus":[37,[1,3,4,7,100],"(100-1)/3+4",3],"trapT":[51,[3,4,6,7,25],"25x3-6x4",3],"trapR":[65,[5,8,8,9,75],"75-9-8/8",3],"secret":null,"sec":null},{"name":"ASTRALIS","veh":"rocket","main":[[41,[1,7,25,50,75],"(75+7)/(50/25)",3],[79,[1,2,4,7,10,25],"25x(2+1)+4",3],[86,[5,5,8,9,10,10],"10x10-(9+5)",3],[96,[1,3,5,5,8,50],"8x3x(5-1)",3],[93,[1,4,5,6,6,7],"(6x6-5)x(4-1)",4],[74,[1,2,3,4,4,7],"7x2x(4+1)+4",4],[97,[1,5,5,6,7,7],"(7+6)x7+5+1",4]],"short":[67,[1,3,3,5,5,10],"(10+3+1)x5-3",4],"bonus":[62,[1,1,5,8,8,9],"8x8-(1+1)",3],"trapT":[83,[4,5,6,9,9,75],"75+9-(5-4)",3],"trapR":[98,[1,4,4,6,8,9],"(6+4)x9+8",3],"secret":[93,[1,5,8,9,9,25],"(9+8)x(5+1)-9",4],"sec":"S2"},{"name":"MAGMARA","veh":"drill","main":[[82,[1,2,4,4,9,10],"10x(9-1)+2",3],[87,[2,4,4,8,8,10],"10x8+8-4/4",4],[75,[1,2,4,4,6,10],"10x4x2-(4+1)",4],[87,[2,4,5,5,7,7],"(5+5)x4x2+7",4],[93,[2,2,6,6,10,10],"10x10-(6+2/2)",4],[97,[1,4,6,8,9,75],"(6+4+1)x8+9",4],[63,[1,1,4,4,5,10],"10x(5+1)+4-1",4]],"short":[53,[4,5,6,10,10,25],"(5+4)x6-10/10",4],"bonus":[83,[1,2,4,6,6,9],"9x(6+4-1)+2",4],"trapT":[94,[1,1,2,3,7,7],"(7x7-2)x(1+1)",4],"trapR":[67,[2,2,4,4,5,5],"(5+4)x4x2-5",4],"secret":null,"sec":null},{"name":"ABYSSA","veh":"sub","main":[[68,[5,5,6,7,10],"(10+5)x5-7",3],[59,[2,6,6,8,50],"50+6+6/2",3],[68,[6,7,8,9,100],"100x6/8-7",3],[45,[2,2,3,4,4,100],"100/2-(3+2)",3],[84,[2,2,4,4,5,8],"(8+4)x(5+2)",3],[89,[1,2,2,6,8,8],"6x2x8-(8-1)",4],[41,[1,1,2,3,3,6],"(3+1+3)x6-1",4]],"short":[94,[1,3,3,5,6,6],"5x3x6+3+1",4],"bonus":[47,[1,1,2,3,6,9],"9x(6-1)+2",3],"trapT":[34,[5,6,6,7,9],"7x5-6/6",3],"trapR":[68,[3,5,6,8,9,100],"(9+3)x5+8",3],"secret":null,"sec":null},{"name":"PRISMIA","veh":"rocket","main":[[70,[4,8,8,9,10,100],"9x8-8/4",3],[82,[1,4,4,6,6,10],"6x4x(4-1)+10",4],[93,[1,2,2,3,5,8],"8x2x(5+1)-3",4],[87,[1,4,5,6,10,25],"(10+5)x6-(4-1)",4],[93,[1,3,4,4,7,10],"(10+4)x7-(4+1)",4],[67,[1,2,4,9,10,10],"10x4+9x(2+1)",4],[96,[1,1,3,7,8,50],"(7+3+1+1)x8",4]],"short":[79,[1,1,2,4,6,7],"6x4x(2+1)+7",4],"bonus":[69,[2,3,4,4,10,10],"(10+4x2)x4-3",4],"trapT":[57,[2,4,4,6,8,10],"8x6+10/2+4",4],"trapR":[67,[1,5,5,6,10,10],"10x5+10+6+1",4],"secret":null,"sec":null}];
 // trois lunes de plus, des mondes spéciaux : Ecumia (lune de Lagonia), Brumia (lune de Nimbia), Givria (près de l'étoile) ; chacune s'ouvre par un passage secret
 CEBW.push({ name: 'ECUMIA', veh: 'boat', main: CEBW[1].main, sec: null }, { name: 'BRUMIA', veh: 'heli', main: CEBW[4].main, sec: null }, { name: 'GIVRIA', veh: 'rocket', main: CEBW[5].main, sec: null });
-CEBW[0].sec = 'L1'; CEBW[3].sec = 'L2'; CEBW[5].sec = 'L3';
+CEBW[3].sec = 'L2';      /* des lunes sur deux planètes seulement : Coralis et Nimbia ; Ecumia et Givria restent de côté */
+const CEBOFF = [8, 10];
 const CG = '#58F898', CEBK = 'opdivers.ceb2', CEBVIES = 5, CEBTIME = [90, 80, 75, 70, 60, 55, 70, 60, 75, 60, 55];
 const CEBTH = [['#1C6CD0', '#3C8CF0', '#A8D8F8'], ['#08307C', '#14489C', '#3CBCFC'], ['#5C3418', '#7C4C2C', '#C89C6C'], ['#5CACF0', '#8CC8F8', '#FCFCFC'], ['#06061C', '#14143C', '#FCFCFC'], ['#300808', '#601810', '#F87800'], ['#06283C', '#0C4458', '#58D8B8'], ['#240838', '#401860', '#F8B8F8']];
 const CEBNAME = 'CAP SUR LE NOMBRE', CEBPOS = [[40, 214], [104, 232], [168, 212], [238, 178], [204, 116], [130, 92], [42, 140], [254, 62]], CEBLINK = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]], CEBSEC = { S1: 6, S2: 7, W5: 4, L1: 8, L2: 9, L3: 10 }, CEBSECL = [[1, 6, 'S1'], [4, 7, 'S2'], [2, 4, 'W5'], [0, 8, 'L1'], [3, 9, 'L2'], [5, 10, 'L3']];
@@ -2219,6 +2220,7 @@ function cebG(w) {      // le réseau du monde w : positions, genres, suivantes,
 const CEB = { on: false, view: 'world', w: 0, node: null, cur: null, judged: false, ok: false, mv: null, backT: 0, msgT: 0, tLeft: 0, st: null };
 try { CEB.st = JSON.parse(localStorage.getItem(CEBK) || 'null'); } catch (e) {}
 if (!CEB.st || !CEB.st.unl) CEB.st = { unl: [0], done: {}, w: {} };
+CEB.st.unl = CEB.st.unl.filter(i => ![8, 10].includes(i));
 const cebSave = () => { try { localStorage.setItem(CEBK, JSON.stringify(CEB.st)); } catch (e) {} };
 const cebWS = i => { const s = CEB.st.w[i] || (CEB.st.w[i] = { cl: { S: 1 }, pos: 'S', lives: CEBVIES }); if (!cebG(i).N[s.pos]) { s.pos = 'S'; s.cl = { S: 1 }; } return s; };
 const cebPz = (w, id) => cebPzR(w, id);
@@ -2296,9 +2298,10 @@ function cebWorldMap() {
     for (let i = 0; i < 5; i++) { const on = U2(i + 1), r0 = SYS.orb[i][0], r1 = i < 4 ? SYS.orb[i + 1][0] : 0, a1 = i < 4 ? A[i + 1] : A[i];
       for (let a = A[i] + 6; a <= a1; a += 240 / r0) dot(SYS.cx + r0 * Math.cos(a * Math.PI / 180), SYS.cy + r0 * Math.sin(a * Math.PI / 180), on);
       const ca = Math.cos(a1 * Math.PI / 180), sa = Math.sin(a1 * Math.PI / 180); for (let rr = r0 - 3; rr > r1 + (i < 4 ? SYS.rad[i + 1] + 3 : 20); rr -= 3) dot(SYS.cx + rr * ca, SYS.cy + rr * sa, on); } }
-  for (const [a, b, k] of CEBSECL) if (U2(CEBSEC[k]) && U2(a)) dots(a, b, '#B898D8');
-  [[8, 0], [9, 3], [6, 1]].forEach(([m, par]) => { if (U2(m)) pxCircle(P[par][0], P[par][1], Math.hypot(P[m][0] - P[par][0], P[m][1] - P[par][1]), '#2C2C50', 3); });      // l'orbite d'une lune trouvée
-  CEBW.forEach((w, i) => { const [x, y] = P[i], un = U2(i), sp = i >= 6, r = SYS.rad[i];
+  for (const [a, b, k] of CEBSECL) if (U2(CEBSEC[k]) && U2(a) && b !== 6 && b !== 9) dots(a, b, '#B898D8');
+  [[6, 1, 22, 0], [9, 3, 30, 2.5]].forEach(([m, par, rr, ph]) => { const a = T * .35 + ph; P[m] = [Math.round(P[par][0] + rr * Math.cos(a)), Math.round(P[par][1] + rr * .55 * Math.sin(a))];      /* les lunes tournent autour de leur planète, et on peut les toucher */
+    if (U2(m)) for (let k = 0; k < 40; k++) { const t = k / 40 * 6.2832; if (k % 2) px(Math.round(P[par][0] + rr * Math.cos(t)), Math.round(P[par][1] + rr * .55 * Math.sin(t)), 1, 1, '#2C2C50'); } });
+  CEBW.forEach((w, i) => { if (CEBOFF.includes(i)) return; const [x, y] = P[i], un = U2(i), sp = i >= 6, r = SYS.rad[i];
     if (i === 5) cebStar(x, y, un);
     else if (sp && !un) { if (blink) { px(x - 1, y - 3, 2, 7, '#8C6CB8'); px(x - 3, y - 1, 7, 2, '#8C6CB8'); } px(x - 1, y - 1, 2, 2, '#D8C8F8'); return; }      // un monde secret : une petite lueur
     else { const img = planetImg(i, r, !un), s = img.width;
@@ -2306,6 +2309,7 @@ function cebWorldMap() {
       if (i === 3) for (let k = -r * 2; k <= r * 2; k++) { const yy = Math.round(y - k * .22); if (Math.abs(k) > r || k < 0) px(x + k, yy, 1, 2, un ? (k < 0 && Math.abs(k) <= r ? '#8C7454' : '#D8C49C') : '#6C6C6C'); } }      // l'anneau de la géante
     if (un && i === CEB.w && blink) pxCircle(x, y, r + (i === 5 ? 9 : 5), '#FCFCFC', 2);
     if (!un) { px(x - 4, y - 1, 9, 7, BLACK); px(x - 3, y, 7, 5, '#C8C8C8'); px(x - 2, y - 5, 2, 5, BLACK); px(x + 1, y - 5, 2, 5, BLACK); px(x - 2, y - 6, 5, 2, BLACK); }
+    if (i === 6 || i === 9) return;      /* les lunes n'ont pas de nom sur la carte */
     const nm = un ? w.name : '?', col = CEB.st.done[i] ? CG : un ? WHITE : '#5C5C8C', ly = i === 5 ? y + r + 9 : (y < SYS.cy - 10 && i !== 6) || i === 8 ? y - r - 11 : y + r + 4;      /* au-dessus pour les planètes du haut */ text(nm, Math.max(2, Math.min(W - tw(nm) - 2, x - (tw(nm) >> 1))), ly, col); });
   { const [x, y] = P[CEB.w]; cebVeh('rocket', x - SYS.rad[CEB.w] - 9, y - 4 + Math.round(Math.sin(T * 3)), 14); }
   text(CEBNAME, (W - tw(CEBNAME, 2)) >> 1, 6, '#F8D800', 2);
@@ -2488,7 +2492,7 @@ function cebClick(e) {
   const r = cv.getBoundingClientRect(), t = matchMedia('(orientation: portrait) and (max-width: 700px)').matches;
   const x = (t ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width) * W, y = (t ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height) * H;
   if (CEB.view === 'world' && cebAll() && x > W - 125 && y > H - 40) { cebNewGame(); return; }
-  if (CEB.view === 'world') { for (let i = 0; i < CEBW.length; i++) if (Math.hypot(x - CEBPOS[i][0], y - CEBPOS[i][1]) < 20) {
+  if (CEB.view === 'world') { for (let i = 0; i < CEBW.length; i++) if (!CEBOFF.includes(i) && Math.hypot(x - CEBPOS[i][0], y - CEBPOS[i][1]) < 20) {
       if (!CEB.st.unl.includes(i)) { beep(220, .12, .05); return; } CEB.w = i; CEB.mv = null; beep(988, .06, .04, 0, 'triangle'); cebView('path'); return; } return; }
   if (CEB.mv) return; const w = CEB.w, S = cebWS(w);
   const G = cebG(w); for (const id in G.N) { if (!cebVis(w, id) || Math.hypot(x - cebP(id)[0], y - cebP(id)[1]) > 12) continue;
