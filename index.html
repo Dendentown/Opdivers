@@ -180,7 +180,7 @@
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 3 h 30</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 4 h 10</div>
 </div>
 <script>
 "use strict";
@@ -2181,16 +2181,40 @@ const CG = '#58F898', CEBK = 'opdivers.ceb2', CEBVIES = 5, CEBTIME = [90, 80, 75
 const CEBTH = [['#1C6CD0', '#3C8CF0', '#A8D8F8'], ['#08307C', '#14489C', '#3CBCFC'], ['#5C3418', '#7C4C2C', '#C89C6C'], ['#5CACF0', '#8CC8F8', '#FCFCFC'], ['#06061C', '#14143C', '#FCFCFC'], ['#300808', '#601810', '#F87800'], ['#06283C', '#0C4458', '#58D8B8'], ['#240838', '#401860', '#F8B8F8']];
 const CEBNAME = 'CAP SUR LE NOMBRE', CEBPOS = [[40, 214], [104, 232], [168, 212], [238, 178], [204, 116], [130, 92], [42, 140], [254, 62]], CEBLINK = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]], CEBSEC = { S1: 6, S2: 7, W5: 4 }, CEBSECL = [[1, 6, 'S1'], [4, 7, 'S2'], [2, 4, 'W5']];
 // les cases d'un monde : [x, y, genre, cases suivantes]
-const CEBN = { S: [24, 248, 'start', ['M0']], M0: [88, 248, 'n', ['M1']], M1: [152, 248, 'n', ['M2', 'X']], X: [232, 248, 'short', ['M5']], M2: [152, 184, 'n', ['M3', 'B']], B: [72, 184, 'bonus', []], M3: [152, 120, 'trapT', ['M4']], M4: [232, 120, 'n', ['M5', 'Z']], Z: [280, 120, 'secret', []], M5: [232, 56, 'trapR', ['M6']], M6: [104, 56, 'end', []] };      // les cases sont posées sur une grille de 16 pixels, reliées par des routes droites
-const CEBPRED = {}; for (const k in CEBN) for (const n of CEBN[k][3]) (CEBPRED[n] = CEBPRED[n] || []).push(k);
+// chaque monde a son propre réseau de cases, avec plusieurs routes vers l'arrivée : des routes plus sûres mais plus longues, des raccourcis plus durs, des pièges à éviter ou non, des bonus dans des impasses, un passage secret
+// [colonne, rangée, genre] sur une grille de 6 × 5 ; les routes relient des cases voisines, dans le sens du voyage
+const CEBT = [
+  { n: { S: [0, 4, 'start'], a: [1, 4, 'n'], b: [2, 4, 'n'], c: [2, 3, 'n'], d: [2, 2, 'trapR'], e: [3, 2, 'n'], f: [4, 2, 'n'], g: [3, 4, 'trapT'], h: [4, 4, 'n'], i: [4, 3, 'n'], k: [5, 2, 'n'], E: [5, 1, 'end'], bo: [1, 3, 'bonus'], z: [3, 1, 'secret'] },
+    e: 'S-a a-b a-bo b-c c-d d-e e-f b-g g-h h-i i-f f-k k-E e-z' },      // Lagonia : deux routes, chacune avec son piège
+  { n: { S: [0, 0, 'start'], a: [1, 0, 'n'], b: [1, 1, 'n'], bo: [0, 1, 'bonus'], c: [2, 1, 'n'], d: [2, 2, 'n'], e: [3, 2, 'trapT'], f: [3, 3, 'trapR'], g: [4, 3, 'n'], h: [4, 4, 'n'], E: [5, 4, 'end'], s1: [3, 1, 'short'], s2: [4, 1, 'short'], s3: [4, 2, 'n'], z: [3, 4, 'secret'] },
+    e: 'S-a a-b b-bo b-c c-d d-e e-f f-g g-h h-E c-s1 s1-s2 s2-s3 s3-g h-z' },      // Coralis : un zigzag piégé, ou une route sans piège mais plus dure
+  { n: { S: [0, 2, 'start'], a: [1, 2, 'n'], b: [2, 2, 'n'], c: [2, 1, 'trapR'], d: [3, 1, 'n'], e: [4, 1, 'n'], f: [2, 3, 'n'], g: [3, 3, 'trapT'], h: [4, 3, 'n'], i: [4, 2, 'n'], j: [5, 2, 'n'], E: [5, 1, 'end'], bo: [3, 0, 'bonus'], bo2: [1, 3, 'bonus'], z: [5, 3, 'secret'] },
+    e: 'S-a a-b b-c c-d d-e e-i b-f f-g g-h h-i i-j j-E d-bo a-bo2 j-z' },      // Cavernia : deux galeries autour d'un pilier
+  { n: { S: [0, 4, 'start'], a: [0, 3, 'n'], b: [0, 2, 'n'], c: [0, 1, 'n'], d: [1, 1, 'trapT'], e: [2, 1, 'n'], f: [2, 2, 'n'], g: [2, 3, 'n'], h: [3, 3, 'n'], i: [4, 3, 'trapR'], j: [4, 2, 'n'], k: [4, 1, 'n'], E: [5, 1, 'end'], s: [1, 2, 'short'], t: [3, 2, 'short'], bo: [3, 4, 'bonus'], z: [4, 0, 'secret'] },
+    e: 'S-a a-b b-c c-d d-e e-f f-g g-h h-i i-j j-k k-E b-s s-f f-t t-j h-bo k-z' },      // Nimbia : un long serpent, avec deux sauts possibles
+  { n: { S: [2, 4, 'start'], a: [2, 3, 'n'], b: [1, 3, 'n'], c: [0, 3, 'n'], d: [0, 2, 'trapT'], e: [0, 1, 'n'], f: [1, 1, 'n'], n1: [1, 0, 'n'], g: [2, 2, 'short'], h: [2, 1, 'short'], i: [3, 3, 'n'], j: [4, 3, 'n'], k: [4, 2, 'trapR'], l: [4, 1, 'n'], m: [3, 1, 'n'], o: [3, 0, 'n'], E: [2, 0, 'end'], bo: [0, 4, 'bonus'], bo2: [5, 3, 'bonus'], z: [5, 1, 'secret'] },
+    e: 'S-a a-b b-c c-d d-e e-f f-n1 n1-E a-g g-h h-E a-i i-j j-k k-l l-m m-o o-E c-bo j-bo2 l-z' },      // Astralis : trois routes vers le sommet
+  { n: { S: [0, 2, 'start'], a: [1, 2, 'n'], b: [1, 1, 'n'], c: [2, 1, 'trapT'], d: [3, 1, 'n'], e: [4, 1, 'n'], f: [1, 3, 'n'], g: [2, 3, 'n'], h: [3, 3, 'trapR'], i: [4, 3, 'n'], j: [4, 2, 'n'], E: [5, 2, 'end'], bo: [2, 2, 'bonus'], z: [2, 4, 'secret'] },
+    e: 'S-a a-b b-c c-d d-e e-j a-f f-g g-h h-i i-j j-E c-bo g-z' },      // Magmara : un anneau autour du cœur de l'étoile
+  { n: { S: [0, 0, 'start'], a: [1, 0, 'n'], b: [2, 0, 'n'], c: [2, 1, 'n'], d: [2, 2, 'trapT'], e: [2, 3, 'trapR'], f: [3, 3, 'n'], g: [4, 3, 'n'], h: [4, 4, 'n'], E: [5, 4, 'end'], p: [3, 0, 'short'], q: [4, 0, 'n'], r: [4, 1, 'n'], u: [4, 2, 'n'], bo: [1, 1, 'bonus'] },
+    e: 'S-a a-b b-c c-d d-e e-f f-g g-h h-E b-p p-q q-r r-u u-g a-bo' },      // Abyssa : la fosse, ou le long détour
+  { n: { S: [0, 2, 'start'], p: [1, 2, 'n'], q: [1, 1, 'n'], r: [1, 3, 'n'], s: [2, 1, 'trapT'], t: [2, 2, 'short'], u: [2, 3, 'trapR'], v: [3, 1, 'n'], x: [3, 2, 'n'], y: [3, 3, 'n'], E: [4, 2, 'end'], bo: [2, 0, 'bonus'], bo2: [2, 4, 'bonus'] },
+    e: 'S-p p-q p-r p-t q-s r-u s-t u-t s-v t-x u-y v-x y-x x-E s-bo u-bo2' }];      // Prismia : un réseau de cristal, à toi de choisir
+const CEBGC = {};
+function cebG(w) {      // le réseau du monde w : positions, genres, suivantes, précédentes, profondeur
+  if (CEBGC[w]) return CEBGC[w]; const T0 = CEBT[w], N = {}, P = {};
+  for (const id in T0.n) { const [c, r, k] = T0.n[id]; N[id] = [26 + c * 47, 50 + r * 47, k, []]; P[id] = []; }
+  for (const pr of T0.e.split(' ')) { const [a, b] = pr.split('-'); N[a][3].push(b); P[b].push(a); }
+  const dep = { S: 0 }, q = ['S']; while (q.length) { const k = q.shift(); for (const n of N[k][3]) if (!(n in dep)) { dep[n] = dep[k] + 1; q.push(n); } }
+  return CEBGC[w] = { N, P, dep }; }
 const CEB = { on: false, view: 'world', w: 0, node: null, cur: null, judged: false, ok: false, mv: null, backT: 0, msgT: 0, tLeft: 0, st: null };
 try { CEB.st = JSON.parse(localStorage.getItem(CEBK) || 'null'); } catch (e) {}
 if (!CEB.st || !CEB.st.unl) CEB.st = { unl: [0], done: {}, w: {} };
 const cebSave = () => { try { localStorage.setItem(CEBK, JSON.stringify(CEB.st)); } catch (e) {} };
-const cebWS = i => CEB.st.w[i] || (CEB.st.w[i] = { cl: { S: 1 }, pos: 'S', lives: CEBVIES });
-const cebPz = (w, id) => { if (CEB.st.seed) return cebPzR(w, id); const W = CEBW[w]; return id === 'X' ? W.short : id === 'B' ? W.bonus : id === 'M3' ? W.trapT : id === 'M5' ? W.trapR : id === 'Z' ? W.secret : W.main[+id.slice(1)]; };
-const cebVis = (w, id) => id !== 'Z' || !!(CEBW[w].sec && (cebWS(w).cl.M4 || cebWS(w).cl.Z));      // le passage secret n'apparaît qu'une fois la case d'avant réussie
-const cebOpen = (w, id) => cebVis(w, id) && (!!cebWS(w).cl[id] || (CEBPRED[id] || []).some(p => cebWS(w).cl[p]));
+const cebWS = i => { const s = CEB.st.w[i] || (CEB.st.w[i] = { cl: { S: 1 }, pos: 'S', lives: CEBVIES }); if (!cebG(i).N[s.pos]) { s.pos = 'S'; s.cl = { S: 1 }; } return s; };
+const cebPz = (w, id) => cebPzR(w, id);
+const cebVis = (w, id) => { const G = cebG(w); return G.N[id][2] !== 'secret' || !!(CEBW[w].sec && (cebWS(w).cl[id] || G.P[id].some(p => cebWS(w).cl[p]))); };      // le passage secret n'apparaît qu'une fois la case d'avant réussie
+const cebOpen = (w, id) => cebVis(w, id) && (!!cebWS(w).cl[id] || cebG(w).P[id].some(p => cebWS(w).cl[p]));
 // ---- partie au hasard (une fois tous les mondes finis) : chaque case reçoit un nouveau compte, tiré au sort avec la même difficulté, et vérifié
 const CEBD = [[[1, 1, 1, 2, 2, 2, 2], 2, 2, 1, 2], [[2, 2, 3, 3, 3, 3, 3], 4, 3, 2, 3], [[3, 3, 4, 4, 4, 4, 4], 5, 4, 3, 4], [[4, 4, 5, 5, 5, 6, 6], 6, 5, 4, 5],
   [[5, 6, 6, 6, 7, 7, 7], 7, 6, 6, 6], [[6, 7, 7, 7, 8, 8, 8], 8, 7, 7, 7], [[4, 5, 5, 6, 6, 7, 7], 7, 6, 5, 6], [[6, 7, 7, 8, 8, 8, 8], 8, 8, 7, 7]];
@@ -2216,8 +2240,8 @@ function cebGen(dif, seed) {
   return null; }
 function cebPzR(w, id) {      // le compte d'une case en partie au hasard, gardé une fois tiré
   const key = w + id, st = CEB.st; st.pz = st.pz || {}; if (st.pz[key]) return st.pz[key];
-  const D = CEBD[w], dif = id === 'X' ? D[1] : id === 'B' ? D[2] : id === 'M3' ? D[3] : id === 'M5' ? D[4] : id === 'Z' ? Math.min(8, Math.max(...D[0]) + 1) : D[0][+id.slice(1)];
-  const pz = cebGen(dif, st.seed * 131 + w * 977 + id.charCodeAt(id.length - 1) * 31 + id.length) || CEBW[w].main[0]; st.pz[key] = pz; cebSave(); return pz; }
+  const G = cebG(w), kind = G.N[id][2], dE = Math.max(2, G.dep.E || 6), base = CEBD[w][0][Math.max(0, Math.min(6, Math.round(((G.dep[id] || 1) - 1) * 6 / (dE - 1))))], dif = Math.min(8, base + (kind === 'short' ? 2 : kind === 'bonus' || kind === 'secret' ? 1 : 0));      // plus loin, plus dur ; raccourcis, bonus et secrets un peu plus durs
+  const pz = cebGen(dif, (st.seed || 4242) * 131 + w * 977 + id.charCodeAt(id.length - 1) * 31 + id.length) || CEBW[w].main[0]; st.pz[key] = pz; cebSave(); return pz; }
 const cebAll = () => [0, 1, 2, 3, 4, 5].every(i => CEB.st.done[i]);
 function cebNewGame() { const n = (CEB.st.round || 1) + 1; CEB.st = { unl: [0], done: {}, w: {}, seed: (Math.random() * 1e9) | 0, round: n, pz: {} }; CEB.w = 0; cebSave(); beep(1047, .1, .05, 0, 'triangle'); beep(1319, .15, .05, .1, 'triangle'); }
 // ---- la carte des mondes, en pixel art : les planètes tournent autour d'une étoile ; on voyage de l'orbite extérieure vers le centre, et l'étoile est le dernier monde
@@ -2287,7 +2311,7 @@ const TOPC = {};
 function cebTopImg(w) {      // le terrain est calculé une fois par monde
   if (TOPC[w]) return TOPC[w];
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), p = TOP[w], S2 = 3;
-  const nodes = Object.keys(CEBN).map(id => cebP(id)), roads = []; for (const id in CEBN) for (const n of CEBN[id][3]) roads.push([cebP(id), cebP(n)]);
+  const GN = cebG(w).N, nodes = Object.keys(GN).map(id => cebP(id)), roads = []; for (const id in GN) for (const n of GN[id][3]) roads.push([cebP(id), cebP(n)]);
   const val = (x, y) => { let v = fbm(x * .035 + w * 13, y * .035 + w * 7) * .55; for (const [a, b] of nodes) v += .55 * Math.exp(-((x - a) ** 2 + (y - b) ** 2) / 260);
     for (const [[a, b], [c2, d]] of roads) { const t = Math.max(0, Math.min(1, ((x - a) * (c2 - a) + (y - b) * (d - b)) / (((c2 - a) ** 2 + (d - b) ** 2) || 1))), q = (x - a - t * (c2 - a)) ** 2 + (y - b - t * (d - b)) ** 2; v += .22 * Math.exp(-q / 120); } return v; };
   for (let y = 22; y < H; y += S2) for (let x = 0; x < W; x += S2) { const v = val(x + 1, y + 1), d = (((x + y) / S2) | 0) & 1;
@@ -2318,7 +2342,7 @@ function cebPlay(id) {      // on entre dans une case : son compte s'affiche
   const pz = cebPz(CEB.w, id); CEB.node = id; CEB.cur = pz; CEB.judged = false; CEB.ok = false; CEB.backT = 0;
   cs.expr = null; calcClear(); resetView(); cebView('level'); setSkin(CEB.w);
   for (let k = 0; k < 6; k++) { const el = document.querySelector('#cpad [data-k="p' + k + '"]'); el.textContent = pz[1][k] !== undefined ? pz[1][k] : ''; el.classList.toggle('none', pz[1][k] === undefined); }
-  const kind = CEBN[id][2]; CEB.tLeft = kind === 'trapT' ? CEBTIME[CEB.w] : 0;
+  const kind = cebG(CEB.w).N[id][2]; CEB.tLeft = kind === 'trapT' ? CEBTIME[CEB.w] : 0;
   const m = { trapT: ['Piège : ' + CEB.tLeft + ' secondes !', false], trapR: ['Piège : une erreur et tu recules !', false], bonus: ['Bonus : une vie à gagner', true], short: ['Raccourci : plus difficile', false], secret: ['Passage secret !', true], end: ['Dernier compte du monde', true] }[kind];
   cebMsg(m ? m[0] : '', m && m[1]); CEB.msgT = m ? performance.now() + 2200 : 0; sizeCalc(true); beep(988, .06, .04, 0, 'triangle');
 }
@@ -2328,14 +2352,14 @@ function cebLose(txt) {      // une vie perdue ; plus de vies : on recommence le
   else cebMsg(txt + ' · −1 vie', false);
   cebSave(); }
 function cebJudge(v) {      // le véhicule est arrivé : a-t-on trouvé le nombre visé ?
-  const t = CEB.cur[0], S = cebWS(CEB.w), id = CEB.node, kind = CEBN[id][2]; CEB.judged = true; CEB.ok = Math.abs(v - t) < 1e-9;
+  const t = CEB.cur[0], S = cebWS(CEB.w), id = CEB.node, kind = cebG(CEB.w).N[id][2]; CEB.judged = true; CEB.ok = Math.abs(v - t) < 1e-9;
   if (CEB.ok) { S.cl[id] = 1; let txt = 'Nombre atteint !';
     if (kind === 'bonus') { S.lives = Math.min(9, S.lives + 1); txt += ' +1 vie'; }
     if (kind === 'secret') { const n = CEBSEC[CEBW[CEB.w].sec]; if (!CEB.st.unl.includes(n)) CEB.st.unl.push(n); txt = 'Passage secret : un monde se débloque !'; }
     if (kind === 'end') { CEB.st.done[CEB.w] = 1; if (CEB.w < 5 && !CEB.st.unl.includes(CEB.w + 1)) CEB.st.unl.push(CEB.w + 1); txt = 'Monde terminé !'; }
     cebMsg(txt, true); [523, 659, 784, 1047].forEach((f, n) => beep(f, .12, .05, .35 + n * .12, 'triangle')); CEB.backT = performance.now() + 2800; cebSave(); return; }
   const d = lab(Math.abs(t - v)), why = 'Tu trouves ' + labR(v).replace('\\', '/') + (v > t ? ' : ' + d + ' de trop' : ' : il manque ' + d);
-  if (kind === 'trapR') { delete S.cl.M3; delete S.cl.M4; S.pos = 'M2'; cebLose('Piège : tu recules de 2 cases'); CEB.backT = performance.now() + 2800; }
+  if (kind === 'trapR') { const P = cebG(CEB.w).P, back = k => P[k].find(p => S.cl[p] && p !== 'S'); let k = id; for (let n = 0; n < 2; n++) { const b = back(k); if (!b) break; delete S.cl[b]; k = b; } S.pos = P[k].find(p => S.cl[p]) || 'S'; cebLose('Piège : tu recules de 2 cases'); CEB.backT = performance.now() + 2800; }
   else cebLose(why);
 }
 function cebPads() { const src = cs.phase === 'edit' ? cs.toks : (cs.expr || []), used = new Set(src.filter(q => q.pl !== undefined).map(q => q.pl));
@@ -2378,21 +2402,7 @@ function cebTint(w, y0, ys) {      // repeint ce qui est déjà dessiné avec le
 const px = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
 const art = (rows, x, y, pal, k = 1) => rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const c = pal[r[i]]; if (c) px(x + i * k, y + j * k, k, k, c); } });
 // chaque monde a son tracé : le même réseau de cases, retourné de gauche à droite et/ou de haut en bas
-// chaque monde a son propre tracé : un chemin qui serpente sur une grille de 6 × 5 cases, tiré une fois pour toutes ; le raccourci passe par une case voisine des deux bouts, le bonus et le secret sont dans des impasses
-const CEBLC = {};
-function cebLayout(w) { if (CEBLC[w]) return CEBLC[w];
-  let s = 977 + w * 7919; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, C = 6, R = 5, K = (c, q) => c + ',' + q, nb = ([c, q]) => [[c + 1, q], [c - 1, q], [c, q + 1], [c, q - 1]].filter(([a, b]) => a >= 0 && a < C && b >= 0 && b < R);
-  for (let tr = 0; tr < 20000; tr++) { const path = [[(r() * C) | 0, (r() * R) | 0]], used = new Set([K(...path[0])]);
-    while (path.length < 8) { const f = nb(path[path.length - 1]).filter(([a, b]) => !used.has(K(a, b))); if (!f.length) break; const n = f[(r() * f.length) | 0]; path.push(n); used.add(K(...n)); }
-    if (path.length < 8) continue;
-    const adj = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1, free = n => !used.has(K(...n));
-    const xs = nb(path[2]).filter(n => free(n) && adj(n, path[6])); if (!xs.length) continue; const X = xs[(r() * xs.length) | 0]; used.add(K(...X));
-    const bs = nb(path[3]).filter(free); if (!bs.length) continue; const B = bs[(r() * bs.length) | 0]; used.add(K(...B));
-    const zs = nb(path[5]).filter(free); if (!zs.length) continue; const Z = zs[(r() * zs.length) | 0];
-    const at = ([c, q]) => [26 + c * 47, 50 + q * 47], L = {}; ['S', 'M0', 'M1', 'M2', 'M3', 'M4', 'M5', 'M6'].forEach((id, i) => { L[id] = at(path[i]); }); L.X = at(X); L.B = at(B); L.Z = at(Z);
-    return CEBLC[w] = L; }
-  const L = {}; for (const id in CEBN) L[id] = [CEBN[id][0], CEBN[id][1]]; return CEBLC[w] = L; }
-const cebP = id => cebLayout(CEB.w)[id];
+const cebP = id => cebG(CEB.w).N[id];
 const SKYB = ['#2038A8', '#3050C8', '#4068E0', '#5C94FC', '#7CA8FC'], SEAB = ['#0070F8', '#0058E0', '#0044C0', '#0034A0', '#002478'];
 function cebScene(y0, y1, sea, w) {      // une tranche de la planète, dans le même style que sa droite graduée : ciel, nuages, surface, eau, créatures qui passent, relief à gauche, fond
   const M = CEBSK[w] && CEBSK[w].map, sky = M ? M.sky : SKYB, sb = M ? M.sea : SEAB, k = 1;
@@ -2443,9 +2453,9 @@ function cebDraw() {
   // le chemin d'un monde, posé sur une tranche de sa planète
   const w = CEB.w, Wd = CEBW[w], S = cebWS(w), nm = Wd.name;
   cebTop(w);
-  for (const id in CEBN) { if (!cebVis(w, id)) continue; const [x0, y0] = cebP(id); for (const n of CEBN[id][3]) if (cebVis(w, n)) { const [x1, y1] = cebP(n); cebRoad(x0, y0, x1, y1, cebOpen(w, n)); } }
+  const GN = cebG(w).N; for (const id in GN) { if (!cebVis(w, id)) continue; const [x0, y0] = cebP(id); for (const n of GN[id][3]) if (cebVis(w, n)) { const [x1, y1] = cebP(n); cebRoad(x0, y0, x1, y1, cebOpen(w, n)); } }
   let num = 0;
-  for (const id in CEBN) { if (!cebVis(w, id)) continue; const kind = CEBN[id][2], [x, y] = cebP(id), op = cebOpen(w, id), cl = S.cl[id], hot = op && !cl && blink;
+  for (const id in GN) { if (!cebVis(w, id)) continue; const kind = GN[id][2], [x, y] = cebP(id), op = cebOpen(w, id), cl = S.cl[id], hot = op && !cl && blink;
     if (kind === 'n') num++;
     if (kind === 'start') { disc(x, y, 6, BLACK); disc(x, y, 4, '#FCFCFC'); disc(x, y, 2, '#F83800'); continue; }      // le point de départ, comme le 0 de la droite
     if (kind === 'end') { cebLight(x, y, cl ? '#58D858' : op ? '#F83800' : '#7C7C7C', !!cl || hot); continue; }
@@ -2469,11 +2479,11 @@ function cebClick(e) {
   if (CEB.view === 'world') { for (let i = 0; i < CEBW.length; i++) if (Math.hypot(x - CEBPOS[i][0], y - CEBPOS[i][1]) < 20) {
       if (!CEB.st.unl.includes(i)) { beep(220, .12, .05); return; } CEB.w = i; CEB.mv = null; beep(988, .06, .04, 0, 'triangle'); cebView('path'); return; } return; }
   if (CEB.mv) return; const w = CEB.w, S = cebWS(w);
-  for (const id in CEBN) { if (!cebVis(w, id) || Math.hypot(x - cebP(id)[0], y - cebP(id)[1]) > 12) continue;
+  const G = cebG(w); for (const id in G.N) { if (!cebVis(w, id) || Math.hypot(x - cebP(id)[0], y - cebP(id)[1]) > 12) continue;
     if (!cebOpen(w, id)) { beep(220, .12, .05); return; }
     if (id === S.pos) { if (!S.cl[id]) cebPlay(id); return; }
     // le véhicule suit le chemin, en passant par les cases déjà réussies
-    const prev = { [S.pos]: null }, q = [S.pos], nb = k => [...CEBN[k][3], ...(CEBPRED[k] || [])].filter(n => cebVis(w, n) && (S.cl[n] || n === id));
+    const prev = { [S.pos]: null }, q = [S.pos], nb = k => [...G.N[k][3], ...G.P[k]].filter(n => cebVis(w, n) && (S.cl[n] || n === id));
     while (q.length) { const k = q.shift(); if (k === id) break; for (const n of nb(k)) if (!(n in prev)) { prev[n] = k; q.push(n); } }
     if (!(id in prev)) { beep(220, .12, .05); return; }
     const pts = []; for (let k = id; k; k = prev[k]) pts.unshift(cebP(k));
