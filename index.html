@@ -81,7 +81,7 @@
   #cpad { display: none; grid-template-columns: repeat(5, 54px); gap: 8px; } body.ceb #pad { display: none; } body.ceb #cpad { display: grid; }      /* « Le compte est bon » : les plaques remplacent les chiffres */
   .kpl { background: #2038A8; color: #FCFCFC; font-size: 20px; box-shadow: inset 0 -8px 0 #101C68; } .kpl:active { box-shadow: inset 0 -2px 0 #101C68; } .kpl.used { opacity: .25; } .kpl.none { visibility: hidden; }
   #clv { display: flex; align-items: center; justify-content: center; font: bold 14px "Courier New", monospace; color: #202020; white-space: nowrap; }
-  body.calc.ceb #crnd, body.calc.ceb #sv { display: none; }
+  body.calc.ceb #crnd, body.calc.ceb #sv { display: none; } body.cebmap #cpad button[data-k] { opacity: .3; pointer-events: none; } body.cebmap #scr, body.cebmap #gauge, body.cebmap #gaugeH { visibility: hidden; }
   #port { position: relative; } #cebmsg { display: none; position: absolute; left: 50%; top: 12%; transform: translateX(-50%); padding: 10px 16px; background: #000; border: 3px solid #58F898; color: #58F898; font: bold 22px "Courier New", monospace; text-align: center; white-space: nowrap; pointer-events: none; z-index: 2; }
   #cebmsg.ko { border-color: #F8B800; color: #F8B800; font-size: 18px; } #cebmsg.on { display: block; }
   .kop { background: #F8B800; box-shadow: inset 0 -8px 0 #C84C0C; } .kop:active { box-shadow: inset 0 -2px 0 #C84C0C; }
@@ -163,8 +163,8 @@
     <div id="cpad">
       <button data-k="p0" class="kpl"></button><button data-k="p1" class="kpl"></button><button data-k="p2" class="kpl"></button><button data-k="/" class="kop">÷</button><button data-k="x" class="kop">×</button>
       <button data-k="p3" class="kpl"></button><button data-k="p4" class="kpl"></button><button data-k="p5" class="kpl"></button><button data-k="-" class="kop">−</button><button data-k="+" class="kop">+</button>
-      <button id="cprev" title="Compte précédent">‹</button><span id="clv"></span><button id="cnext" title="Compte suivant">›</button><button data-k="(" title="Ouvrir un crochet">[</button><button data-k=")" title="Fermer le crochet">]</button>
-      <button id="csol" title="Voir une solution">?</button><span></span><button data-k="b" title="Effacer le dernier">←</button><button data-k="c" class="kc" title="Tout effacer">C</button><button data-k="=" class="keq">=</button>
+      <button id="cmap" title="Retour à la carte">⌂</button><span id="clv" style="grid-column: span 2"></span><button data-k="(" title="Ouvrir un crochet">[</button><button data-k=")" title="Fermer le crochet">]</button>
+      <span></span><span></span><button data-k="b" title="Effacer le dernier">←</button><button data-k="c" class="kc" title="Tout effacer">C</button><button data-k="=" class="keq">=</button>
     </div>
     <div class="sep"></div>
     <div class="row" id="low">
@@ -180,7 +180,7 @@
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Le compte est bon</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 23 h 10</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 23 h 50</div>
 </div>
 <script>
 "use strict";
@@ -669,6 +669,7 @@ const FONT = {
  '=':"..........#####.....#####..........", '(':"...#...#...#....#....#.....#.....#.",
  ')':".#.....#.....#....#....#...#...#...", 'x':".....#...#.#.#...#...#.#.#...#.....", '_':"..............................#####", '\\':"....#....#...#...#...#...#....#....", '~':"......#...#.#.#...#..#...#.#.#...#.", '[':".###..#....#....#....#....#....###.", ']':".###....#....#....#....#....#..###.",
  ',':"..........................#...#....", '.':"................................#..",
+ 'A':".###.#...##...#######...##...##...#", 'B':"####.#...##...#####.#...##...#####.", 'C':".###.#...##....#....#....#...#.###.", 'D':"####.#...##...##...##...##...#####.", 'E':"######....#....####.#....#....#####", 'F':"######....#....####.#....#....#....", 'G':".###.#...##....#.####...##...#.####", 'H':"#...##...##...#######...##...##...#", 'I':".###...#....#....#....#....#...###.", 'J':"..###...#....#....#....#.#..#..##..", 'K':"#...##..#.#.#..##...#.#..#..#.#...#", 'L':"#....#....#....#....#....#....#####", 'M':"#...###.###.#.##.#.##...##...##...#", 'N':"#...##...###..##.#.##..###...##...#", 'O':".###.#...##...##...##...##...#.###.", 'P':"####.#...##...#####.#....#....#....", 'Q':".###.#...##...##...##.#.##..#..##.#", 'R':"####.#...##...#####.#.#..#..#.#...#", 'S':".#####....#.....###.....#....#####.", 'T':"#####..#....#....#....#....#....#..", 'U':"#...##...##...##...##...##...#.###.", 'V':"#...##...##...##...##...#.#.#...#..", 'W':"#...##...##...##.#.##.#.##.#.#.#.#.", 'X':"#...##...#.#.#...#...#.#.#...##...#", 'Y':"#...##...#.#.#...#....#....#....#..", 'Z':"#####....#...#...#...#...#....#####", '!':"..#....#....#....#....#.........#..", ':':".......#..............#............", '*':"..#..#.#.#.###.#####.###.#.#.#..#..",
  '?':".###.#...#....#...#...#.........#..", '/':".......#.......#####.......#.......", ' ':"..................................." };
 function glyphs(str, x, y, col, sc, c = ctx) {
   c.fillStyle = col;
@@ -1359,8 +1360,8 @@ function drawAxis() {
     : drone.pinged || drone.doneT > 4;      /* sinon : seulement quand le drone est arrivé à côté du nombre */
   if (shown && !(dO !== 0 && impTop())) { if (endPos() + dO === 0) big.length = 0; big.push({ v: endPos() + dO, col: blinkR ? CR : WHITE }); }      /* suite de × et ÷ qui ne part pas de 0 : on n'encadre pas le nombre où le drone arrive, il ne correspond à rien dans le calcul */
   let cOff = null;
-  if (CEB.on && !dp) { if (shown && !CEB.judged && cs.phase === 'end' && cs.expr) cebJudge(endPos());
-    const tv = CEBL[CEB.i][1] - AOX, yt = syR(tv), col = CEB.ok ? (blinkR ? '#F8D800' : CG) : CG;      /* le nombre visé, en vert ; il clignote en or quand le compte est bon */
+  if (CEB.on && CEB.cur && !dp) { if (shown && !CEB.judged && !CEB.backT && cs.phase === 'end' && cs.expr) cebJudge(endPos());
+    const tv = CEB.cur[0] - AOX, yt = syR(tv), col = CEB.ok ? (blinkR ? '#F8D800' : CG) : CG;      /* le nombre visé, en vert ; il clignote en or quand le compte est bon */
     if (yt >= HUD + 10 && yt <= H - 10) { for (let k = big.length - 1; k >= 0; k--) if (big[k].v === tv && CEB.ok) big.splice(k, 1); big.push({ v: tv, col }); } else cOff = { s: lab(tv), up: yt < HUD + 10, col }; }
   const near = y => big.some(g => Math.abs(syR(g.v) - y) < (sc === 2 ? 14 : Number.isInteger(g.v) ? 1 : frac(g.v) ? 0 : 9));
   for (let v = Math.ceil(vBot / step) * step; v <= vTop; v += step) {
@@ -2100,8 +2101,9 @@ function drawSnap(sn) {
   try { draw(); } finally { snapDemo = null; cs.stack = sv.stack; ORG = sv.ORG; pos = sv.pos; traces = sv.traces; nextCi = sv.nextCi; baseCi = sv.baseCi; form = sv.form; cam = sv.cam; run = sv.run; segs = sv.segs; ends = sv.ends; done = sv.done; offEnd = sv.offEnd; drone.on = sv.on; }
 }
 let snapCam = 0;
-function frame(ts) { const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; update(dt); if (CEB.on) cebPads();
-  const sn = cs.snaps[snapSid()] || null; if (sn) drawSnap(sn); else { snapLast = null; snapCam = cam; draw(); }
+function frame(ts) { const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; update(dt); if (CEB.on) { cebPads(); cebTick(dt); }
+  if (CEB.on && CEB.view !== 'level') cebDraw(); else { const sn = cs.snaps[snapSid()] || null; if (sn) drawSnap(sn); else { snapLast = null; snapCam = cam; draw(); }
+  if (CEB.on) { cebHud(cebWS(CEB.w).lives); if (CEB.tLeft > 0) { const s = String(Math.ceil(CEB.tLeft)), x = W - tw(s, 2) - 8; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x - 4, 20, tw(s, 2) + 8, 18); text(s, x, 22, CEB.tLeft < 10 && ((T * 4) | 0) % 2 ? '#F83800' : '#F8D800', 2); } } }
   requestAnimationFrame(frame); }
 
 /* ---------- interface ---------- */
@@ -2127,28 +2129,130 @@ addEventListener('wheel', e => { if (e.target.closest && e.target.closest('.crt'
   e.preventDefault(); zoom(e.deltaY > 0 ? 1 : -1); }, { passive: false });
 $('z-').onclick = () => zoom(1); $('z+').onclick = () => zoom(-1);
 $('go').onclick = () => play();      // sans argument : sinon l'événement du clic était pris pour « continuer depuis la position actuelle »
-// ---- « Le compte est bon » : avec les plaques données (chacune une fois au plus, pas forcément toutes), écrire un calcul qui tombe sur le nombre visé, marqué en vert sur la droite graduée
-// comptes rangés du plus facile au plus difficile : [niveau, nombre visé, plaques, une solution] (exemples de fiches d'école et d'Eduscol, de l'émission, puis tirages vérifiés par ordinateur)
-const CEBL = [[1,5,[2,7,9],'7-2'],[1,9,[4,5,10],'5+4'],[1,13,[3,5,8],'8+5'],[1,16,[3,7,9],'9+7'],[1,17,[7,8,10],'10+7'],[1,8,[4,5,9],'9-(5-4)'],[1,11,[6,8,9],'9+8-6'],[1,12,[1,2,4,5],'4x(2+1)'],[1,15,[2,6,7],'6+2+7'],[1,19,[2,3,4,7],'4x3+7'],[1,20,[2,4,8,9],'8x2+4'],[1,20,[1,4,6,7],'(6-1)x4'],[1,22,[2,5,6,7],'(6+5)x2'],[1,36,[1,5,9,10],'9x(5-1)'],[1,40,[1,3,8,10],'10x(3+1)'],[2,9,[1,3,5,25],'5+3+1'],[2,10,[1,3,5,25],'5x(3-1)'],[2,27,[2,3,5,7],'(7+2)x3'],[2,34,[3,7,8,10],'8x3+10'],[2,64,[1,2,4,8],'8x4x2'],[2,73,[5,7,9,10],'9x7+10'],[2,88,[5,6,6,8],'(6+5)x8'],[2,29,[6,8,9,10],'8x6-(10+9)'],[2,38,[1,2,2,10],'(10x2-1)x2'],[2,48,[1,3,5,25],'(25-1)x(5-3)'],[2,72,[1,1,7,8],'(7+1+1)x8'],[2,89,[2,5,8,9],'5x2x8+9'],[2,99,[1,3,4,8],'(8x4+1)x3'],[3,42,[1,3,5,25],'(25x5+1)/3'],[3,60,[1,3,4,8,10],'10x(4+3-1)'],[3,61,[1,3,5,25],'(25-5)x3+1'],[3,69,[1,3,5,25],'25x3-(5+1)'],[3,73,[1,2,4,6,6],'6x2x6+1'],[3,76,[1,5,6,8,10],'10x8-(5-1)'],[3,88,[1,2,4,7,7],'(7+4)x(7+1)'],[3,94,[5,6,8,9,10],'9x6+8x5'],[3,94,[2,2,3,5,9],'(9x5+2)x2'],[3,99,[3,3,6,9,25],'(9x3+6)x3'],[3,114,[2,2,5,6,9],'(5x2+9)x6'],[3,197,[3,4,5,9,10],'5x4x10-3'],[3,198,[1,2,2,7,25],'25x(7+1)-2'],[4,123,[3,4,8,9,25],'(8x4+9)x3'],[4,123,[3,5,6,9,75],'75+(5+3)x6'],[4,140,[1,3,7,9,50],'50x3-(9+1)'],[4,144,[5,5,6,10,10],'(10+5)x10-6'],[4,148,[1,4,4,8,75],'(75-1)x8/4'],[4,162,[6,7,10,75,100],'100+75-(7+6)'],[4,192,[1,3,4,9,25],'(25-9)x4x3'],[4,228,[3,4,7,9,75],'75x3+7-4'],[4,258,[4,6,8,25],'25x(6+4)+8'],[4,403,[3,9,10,50,100],'50x10-(100-3)'],[4,412,[3,4,5,8,75],'(75+8)x5-3'],[5,133,[1,2,4,6,9,100],'100+9+6x4'],[5,153,[4,5,9,10,25,75],'(75+10)/5x9'],[5,166,[2,5,7,7,10,25],'25x7-(7+2)'],[5,170,[1,2,3,5,8,9],'(9+8)x5x2'],[5,192,[3,4,4,8,9,9],'8x3x(4+4)'],[5,305,[1,3,4,4,10,100],'100x3+4+1'],[5,363,[4,7,7,9,50,75],'50x7+9+4'],[5,448,[1,1,7,10,75,100],'(75-(10+1))x7'],[5,551,[1,2,4,5,10,50],'(50+5)x10+1'],[5,558,[1,5,7,8,10,100],'(100-7)x(5+1)'],[5,686,[1,1,6,9,10,75],'75x9+10+1'],[5,882,[1,2,6,10,50,100],'(100-2)x(10-1)'],[5,567,[2,2,6,10,25,100],'100x6-(25+10-2)'],[6,241,[1,2,3,6,8,9],'9x3x(8+1)-2'],[6,296,[8,8,9,10,25,75],'(9x8-(25+10))x8'],[6,446,[2,4,6,7,8,10],'7x4x(10+6)-2'],[6,447,[6,8,9,10,25,75],'8x6x9+25-10'],[6,471,[3,5,6,8,9,9],'9x6x9-5x3'],[6,555,[4,8,9,10,75,100],'75x9-(8+4)x10'],[6,587,[1,6,8,10,10,75],'(75+10)x(6+1)-8'],[6,741,[1,2,8,9,9,10],'(9x8+2)x10+1'],[6,790,[1,5,6,8,9,10],'(9x8+6+1)x10'],[6,790,[1,4,5,7,8,100],'100x8-(5+4+1)'],[6,866,[2,6,7,8,9,50],'(50x2+9)x8-6'],[6,930,[2,6,6,8,9,10],'((8+6)x6+9)x10'],[6,678,[2,7,7,9,10,25],'(7x7+25)x9+10+2'],[7,212,[1,3,5,5,7,9],'(9x7-(5+5))x(3+1)'],[7,393,[4,6,8,10,75,100],'(100-10-(8+4))x6-75'],[7,599,[2,3,5,6,7,9],'9x6x(7x2-3)+5'],[7,674,[1,1,4,6,8,100],'(100+8+4)x6+1+1'],[7,701,[2,3,4,4,9,10],'(9x2x10-4)x4-3'],[7,811,[2,5,7,8,9,10],'9x7x(10+5-2)-8'],[7,842,[1,4,6,7,8,10],'(7x6x10+1)x8/4'],[7,866,[1,3,4,6,8,50],'(50+8)x(6-1)x3-4'],[7,960,[4,7,9,9,25,75],'(25+7)x(75-9-9x4)'],[7,964,[2,3,5,7,10,25],'(25x5+10+3)x7-2']];
-const CEB = { on: false, i: 0, judged: false, ok: false, solved: {} }, CEBK = 'opdivers.ceb', CG = '#58F898';
-try { const q = JSON.parse(localStorage.getItem(CEBK) || '{}'); CEB.i = Math.max(0, Math.min(CEBL.length - 1, q.i | 0)); CEB.solved = q.ok || {}; } catch (e) {}
-const cebSave = () => { try { localStorage.setItem(CEBK, JSON.stringify({ i: CEB.i, ok: CEB.solved })); } catch (e) {} };
-function cebLoad(i) {
-  CEB.i = Math.max(0, Math.min(CEBL.length - 1, i)); CEB.judged = false; CEB.ok = false; cebSave();
-  cs.expr = null; calcClear(); resetView(); cebMsg('');
-  const P = CEBL[CEB.i][2]; for (let k = 0; k < 6; k++) { const el = document.querySelector('#cpad [data-k="p' + k + '"]'); el.textContent = P[k] !== undefined ? P[k] : ''; el.classList.toggle('none', P[k] === undefined); }
-  cebLabel(); sizeCalc(true);
-}
-const cebLabel = () => { $('clv').textContent = (CEB.i + 1) + '/' + CEBL.length + (CEB.solved[CEB.i] ? ' ✓' : ''); $('clv').title = 'Compte n° ' + (CEB.i + 1) + ', difficulté ' + CEBL[CEB.i][0] + ' sur 7'; };
+// ---- « Le compte est bon » en aventure : une carte de mondes ; dans chaque monde, un chemin de cases jusqu'à l'arrivée (chaque case est un compte), avec raccourci, bonus, pièges et passage secret
+// chaque compte : [nombre visé (100 au plus), plaques, une solution, nombre d'opérations] ; tirés selon les règles du jeu et vérifiés par ordinateur, de plus en plus difficiles
+const CEBW = [{"name":"LAGON","veh":"boat","main":[[7,[2,3,5],"5+2",1],[19,[2,7,10],"10+7+2",2],[12,[4,7,8],"8+4",1],[16,[4,6,8,9],"6x4-8",2],[18,[4,6,9,10],"9x(6-4)",2],[38,[2,5,8,9],"8x5-2",2],[31,[1,5,6,10],"6x5+1",2]],"short":[33,[4,6,7,9],"6x4+9",2],"bonus":[30,[3,5,7,9],"7x3+9",2],"trapT":[8,[1,4,5],"5+4-1",2],"trapR":[16,[4,6,7,8],"6x4-8",2],"secret":null,"sec":null},{"name":"RECIF","veh":"sub","main":[[27,[3,5,6,7],"7x3+6",2],[29,[2,7,9,10],"10x2+9",2],[72,[6,8,8,10],"10x8-8",2],[93,[4,5,5,7],"5x4x5-7",3],[50,[3,3,5,7],"(7+3)x5",2],[45,[1,3,5,5],"(5+3+1)x5",3],[87,[2,7,10,10],"10x(10-2)+7",3]],"short":[45,[4,6,8,8,9],"9x(4+8/8)",3],"bonus":[66,[2,5,7,8],"8x7+5x2",3],"trapT":[13,[3,5,6,9],"6x3-5",2],"trapR":[70,[2,3,4,8],"(8+2)x(4+3)",3],"secret":[75,[4,6,7,8,9],"(7+4)x6+9",3],"sec":"S1"},{"name":"GROTTES","veh":"drill","main":[[53,[1,7,8,10],"(8+1)x7-10",3],[85,[2,5,7,10],"(10+7)x5",2],[71,[2,3,5,7,10],"10x7+3-2",3],[60,[2,2,3,8,25],"(25+3+2)x2",3],[86,[1,1,10,25,50],"50+25+10+1",3],[69,[4,5,6,8,25],"8x5+25+4",3],[52,[3,5,6,9,10],"10x6-(5+3)",3]],"short":[57,[2,2,7,8,10],"8x7+2/2",3],"bonus":[82,[6,7,8,10,25],"(25-10)x6-8",3],"trapT":[96,[2,3,4,10],"4x3x(10-2)",3],"trapR":[70,[1,2,3,5,8],"5x2x(8-1)",3],"secret":[43,[1,1,7,8,100],"100/(1+1)-7",3],"sec":"W5"},{"name":"NUAGES","veh":"heli","main":[[69,[3,5,5,8,10],"8x(5+3)+5",3],[99,[2,2,3,9,50],"50x2-(3-2)",3],[94,[2,5,7,25,100],"100-(7+5)/2",3],[68,[1,6,7,8,100],"100x6/8-7",3],[40,[3,3,6,9,10],"10x(9+3)/3",3],[86,[2,5,7,7,9,10],"9x(7+2)+5",3],[83,[1,3,5,6,7,8],"5x3x6-7",3]],"short":[83,[1,3,3,5,6,25],"(25+1)x3+5",3],"bonus":[37,[1,3,4,7,100],"(100-1)/3+4",3],"trapT":[51,[3,4,6,7,25],"25x3-6x4",3],"trapR":[65,[5,8,8,9,75],"75-9-8/8",3],"secret":null,"sec":null},{"name":"ESPACE","veh":"rocket","main":[[41,[1,7,25,50,75],"(75+7)/(50/25)",3],[79,[1,2,4,7,10,25],"25x(2+1)+4",3],[86,[5,5,8,9,10,10],"10x10-(9+5)",3],[96,[1,3,5,5,8,50],"8x3x(5-1)",3],[93,[1,4,5,6,6,7],"(6x6-5)x(4-1)",4],[74,[1,2,3,4,4,7],"7x2x(4+1)+4",4],[97,[1,5,5,6,7,7],"(7+6)x7+5+1",4]],"short":[67,[1,3,3,5,5,10],"(10+3+1)x5-3",4],"bonus":[62,[1,1,5,8,8,9],"8x8-(1+1)",3],"trapT":[83,[4,5,6,9,9,75],"75+9-(5-4)",3],"trapR":[98,[1,4,4,6,8,9],"(6+4)x9+8",3],"secret":[93,[1,5,8,9,9,25],"(9+8)x(5+1)-9",4],"sec":"S2"},{"name":"VOLCAN","veh":"drill","main":[[82,[1,2,4,4,9,10],"10x(9-1)+2",3],[87,[2,4,4,8,8,10],"10x8+8-4/4",4],[75,[1,2,4,4,6,10],"10x4x2-(4+1)",4],[87,[2,4,5,5,7,7],"(5+5)x4x2+7",4],[93,[2,2,6,6,10,10],"10x10-(6+2/2)",4],[97,[1,4,6,8,9,75],"(6+4+1)x8+9",4],[63,[1,1,4,4,5,10],"10x(5+1)+4-1",4]],"short":[53,[4,5,6,10,10,25],"(5+4)x6-10/10",4],"bonus":[83,[1,2,4,6,6,9],"9x(6+4-1)+2",4],"trapT":[94,[1,1,2,3,7,7],"(7x7-2)x(1+1)",4],"trapR":[67,[2,2,4,4,5,5],"(5+4)x4x2-5",4],"secret":null,"sec":null},{"name":"EPAVE","veh":"sub","main":[[68,[5,5,6,7,10],"(10+5)x5-7",3],[59,[2,6,6,8,50],"50+6+6/2",3],[68,[6,7,8,9,100],"100x6/8-7",3],[45,[2,2,3,4,4,100],"100/2-(3+2)",3],[84,[2,2,4,4,5,8],"(8+4)x(5+2)",3],[89,[1,2,2,6,8,8],"6x2x8-(8-1)",4],[41,[1,1,2,3,3,6],"(3+1+3)x6-1",4]],"short":[94,[1,3,3,5,6,6],"5x3x6+3+1",4],"bonus":[47,[1,1,2,3,6,9],"9x(6-1)+2",3],"trapT":[34,[5,6,6,7,9],"7x5-6/6",3],"trapR":[68,[3,5,6,8,9,100],"(9+3)x5+8",3],"secret":null,"sec":null},{"name":"PLANETE","veh":"rocket","main":[[70,[4,8,8,9,10,100],"9x8-8/4",3],[82,[1,4,4,6,6,10],"6x4x(4-1)+10",4],[93,[1,2,2,3,5,8],"8x2x(5+1)-3",4],[87,[1,4,5,6,10,25],"(10+5)x6-(4-1)",4],[93,[1,3,4,4,7,10],"(10+4)x7-(4+1)",4],[67,[1,2,4,9,10,10],"10x4+9x(2+1)",4],[96,[1,1,3,7,8,50],"(7+3+1+1)x8",4]],"short":[79,[1,1,2,4,6,7],"6x4x(2+1)+7",4],"bonus":[69,[2,3,4,4,10,10],"(10+4x2)x4-3",4],"trapT":[57,[2,4,4,6,8,10],"8x6+10/2+4",4],"trapR":[67,[1,5,5,6,10,10],"10x5+10+6+1",4],"secret":null,"sec":null}];
+const CG = '#58F898', CEBK = 'opdivers.ceb2', CEBVIES = 5, CEBTIME = [90, 80, 75, 70, 60, 55, 70, 60];
+const CEBTH = [['#1C6CD0', '#3C8CF0', '#A8D8F8'], ['#08307C', '#14489C', '#3CBCFC'], ['#5C3418', '#7C4C2C', '#C89C6C'], ['#5CACF0', '#8CC8F8', '#FCFCFC'], ['#06061C', '#14143C', '#FCFCFC'], ['#300808', '#601810', '#F87800'], ['#06283C', '#0C4458', '#58D8B8'], ['#240838', '#401860', '#F8B8F8']];
+const CEBPOS = [[42, 206], [110, 222], [178, 200], [232, 154], [166, 110], [96, 82], [38, 140], [240, 64]], CEBLINK = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]], CEBSEC = { S1: 6, S2: 7, W5: 4 }, CEBSECL = [[1, 6, 'S1'], [4, 7, 'S2'], [2, 4, 'W5']];
+// les cases d'un monde : [x, y, genre, cases suivantes]
+const CEBN = { S: [26, 240, 'start', ['M0']], M0: [72, 240, 'n', ['M1']], M1: [122, 224, 'n', ['M2', 'X']], X: [190, 242, 'short', ['M4']], M2: [102, 180, 'n', ['M3', 'B']], B: [40, 166, 'bonus', []],
+  M3: [150, 140, 'trapT', ['M4']], M4: [238, 192, 'n', ['M5', 'Z']], Z: [268, 140, 'secret', []], M5: [222, 102, 'trapR', ['M6']], M6: [146, 66, 'end', []] };
+const CEBPRED = {}; for (const k in CEBN) for (const n of CEBN[k][3]) (CEBPRED[n] = CEBPRED[n] || []).push(k);
+const CEB = { on: false, view: 'world', w: 0, node: null, cur: null, judged: false, ok: false, mv: null, backT: 0, msgT: 0, tLeft: 0, st: null };
+try { CEB.st = JSON.parse(localStorage.getItem(CEBK) || 'null'); } catch (e) {}
+if (!CEB.st || !CEB.st.unl) CEB.st = { unl: [0], done: {}, w: {} };
+const cebSave = () => { try { localStorage.setItem(CEBK, JSON.stringify(CEB.st)); } catch (e) {} };
+const cebWS = i => CEB.st.w[i] || (CEB.st.w[i] = { cl: { S: 1 }, pos: 'S', lives: CEBVIES });
+const cebPz = (w, id) => { const W = CEBW[w]; return id === 'X' ? W.short : id === 'B' ? W.bonus : id === 'M3' ? W.trapT : id === 'M5' ? W.trapR : id === 'Z' ? W.secret : W.main[+id.slice(1)]; };
+const cebVis = (w, id) => id !== 'Z' || !!(CEBW[w].sec && (cebWS(w).cl.M4 || cebWS(w).cl.Z));      // le passage secret n'apparaît qu'une fois la case d'avant réussie
+const cebOpen = (w, id) => cebVis(w, id) && (!!cebWS(w).cl[id] || (CEBPRED[id] || []).some(p => cebWS(w).cl[p]));
+function cebView(v) { CEB.view = v; document.body.classList.toggle('cebmap', v !== 'level'); cebLabel(); }
+function cebLabel() { $('clv').textContent = CEB.view === 'world' ? 'Carte' : CEBW[CEB.w].name[0] + CEBW[CEB.w].name.slice(1).toLowerCase(); $('cmap').style.visibility = CEB.view === 'world' ? 'hidden' : ''; }
 function cebMsg(txt, ok) { const m = $('cebmsg'); m.textContent = txt; m.classList.toggle('on', !!txt); m.classList.toggle('ko', !ok); }
+function cebToMap() { cs.expr = null; calcClear(); resetView(); cebMsg(''); CEB.backT = 0; CEB.tLeft = 0; CEB.cur = null; cebView('path'); sizeCalc(true); }
+function cebPlay(id) {      // on entre dans une case : son compte s'affiche
+  const pz = cebPz(CEB.w, id); CEB.node = id; CEB.cur = pz; CEB.judged = false; CEB.ok = false; CEB.backT = 0;
+  cs.expr = null; calcClear(); resetView(); cebView('level');
+  for (let k = 0; k < 6; k++) { const el = document.querySelector('#cpad [data-k="p' + k + '"]'); el.textContent = pz[1][k] !== undefined ? pz[1][k] : ''; el.classList.toggle('none', pz[1][k] === undefined); }
+  const kind = CEBN[id][2]; CEB.tLeft = kind === 'trapT' ? CEBTIME[CEB.w] : 0;
+  const m = { trapT: ['Piège : ' + CEB.tLeft + ' secondes !', false], trapR: ['Piège : une erreur et tu recules !', false], bonus: ['Bonus : une vie à gagner', true], short: ['Raccourci : plus difficile', false], secret: ['Passage secret !', true], end: ['Dernier compte du monde', true] }[kind];
+  cebMsg(m ? m[0] : '', m && m[1]); CEB.msgT = m ? performance.now() + 2200 : 0; sizeCalc(true); beep(988, .06, .04, 0, 'triangle');
+}
+function cebLose(txt) {      // une vie perdue ; plus de vies : on recommence le monde
+  const S = cebWS(CEB.w); S.lives--; beep(330, .15, .05); beep(220, .25, .05, .15);
+  if (S.lives <= 0) { CEB.st.w[CEB.w] = { cl: { S: 1 }, pos: 'S', lives: CEBVIES }; cebMsg('Plus de vies : retour au début du monde', false); CEB.backT = performance.now() + 2800; }
+  else cebMsg(txt + ' · −1 vie', false);
+  cebSave(); }
 function cebJudge(v) {      // le véhicule est arrivé : a-t-on trouvé le nombre visé ?
-  const t = CEBL[CEB.i][1]; CEB.judged = true; CEB.ok = Math.abs(v - t) < 1e-9;
-  if (CEB.ok) { CEB.solved[CEB.i] = 1; cebSave(); cebLabel(); cebMsg('Le compte est bon !', true); [523, 659, 784, 1047].forEach((f, n) => beep(f, .12, .05, .35 + n * .12, 'triangle')); }
-  else { const d = lab(Math.abs(t - v)); cebMsg('Tu trouves ' + labR(v).replace('\\', '/') + (v > t ? ' : ' + d + ' de trop' : ' : il manque ' + d), false); }
+  const t = CEB.cur[0], S = cebWS(CEB.w), id = CEB.node, kind = CEBN[id][2]; CEB.judged = true; CEB.ok = Math.abs(v - t) < 1e-9;
+  if (CEB.ok) { S.cl[id] = 1; let txt = 'Le compte est bon !';
+    if (kind === 'bonus') { S.lives = Math.min(9, S.lives + 1); txt += ' +1 vie'; }
+    if (kind === 'secret') { const n = CEBSEC[CEBW[CEB.w].sec]; if (!CEB.st.unl.includes(n)) CEB.st.unl.push(n); txt = 'Passage secret : un monde se débloque !'; }
+    if (kind === 'end') { CEB.st.done[CEB.w] = 1; if (CEB.w < 5 && !CEB.st.unl.includes(CEB.w + 1)) CEB.st.unl.push(CEB.w + 1); txt = 'Monde terminé !'; }
+    cebMsg(txt, true); [523, 659, 784, 1047].forEach((f, n) => beep(f, .12, .05, .35 + n * .12, 'triangle')); CEB.backT = performance.now() + 2800; cebSave(); return; }
+  const d = lab(Math.abs(t - v)), why = 'Tu trouves ' + labR(v).replace('\\', '/') + (v > t ? ' : ' + d + ' de trop' : ' : il manque ' + d);
+  if (kind === 'trapR') { delete S.cl.M3; delete S.cl.M4; S.pos = 'M2'; cebLose('Piège : tu recules de 2 cases'); CEB.backT = performance.now() + 2800; }
+  else cebLose(why);
 }
 function cebPads() { const src = cs.phase === 'edit' ? cs.toks : (cs.expr || []), used = new Set(src.filter(q => q.pl !== undefined).map(q => q.pl));
   for (let k = 0; k < 6; k++) { const el = document.querySelector('#cpad [data-k="p' + k + '"]'); el.classList.toggle('used', used.has(k)); }
-  if (cs.phase === 'edit' && $('cebmsg').classList.contains('on')) cebMsg(''); }
+  const now = performance.now();
+  if (CEB.msgT && now > CEB.msgT) { CEB.msgT = 0; if (!CEB.judged) cebMsg(''); }
+  if (CEB.view === 'level' && CEB.judged && !CEB.backT && cs.phase === 'edit' && $('cebmsg').classList.contains('on')) cebMsg('');
+  if (CEB.backT && now > CEB.backT) cebToMap(); }
+function cebTick(dt) {
+  if (CEB.view === 'level' && CEB.tLeft > 0 && !CEB.backT && cs.phase === 'edit') { CEB.tLeft -= dt; if (CEB.tLeft <= 0) { CEB.tLeft = 0; cebLose('Temps écoulé'); CEB.backT = performance.now() + 2400; } }      // le temps ne compte que pendant qu'on écrit
+  const m = CEB.mv; if (m) { m.t += dt * 140; let seg; while ((seg = m.pts[m.i + 1]) && m.t >= Math.hypot(seg[0] - m.pts[m.i][0], seg[1] - m.pts[m.i][1])) { m.t -= Math.hypot(seg[0] - m.pts[m.i][0], seg[1] - m.pts[m.i][1]); m.i++; }
+    if (m.i >= m.pts.length - 1) { CEB.mv = null; const S = cebWS(CEB.w); S.pos = m.to; cebSave(); if (!S.cl[m.to]) cebPlay(m.to); } }
+}
+const cebSpr = v => v === 'boat' ? BOAT : v === 'sub' ? SUB : v === 'drill' ? DRILL[((T * 6) | 0) % 2] : v === 'heli' ? HELI[((T * 12) | 0) % 2] : ROCKET;
+function cebVeh(v, x, y, hm) { const s = cebSpr(v), k = Math.min(1, hm / s.h, 28 / s.w), w = Math.round(s.w * k), h = Math.round(s.h * k); ctx.drawImage(s.c, Math.round(x - w / 2), Math.round(y - h / 2), w, h); }
+const HEART = [".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."];
+function cebHeart(x, y, col) { for (const [c, o] of [[BLACK, 1], [col, 0]]) HEART.forEach((r, j) => { for (let i = 0; i < 7; i++) if (r[i] === '#') { ctx.fillStyle = c; ctx.fillRect(x + i - o, y + j - o, 1 + 2 * o, 1 + 2 * o); } }); }
+function cebDots(x0, y0, x1, y1, col) { const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / 6)); for (let i = 0; i <= n; i++) { const x = Math.round(x0 + (x1 - x0) * i / n), y = Math.round(y0 + (y1 - y0) * i / n); ctx.fillStyle = BLACK; ctx.fillRect(x - 2, y - 2, 4, 4); ctx.fillStyle = col; ctx.fillRect(x - 1, y - 1, 2, 2); } }
+function cebHud(lives) { const s = 'x' + lives, w = 7 + 3 + tw(s); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(W - w - 10, 4, w + 6, 13); cebHeart(W - w - 7, 7, '#F83858'); text(s, W - tw(s) - 7, 7, WHITE); }
+function cebDraw() {
+  ctx.imageSmoothingEnabled = false; const blink = ((T * 3) | 0) % 2;
+  if (CEB.view === 'world') {      // la carte des mondes, sur un vieux parchemin
+    ctx.fillStyle = '#7C5C2C'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#E0C890'; ctx.fillRect(4, 4, W - 8, H - 8); ctx.fillStyle = '#D0B478';
+    let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 90; i++) ctx.fillRect(6 + r() * (W - 14) | 0, 6 + r() * (H - 14) | 0, 2 + r() * 5 | 0, 1);
+    text('LE COMPTE EST BON', (W - tw('LE COMPTE EST BON', 2)) >> 1, 12, '#F8D800', 2);
+    for (const [a, b] of CEBLINK) cebDots(CEBPOS[a][0], CEBPOS[a][1], CEBPOS[b][0], CEBPOS[b][1], CEB.st.unl.includes(b) ? '#7C5C2C' : '#B09868');
+    for (const [a, b, k] of CEBSECL) if (CEB.st.unl.includes(CEBSEC[k]) && CEB.st.unl.includes(a)) cebDots(CEBPOS[a][0], CEBPOS[a][1], CEBPOS[b][0], CEBPOS[b][1], '#B870F8');
+    CEBW.forEach((w, i) => { const [x, y] = CEBPOS[i], un = CEB.st.unl.includes(i), sp = i >= 6;
+      if (sp && !un) { disc(x, y, 13, BLACK); disc(x, y, 11, '#A08860'); text('?', x - 2, y - 3, '#E0C890', 1, false); return; }      // monde spécial encore secret
+      if (un && i === CEB.w && blink) disc(x, y, 20, WHITE);
+      disc(x, y, 18, BLACK); disc(x, y, 16, un ? CEBTH[i][1] : '#808080'); disc(x, y + 3, 12, un ? CEBTH[i][0] : '#707070');
+      if (un) cebVeh(w.veh, x, y, 18); else { ctx.fillStyle = BLACK; ctx.fillRect(x - 5, y - 2, 11, 9); ctx.fillStyle = '#F8D800'; ctx.fillRect(x - 4, y - 1, 9, 7); ctx.fillStyle = BLACK; ctx.fillRect(x - 3, y - 7, 2, 6); ctx.fillRect(x + 2, y - 7, 2, 6); ctx.fillRect(x - 3, y - 8, 7, 2); ctx.fillRect(x, y + 1, 1, 3); }      // cadenas
+      const nm = (sp ? '* ' : String(i + 1) + ' ') + w.name; text(nm, Math.max(2, Math.min(W - tw(nm) - 2, x - (tw(nm) >> 1))), y + 21, un ? WHITE : '#C0B090');
+      if (CEB.st.done[i]) text('*', x + 12, y - 20, '#F8D800', 1); });
+    text('TOUCHE UN MONDE', (W - tw('TOUCHE UN MONDE')) >> 1, 34, '#7C5C2C', 1, false);
+    return; }
+  // le chemin d'un monde, à la façon des cartes de jeux de plateforme
+  const w = CEB.w, th = CEBTH[w], Wd = CEBW[w], S = cebWS(w), nm = Wd.name;
+  ctx.fillStyle = th[0]; ctx.fillRect(0, 0, W, H);
+  let sd = 11 + w * 97; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 70; i++) { const x = r() * W | 0, y = 20 + r() * (H - 20) | 0, z = r();
+    if (nm === 'ESPACE' || nm === 'PLANETE') { ctx.fillStyle = z < .2 ? th[2] : th[1]; ctx.fillRect(x, y, z < .1 ? 2 : 1, z < .1 ? 2 : 1); }
+    else if (nm === 'NUAGES') { if (i < 14) { ctx.fillStyle = th[2]; ctx.fillRect(x, y, 14 + z * 20 | 0, 5); ctx.fillRect(x + 4, y - 3, 8 + z * 8 | 0, 3); } }
+    else if (nm === 'LAGON') { ctx.fillStyle = th[1]; ctx.fillRect(x, y, 6, 1); ctx.fillRect(x + 2, y - 1, 2, 1); }
+    else if (nm === 'RECIF' || nm === 'EPAVE') { ctx.fillStyle = th[1]; if (z < .3) { ctx.fillStyle = th[2]; ctx.fillRect(x, y, 2, 2); } else ctx.fillRect(x, y, 3 + z * 6 | 0, 2); }
+    else { ctx.fillStyle = th[1]; ctx.fillRect(x, y, 3 + z * 8 | 0, 2 + z * 3 | 0); if (nm === 'VOLCAN' && z < .25) { ctx.fillStyle = th[2]; ctx.fillRect(x, y, 4, 1); } } }
+  if (nm === 'ESPACE' || nm === 'PLANETE') { disc(258, 244, 22, th[1]); disc(262, 240, 14, nm === 'PLANETE' ? '#B870F8' : '#3C5CB8'); }
+  if (nm === 'LAGON') { disc(20, 262, 26, '#F0D890'); disc(20, 266, 20, '#58B848'); }
+  for (const id in CEBN) { if (!cebVis(w, id)) continue; const [x0, y0, , nx] = CEBN[id]; for (const n of nx) if (cebVis(w, n)) cebDots(x0, y0, CEBN[n][0], CEBN[n][1], id === 'X' || n === 'X' ? '#F8B800' : n === 'Z' ? '#B870F8' : cebOpen(w, n) ? '#F8F0C8' : '#8C8C8C'); }
+  for (const id in CEBN) { if (!cebVis(w, id)) continue; const [x, y, kind] = CEBN[id], op = cebOpen(w, id), cl = S.cl[id];
+    const col = kind === 'start' ? '#C0C0C0' : cl ? CG : !op ? '#5C5C5C' : { n: '#FCFCFC', short: '#F8B800', bonus: '#F878B8', trapT: '#F83800', trapR: '#F87800', secret: '#B870F8', end: '#FCFCFC' }[kind];
+    if (op && !cl && kind !== 'start' && blink) disc(x, y, 11, WHITE);
+    disc(x, y, 9, BLACK); disc(x, y, 7, col);
+    if (kind === 'bonus') cebHeart(x - 3, y - 3, '#F83858');
+    else if (kind === 'trapT') { ctx.fillStyle = BLACK; ctx.fillRect(x - 3, y - 4, 7, 1); ctx.fillRect(x - 3, y + 4, 7, 1); ctx.fillRect(x - 2, y - 3, 5, 2); ctx.fillRect(x - 1, y - 1, 3, 2); ctx.fillRect(x - 2, y + 1, 5, 3); }      // sablier
+    else if (kind === 'trapR') { ctx.fillStyle = BLACK; for (let i = 0; i < 4; i++) ctx.fillRect(x - 3 + i, y - i, 1, 2 * i + 1); ctx.fillRect(x + 1, y - 1, 3, 3); }      // flèche vers l'arrière
+    else if (kind === 'short') { ctx.fillStyle = BLACK; for (const o of [-3, 1]) for (let i = 0; i < 3; i++) { ctx.fillRect(x + o + i, y - 2 + i, 1, 1); ctx.fillRect(x + o + i, y + 2 - i, 1, 1); } }
+    else if (kind === 'secret') text('?', x - 2, y - 3, BLACK, 1, false);
+    else if (kind === 'end') { ctx.fillStyle = BLACK; ctx.fillRect(x - 1, y - 21, 3, 18); ctx.fillRect(x + 1, y - 22, 11, 8); ctx.fillStyle = '#F83800'; ctx.fillRect(x + 2, y - 21, 9, 6); }      // drapeau d'arrivée
+    if (cl && kind !== 'start' && kind !== 'end') { ctx.fillStyle = BLACK; ctx.fillRect(x + 4, y - 8, 2, 2); ctx.fillRect(x + 6, y - 10, 2, 2); ctx.fillRect(x + 8, y - 12, 2, 2); ctx.fillRect(x + 2, y - 10, 2, 2); } }
+  let vx, vy; const m = CEB.mv; if (m) { const a = m.pts[m.i], b = m.pts[Math.min(m.i + 1, m.pts.length - 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; vx = a[0] + (b[0] - a[0]) * Math.min(1, m.t / L); vy = a[1] + (b[1] - a[1]) * Math.min(1, m.t / L); } else [vx, vy] = CEBN[S.pos];
+  cebVeh(Wd.veh, vx, vy - 14 + Math.round(m ? Math.sin(T * 18) : Math.sin(T * 3)), 20);
+  ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, W, 21); text((w < 6 ? String(w + 1) : '*') + ' ' + nm, 6, 7, WHITE); cebHud(S.lives);
+}
+function cebClick(e) {
+  const r = cv.getBoundingClientRect(), t = matchMedia('(orientation: portrait) and (max-width: 700px)').matches;
+  const x = (t ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width) * W, y = (t ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height) * H;
+  if (CEB.view === 'world') { for (let i = 0; i < CEBW.length; i++) if (Math.hypot(x - CEBPOS[i][0], y - CEBPOS[i][1]) < 20) {
+      if (!CEB.st.unl.includes(i)) { beep(220, .12, .05); return; } CEB.w = i; CEB.mv = null; beep(988, .06, .04, 0, 'triangle'); cebView('path'); return; } return; }
+  if (CEB.mv) return; const w = CEB.w, S = cebWS(w);
+  for (const id in CEBN) { if (!cebVis(w, id) || Math.hypot(x - CEBN[id][0], y - CEBN[id][1]) > 12) continue;
+    if (!cebOpen(w, id)) { beep(220, .12, .05); return; }
+    if (id === S.pos) { if (!S.cl[id]) cebPlay(id); return; }
+    // le véhicule suit le chemin, en passant par les cases déjà réussies
+    const prev = { [S.pos]: null }, q = [S.pos], nb = k => [...CEBN[k][3], ...(CEBPRED[k] || [])].filter(n => cebVis(w, n) && (S.cl[n] || n === id));
+    while (q.length) { const k = q.shift(); if (k === id) break; for (const n of nb(k)) if (!(n in prev)) { prev[n] = k; q.push(n); } }
+    if (!(id in prev)) { beep(220, .12, .05); return; }
+    const pts = []; for (let k = id; k; k = prev[k]) pts.unshift([CEBN[k][0], CEBN[k][1]]);
+    CEB.mv = { pts, i: 0, t: 0, to: id }; beep(700, .04, .03); return; }
+}
 function setMode(m) {
   mode = m;
   $('op').textContent = m === 'diff' ? '−' : m === 'prod' ? '×' : m === 'quot' ? '÷' : '+';
@@ -2439,7 +2543,7 @@ function calcDone() {            // l'étape est finie : le calcul partiel est r
 // nouveau départ : le véhicule redevient un bateau, à 0, à sa place, vue normale
 function resetView() { pos = 0; ORG = 0; form = 'boat'; puff = 0; colKeep = 0; scanK = 0; scanF = 0; sdX = null; cs.ret = null; cs.bret = null; run = null; segs = []; ends = []; done = false; offEnd = null; drone.on = false; pan = 0; cs.closing = null; cs.comb = null; zi = 0; UT = 10; autoZ = false; }
 function calcKey(k) {
-  if (!calc) return;
+  if (!calc || (CEB.on && (CEB.view !== 'level' || CEB.backT))) return;
   beep(k === '=' ? 880 : 620, .04, .03);
   if (k === 'c') { cs.expr = null; return calcClear(); }
   // « = » une seconde fois (pendant ou après le déroulement) : le calcul reste, le raisonnement et l'animation recommencent depuis le début
@@ -2456,7 +2560,7 @@ function calcKey(k) {
   // on écrit à l'endroit de la barre : ce qui est après elle est mis de côté le temps de la frappe, puis remis
   let tail = []; if (k !== '=' && cs.caret != null) { const c = Math.min(cs.caret, cs.toks.length); tail = cs.toks.slice(c); cs.toks = cs.toks.slice(0, c); }
   const K = cs.toks, l = K[K.length - 1], free = !l || l.t === 'o' || l.t === '(';
-  if (k[0] === 'p') { const P = CEBL[CEB.i][2], i = +k.slice(1); if (CEB.on && free && P[i] !== undefined) K.push({ t: 'n', v: P[i], pl: i }); else beep(220, .12, .05); }
+  if (k[0] === 'p') { const P = CEB.cur ? CEB.cur[1] : [], i = +k.slice(1); if (CEB.on && free && P[i] !== undefined) K.push({ t: 'n', v: P[i], pl: i }); else beep(220, .12, .05); }
   else if (/^[0-9]$/.test(k)) { if (l && l.t === 'n' && l.edit) { if (l.s.length < 3) l.s = String(parseInt(l.s + k, 10)); } else if (free) K.push({ t: 'n', s: k, neg: false, edit: true }); }
   else if (k === 's') { if (l && l.t === 'n' && l.edit) l.neg = !l.neg; else if (l && l.t === 'n') l.v = -l.v; else if (free) K.push({ t: 'n', s: '', neg: true, edit: true }); }
   else if (isOp) { if (numOK(l) || (l && l.t === ')')) K.push({ t: 'o', o: k }); else if (l && l.t === 'o') l.o = k; }
@@ -2537,13 +2641,9 @@ for (const el of document.querySelectorAll('#pad button')) el.onclick = () => ca
   scr.addEventListener('wheel', () => { setTimeout(() => { stick = scr.scrollTop >= over() - 2; }, 50); }, { passive: true });
 }
 $('m-calc').onclick = () => { calc = true; CEB.on = false; setMode('sum'); calcClear(); };
-$('m-ceb').onclick = () => { calc = true; CEB.on = true; setMode('sum'); cebLoad(CEB.i); };
+$('m-ceb').onclick = () => { calc = true; CEB.on = true; setMode('sum'); cs.expr = null; calcClear(); resetView(); cebMsg(''); CEB.mv = null; cebView('world'); };
 for (const el of document.querySelectorAll('#cpad button[data-k]')) el.onclick = () => calcKey(el.dataset.k);
-$('cprev').onclick = () => { beep(700, .04, .03); cebLoad(CEB.i - 1); }; $('cnext').onclick = () => { beep(700, .04, .03); cebLoad(CEB.i + 1); };
-$('csol').onclick = () => {      // une solution s'écrit dans le calcul ; « = » la lance
-  const [, , P, sol] = CEBL[CEB.i], used = new Set(), K = []; cs.expr = null; calcClear(); resetView();
-  for (const m of sol.match(/\d+|[-+x\/()]/g)) { if (/\d/.test(m)) { const v = +m, i = P.findIndex((p, j) => p === v && !used.has(j)); used.add(i); K.push({ t: 'n', v, pl: i }); } else if (m === '(' || m === ')') K.push({ t: m }); else K.push({ t: 'o', o: m }); }
-  cs.toks = K; beep(1200, .05, .04, 0, 'triangle'); sizeCalc(true); };
+$('cmap').onclick = () => { beep(700, .04, .03); if (CEB.view === 'level') cebToMap(); else if (CEB.view === 'path') { CEB.mv = null; cebView('world'); } };
 $('mb').onclick = () => $('menu').classList.toggle('open');
 for (const k of ['sum', 'diff', 'prod', 'quot']) $('m-' + k).onclick = () => { calc = false; setMode(k); };
 cv.addEventListener('pointerdown', () => $('menu').classList.remove('open'));
@@ -2554,7 +2654,7 @@ cv.addEventListener('pointerdown', () => $('menu').classList.remove('open'));
   const end = () => { if (drag && drag.moved) dragT = performance.now(); drag = null; };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); }
 let dragT = 0;
-cv.addEventListener('click', e => { if (performance.now() - dragT < 250) return;      // on vient de faire glisser l'image : ce n'est pas un toucher
+cv.addEventListener('click', e => { if (CEB.on && CEB.view !== 'level') return cebClick(e); if (performance.now() - dragT < 250) return;      // on vient de faire glisser l'image : ce n'est pas un toucher
   const best = pickArrow(e); if (!best) return;
   const src = best.src;
   if (cs.flash && sameMove(src, cs.flash.src)) {      // on retouche la flèche qui clignote : elle s'arrête
