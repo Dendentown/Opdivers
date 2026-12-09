@@ -169,7 +169,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 19 h 00</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 19 h 05</div>
 </div>
 <script>
 "use strict";
@@ -1582,7 +1582,7 @@ function drawHUD() {
           if (run && c === WHITE && /^\s*[x\/+\-]\s*$/.test(st)) { const q = st.trim() + '|' + mode + '|' + cs.stack.length; opWhite[q] = (opWhite[q] || 0) + 1; }
           const opD = !sid && it[6] !== undefined && /^\s*[x\/]\s*$/.test(st) && demoOK(it[6]);
           x = put(st, x, opD && cs.demo && cs.demo.u === it[6] && ((T * 5) | 0) % 2 ? WHITE : c, it[5]);
-          if (opD) { hs.push({ x0: x0 - 2 * k, x1: x + 2 * k, y0: y - 2, y1: y + h - 2, op: it[6] }); g.fillStyle = c; const uy = Math.round(y + 8 * k); for (let ux = Math.round(x0 + 4 * k); ux < x - 5 * k; ux += 2 * d) g.fillRect(ux, uy, d, d); }
+          if (opD) { hs.push({ x0: x0 - 2 * k, x1: x + 2 * k, y0: y - 2, y1: y + h - 2, op: it[6] }); }      /* plus aucun pointillé dans les calculs */
           if (g === cx && cs.phase === 'edit' && li === 0) { if (!edX.length) edX.push(x0); edX.push(x); }
           if (!sid && it[5] && it[6] !== undefined && cs.phase !== 'edit' && fracWhy(it[6], lines)) {      /* plus de pointillés sous les résultats : tout nombre se touche */
             hs.push({ x0, x1: x, y0: y - 5 * k, y1: y + 13 * k, fr: it[6], num: it[8] }); }
