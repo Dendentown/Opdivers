@@ -169,7 +169,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 14 h 40</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 18 h 20</div>
 </div>
 <script>
 "use strict";
@@ -2307,7 +2307,9 @@ function calcStep() {
     if (ts >= 4) K = full.slice(0, ts - 1);
     else if (full[b0].imp && ts === 2 && b0 === 2 && full[0].t === 'n' && isFinite(full[0].v) && pos !== full[0].v) {      /* nombre ± suite de × et ÷ : on va d'abord sur le nombre ; la suite sera calculée de là, au moment où l'on en a besoin */
       cs.comb = { move: true, first: true, tok: full[0] }; cs.cur = null; cs.hot = [0, 0]; mode = 'sum'; a = full[0].v; b = 0; colA = colB = null; gdA = gdB = false; play(false, cs.comb); cs.started = true; return; }
-    else { if (full[b0].imp && ts === 2 && b0 === 2 && full[0].t === 'n') cs.last = full[0]; return openSub(b0, facEnd(full, b0)); } }
+    else { if (full[b0].imp && ts === 2 && b0 === 2 && full[0].t === 'n') cs.last = full[0];
+      if (full[b0].imp) { const e0 = facEnd(full, b0); for (let r = b0 + 1; r < e0; r++) if (full[r].t === '(' && !full[r].imp) return openSub(r, facEnd(full, r)); }      /* une suite de × et ÷ qui contient des crochets : on résout d'abord tous ses crochets, la suite se fait ensuite d'un seul coup avec des nombres simples */
+      return openSub(b0, facEnd(full, b0)); } }
   const isO = (i, set) => i >= 0 && i < K.length && K[i].t === 'o' && set.includes(K[i].o), isN = i => i >= 0 && i < K.length && K[i].t === 'n';
   const legal = i => isO(i, '+-x/') && isN(i - 1) && isN(i + 1) &&
     ('x/'.includes(K[i].o) ? !isO(i - 2, '/') : !isO(i - 2, 'x/-') && !isO(i + 2, 'x/'));
