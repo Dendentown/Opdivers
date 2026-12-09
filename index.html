@@ -62,12 +62,10 @@
   #gaugeH { display: none; position: absolute; left: 12px; right: 30px; bottom: 5px; height: 14px; box-sizing: border-box; z-index: 2; background: #06140A; border: 2px solid #2C5C34; border-radius: 7px; touch-action: none; cursor: pointer; }
   #thumbH { position: absolute; top: 2px; bottom: 2px; left: 0; min-width: 22px; background: #B8F818; border-radius: 5px; }
   #calc { margin: 0 auto; }
-  #sv { display: none; position: absolute; left: 7px; top: 6px; z-index: 3; width: 14px; height: 14px; padding: 0; margin: 0; background: none; border: 0; box-shadow: none; cursor: pointer; opacity: .85; }
-  #sv:hover { opacity: 1; } #sv canvas, #svl canvas { display: block; image-rendering: pixelated; }
-  body.calc #sv { display: block; }
-  #svl { display: none; position: absolute; left: 7px; top: 24px; z-index: 4; max-width: calc(100% - 18px); max-height: calc(100% - 32px); overflow: auto; background: #04200C; border: 2px solid #6CA878; }
+  #svl canvas { display: block; image-rendering: pixelated; }
+  #svl { display: none; position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 4; box-sizing: border-box; padding: 6px 8px; overflow: auto; scrollbar-width: none; background: #04200C; border-radius: inherit; }      /* la page des calculs enregistrés prend tout l'écran */
   #svl.open { display: block; }
-  #svl div { display: flex; align-items: center; gap: 10px; padding: 4px 6px; cursor: pointer; border-bottom: 2px solid #0E3A1C; }
+  #svl div { display: flex; align-items: center; gap: 8px; padding: 5px 4px; width: max-content; min-width: 100%; box-sizing: border-box; cursor: pointer; border-bottom: 2px solid #0E3A1C; }
   #svl div:last-child { border-bottom: 0; } #svl div:hover { background: #0E3A1C; } #svl .del { padding: 2px; flex: none; } #svl canvas { flex: none; }
   #wins { position: absolute; pointer-events: none; z-index: 1; }   /* petites fenêtres des sous-programmes, par-dessus la page de calcul */
   .plate { display: flex; align-items: center; justify-content: space-between; color: #5C5848; font: bold 15px "Courier New", monospace; letter-spacing: 4px; }
@@ -142,7 +140,7 @@
 <div id="port"><canvas id="c" width="288" height="270"></canvas></div>
 <div id="side">
   <div class="plate"><span>OPDIVERS</span><span class="led"></span></div>
-  <div class="crt"><div class="scr" id="scr"><canvas id="calc" width="84" height="38"></canvas></div><canvas id="wins" width="1" height="1"></canvas><div id="gauge"><div id="thumb"></div></div><div id="gaugeH"><div id="thumbH"></div></div><button id="sv" title="Calculs enregistrés"></button><div id="svl"></div></div>
+  <div class="crt"><div class="scr" id="scr"><canvas id="calc" width="84" height="38"></canvas></div><canvas id="wins" width="1" height="1"></canvas><div id="gauge"><div id="thumb"></div></div><div id="gaugeH"><div id="thumbH"></div></div><div id="svl"></div></div>
   <div id="bar">
     <div id="steps">
       <div class="grp"><button id="a-">−</button><span class="val" id="v1"></span><button id="a+">+</button></div>
@@ -158,7 +156,7 @@
     </div>
     <div class="sep"></div>
     <div class="row" id="low">
-      <button id="mb" title="Menu">☰</button><button id="crnd" title="Calcul au hasard">?</button><button id="pg" title="Calculs des crochets : à la suite sur la même page, ou à part dans des fenêtres"><svg viewBox="0 0 16 16" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" style="vertical-align:middle;pointer-events:none"><rect x="2" y="2" width="9" height="9"/></svg></button><button id="snd" title="Son">♪</button><button id="spd" title="Vitesse">››</button>
+      <button id="mb" title="Menu">☰</button><button id="crnd" title="Calcul au hasard">?</button><button id="sv" title="Calculs enregistrés">★</button><button id="pg" title="Calculs des crochets : à la suite sur la même page, ou à part dans des fenêtres"><svg viewBox="0 0 16 16" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" style="vertical-align:middle;pointer-events:none"><rect x="2" y="2" width="9" height="9"/></svg></button><button id="snd" title="Son">♪</button><button id="spd" title="Vitesse">››</button>
       <button id="z-" title="Dézoomer"><svg viewBox="0 0 16 16" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" style="vertical-align:middle;pointer-events:none"><circle cx="7" cy="7" r="5.5" stroke-width="1.6"/><path d="M11.5 11.5l3.5 3.5" stroke-width="2.6"/><path d="M4.5 7h5" stroke-width="1.8"/></svg></button><button id="z+" title="Zoomer"><svg viewBox="0 0 16 16" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" style="vertical-align:middle;pointer-events:none"><circle cx="7" cy="7" r="5.5" stroke-width="1.6"/><path d="M11.5 11.5l3.5 3.5" stroke-width="2.6"/><path d="M4.5 7h5 M7 4.5v5" stroke-width="1.8"/></svg></button>
     </div>
   </div>
@@ -169,7 +167,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 19 h 05</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 19 h 20</div>
 </div>
 <script>
 "use strict";
@@ -2574,12 +2572,10 @@ function randCalc() {
   // tout est dessiné avec les mêmes caractères en pixels que l'écran de calcul
   const pix = (str, col, sc = 2) => { const c = document.createElement('canvas'); c.width = Math.max(1, str.length * 6 - 1); c.height = 7; glyphs(str, 0, 0, col, 1, c.getContext('2d')); c.style.width = c.width * sc + 'px'; c.style.height = 7 * sc + 'px'; return c; };
   const scrTxt = K => K.map(k => k.t === 'n' ? (k.v < 0 ? '(-' + String(-k.v).replace('.', ',') + ')' : String(k.v).replace('.', ',')) : k.t === 'o' ? ' ' + k.o + ' ' : k.t === '(' ? '[' : ']').join('');      // écriture courte, pour que la ligne tienne dans la liste
-  const pixFit = (str, col) => pix(str, col, 2);      // même taille pour tous ; une ligne trop longue se fait glisser de gauche à droite dans la liste
-  { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 7; c.style.width = c.style.height = '14px'; g.fillStyle = '#D4FCD4';
-    ["...#...", "...#...", "#######", ".#####.", "..###..", ".##.##.", ".#...#."].forEach((r, y) => { for (let x = 0; x < 7; x++) if (r[x] === '#') g.fillRect(x, y, 1, 1); }); $('sv').appendChild(c); }
+  const pixFit = (str, col) => pix(str, col, 1.5);      // même taille pour tous ; une ligne trop longue se fait glisser de gauche à droite dans la liste
   const L = $('svl'), show = () => { L.innerHTML = ''; const cur = current(), txt = cur && fmt(cur), add = (parts, fn) => { const d = document.createElement('div'); for (const q of parts) d.appendChild(q); d.onclick = fn; L.appendChild(d); return d; };
-    if (cur && !saved.some(K => fmt(K) === txt)) { const d = add([pix('+', '#58F898'), pixFit(scrTxt(cur), '#6CA878')], e => { saved.push(cur); keep(); show(); }); d.title = 'Enregistrer ce calcul'; }
-    saved.forEach((K, i) => { const x = pix('x', '#FC7C5C'); x.className = 'del'; x.title = 'Retirer';
+    if (cur && !saved.some(K => fmt(K) === txt)) { const d = add([pix('+', '#58F898', 1.5), pixFit(scrTxt(cur), '#6CA878')], e => { saved.push(cur); keep(); show(); }); d.title = 'Enregistrer ce calcul'; }
+    saved.forEach((K, i) => { const x = pix('x', '#FC7C5C', 1.5); x.className = 'del'; x.title = 'Retirer';
       add([x, pixFit(scrTxt(K), '#D4FCD4')], e => { if (e.target === x) { saved.splice(i, 1); keep(); show(); return; }
         cs.expr = null; calcClear(); cs.toks = K.map(q => Object.assign({}, q)); sizeCalc(true); L.classList.remove('open'); beep(1200, .05, .04, 0, 'triangle'); }); });
     if (!L.children.length) add([pix('?', '#6CA878')], () => {}).title = 'Aucun calcul : écris-en un, puis touche l’étoile'; };
