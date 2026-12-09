@@ -180,7 +180,7 @@
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 0 h 30</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 1 h 10</div>
 </div>
 <script>
 "use strict";
@@ -1991,6 +1991,7 @@ function draw() {
   else if (sway) { ctx.save(); if (amb.kind === 'wind') ctx.translate(Math.round(Math.sin(T * 11) * 1.6 * env), 0); else ctx.translate(Math.round(Math.sin(T * 4.2) * 2.4 * env), Math.round(Math.cos(T * 3.1) * 1.2 * env)); }      // le décor tangue : rafale ou courant
   drawWorld();
   if (q) ctx.restore();
+  if (CEB.on && CEB.view === 'level') cebTint(CEB.w, 0, sy(0) + 1);      /* « Cap sur le nombre » : le décor prend les couleurs de la planète du monde */
   if (amb) {                      // effets d'ambiance, derrière la droite graduée, les flèches et le véhicule
     const p = amb.t / amb.dur, sd = amb.seed;
     if (amb.kind === 'wind') { ctx.fillStyle = WHITE; for (let i = 0; i < 9; i++) { const x = -70 + (p * 1.5 + hsh(i + sd) * .5) * (W + 140) - i * 12, y = 14 + Math.round(hsh(i * 3.7 + sd) * (H - 40)), l = 16 + ((hsh(i * 5.1 + sd) * 22) | 0);
@@ -2191,88 +2192,91 @@ const HEART = [".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."]
 function cebHeart(x, y, col) { for (const [c, o] of [[BLACK, 1], [col, 0]]) HEART.forEach((r, j) => { for (let i = 0; i < 7; i++) if (r[i] === '#') { ctx.fillStyle = c; ctx.fillRect(x + i - o, y + j - o, 1 + 2 * o, 1 + 2 * o); } }); }
 function cebDots(x0, y0, x1, y1, col) { const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / 6)); for (let i = 0; i <= n; i++) { const x = Math.round(x0 + (x1 - x0) * i / n), y = Math.round(y0 + (y1 - y0) * i / n); ctx.fillStyle = BLACK; ctx.fillRect(x - 2, y - 2, 4, 4); ctx.fillStyle = col; ctx.fillRect(x - 1, y - 1, 2, 2); } }
 function cebHud(lives) { const s = 'x' + lives, w = 7 + 3 + tw(s); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(W - w - 10, 4, w + 6, 13); cebHeart(W - w - 7, 7, '#F83858'); text(s, W - tw(s) - 7, 7, WHITE); }
-// ---- les cartes, en pixel art façon jeux de plateforme : îles sur la mer, routes beiges, cases en panneaux, château d'arrivée
+// ---- chaque monde est une autre planète : mêmes éléments, mêmes places que sur la droite graduée, mais d'autres couleurs (une transformation des teintes, propre au monde)
+const hsl = (r, g, b) => { r /= 255; g /= 255; b /= 255; const M = Math.max(r, g, b), m = Math.min(r, g, b), l = (M + m) / 2, d = M - m; let h = 0, s = 0;
+  if (d) { s = d / (1 - Math.abs(2 * l - 1)); h = M === r ? ((g - b) / d) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; } return [h, s, l]; };
+const rgbI = (h, s, l) => { const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2, k = (h / 60) | 0;
+  const [r, g, b] = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][k % 6]; return (Math.round((r + m) * 255) << 16) | (Math.round((g + m) * 255) << 8) | Math.round((b + m) * 255); };
+const cl01 = v => Math.max(0, Math.min(1, v));
+// pour le ciel puis pour la mer : [décalage de teinte, saturation ×, luminosité ×, luminosité +]
+// Terre, planète océan, planète rouille, planète guimauve, planète de glace, planète infernale (mer de lave), planète abyssale, planète violette
+const CEBF = [null, [[-28, 1.1, 1, 0], [-55, 1.2, .9, 0]], [[180, .8, .9, 0], [150, .7, .7, 0]], [[70, .55, .65, .33], [-60, .6, .7, .2]], [[12, .3, .8, .16], [-15, .45, .85, .1]],
+  [[120, .8, .4, 0], [165, 1.3, .9, .05]], [[-40, .7, .35, 0], [-90, 1.1, .6, 0]], [[75, 1.2, .9, 0], [40, 1.1, .7, 0]]];
+const CEBC = [];
+const tintV = (f, r, g, b) => { const [h, s, l] = hsl(r, g, b); return rgbI((h + f[0] + 360) % 360, cl01(s * f[1]), cl01(l * f[2] + f[3])); };
+const cebCol = (w, hex, sea) => { const f = CEBF[w]; if (!f) return hex; const n = parseInt(hex.slice(1), 16); return '#' + tintV(f[sea ? 1 : 0], n >> 16, (n >> 8) & 255, n & 255).toString(16).padStart(6, '0'); };
+function cebTint(w, y0, ys) {      // repeint ce qui est déjà dessiné avec les couleurs de la planète : le ciel d'une façon, la mer et le fond d'une autre
+  const F = CEBF[w]; if (!F) return; const im = ctx.getImageData(0, y0, W, H - y0), d = im.data, split = Math.max(0, Math.min(H, Math.round(ys))) - y0;
+  for (let p = 0; p < 2; p++) { const f = F[p], ci = w * 2 + p; let C = CEBC[ci]; if (!C || C.size > 30000) C = CEBC[ci] = new Map();
+    for (let i = p ? Math.max(0, split) * W * 4 : 0, e = p ? d.length : Math.max(0, split) * W * 4; i < e; i += 4) { const k = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2]; let v = C.get(k);
+      if (v === undefined) { v = tintV(f, d[i], d[i + 1], d[i + 2]); C.set(k, v); } d[i] = v >> 16; d[i + 1] = (v >> 8) & 255; d[i + 2] = v & 255; } }
+  ctx.putImageData(im, 0, y0); }
+// ---- les cartes, dans le style du monde de la droite graduée
 const px = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
-const art = (rows, x, y, pal, k = 1) => rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const c = pal[r[i]]; if (c) px(x + i * k, y + j * k, k, k, c); } });      // petit dessin en pixels, centré par l'appelant
-// thèmes des chemins : [sol 1, sol 2, rivage, bord (mer, vide…), décor]
-const CEBG = [['#58B848', '#4CA83C', '#F0D890', '#2C6CD8', 'palm'], ['#E8C878', '#DCB868', '#F8E8B8', '#0C3C8C', 'coral'], ['#8C6C48', '#7C5C3C', '#B89060', '#2C1C10', 'rock'],
-  ['#F8F8F8', '#E0E8F8', '#FCFCFC', '#6CB8F8', 'cloud'], ['#707088', '#626278', '#9898B0', '#08081C', 'crater'], ['#5C3428', '#4C2820', '#7C4C38', '#F85800', 'lava'],
-  ['#3C8C80', '#347C70', '#68B8A8', '#06283C', 'weed'], ['#9C6CC8', '#8C5CB8', '#C8A0E8', '#18082C', 'crystal']];
-const DECO = {
-  palm: [["...gg.gg..", "..gGGgGGg.", ".gG.gb.Gg.", "....b.....", "....b.....", "....b.....", "...bbb...."], { g: '#38A028', G: '#78D850', b: '#8C5C2C' }],
-  bush: [["..gggg..", ".gGGGGg.", "gGGgGGGg", "gGGGGgGg", ".gggggg."], { g: '#207818', G: '#40B030' }],
-  coral: [[".r..r.r.", ".rr.r.r.", "..rrrr..", "...rr...", "...rr...", "..pppp.."], { r: '#F86878', p: '#C89C6C' }],
-  rock: [["..kkk...", ".kGGGk..", "kGgGGGk.", "kGGGgGGk", ".kkkkkk."], { k: '#2C1C10', G: '#A89078', g: '#D8C0A0' }],
-  cloud: [["...ww....", ".wwWWw.w.", "wWWWWWWWw", ".wwwwwww."], { w: '#C8D8F0', W: '#FCFCFC' }],
-  crater: [[".kkkk.", "kddddk", "kddddk", ".kkkk."], { k: '#404050', d: '#505064' }],
-  lava: [[".oooo.", "oyOOyo", "oOOOOo", ".oooo."], { o: '#C82800', O: '#F87800', y: '#F8D800' }],
-  weed: [["g..g", "g.g.", ".gg.", ".g..", ".g.."], { g: '#58D858' }],
-  crystal: [["..c..", ".cCc.", ".cCc.", "cCCCc", ".ccc."], { c: '#F878F8', C: '#FCD8FC' }],
-  star: [["..w..", ".wWw.", "..w.."], { w: '#A8A8F8', W: '#FCFCFC' }] };
-const deco = (k, x, y) => { const [rows, pal] = DECO[k]; art(rows, Math.round(x - rows[0].length), Math.round(y - rows.length), pal, 2); };      // en gros pixels, comme les buissons des cartes de jeux
-function cebRoad(x0, y0, x1, y1, done) {      // une route beige bordée de brun ; pointillée tant que la case d'après n'est pas ouverte
-  const h = y0 === y1, a = h ? Math.min(x0, x1) : Math.min(y0, y1), L = Math.abs(h ? x1 - x0 : y1 - y0);
-  if (!done) { for (let t = 0; t <= L; t += 6) { const x = h ? a + t : x0, y = h ? y0 : a + t; px(x - 2, y - 2, 4, 4, '#3C2810'); px(x - 1, y - 1, 2, 2, '#F8D8A0'); } return; }
-  if (h) { px(a - 4, y0 - 4, L + 8, 9, '#3C2810'); px(a - 3, y0 - 3, L + 6, 7, '#F8D8A0'); for (let t = 2; t < L; t += 5) px(a + t, y0, 2, 1, '#C8A060'); }
-  else { px(x0 - 4, a - 4, 9, L + 8, '#3C2810'); px(x0 - 3, a - 3, 7, L + 6, '#F8D8A0'); for (let t = 2; t < L; t += 5) px(x0, a + t, 1, 2, '#C8A060'); }
+const art = (rows, x, y, pal, k = 1) => rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const c = pal[r[i]]; if (c) px(x + i * k, y + j * k, k, k, c); } });
+// chaque monde a son tracé : le même réseau de cases, retourné de gauche à droite et/ou de haut en bas
+const CEBLAY = [0, 1, 2, 3, 3, 1, 2, 0];
+const cebP = id => { const [x, y] = CEBN[id], L = CEBLAY[CEB.w]; return [L & 1 ? W - x : x, L & 2 ? 304 - y : y]; };
+const SKYB = ['#2038A8', '#3050C8', '#4068E0', '#5C94FC', '#7CA8FC'], SEAB = ['#0070F8', '#0058E0', '#0044C0', '#0034A0', '#002478'];
+function cebScene(y0, y1, sea) {      // une tranche du monde : ciel, soleil, nuages, mer, poissons, île au volcan, fond
+  for (let i = 0; i < 5; i++) px(0, y0 + (sea - y0) * i / 5, W, Math.ceil((sea - y0) / 5) + 1, SKYB[i]);
+  disc(W - 34, y0 + 24, 11, '#F8D800'); disc(W - 34, y0 + 24, 8, '#FCFC78');
+  for (const [x, y, n] of [[40, y0 + 26, 3], [128, y0 + 48, 4], [200, sea - 30, 3], [96, sea - 14, 2]]) { for (let k = 0; k < n; k++) disc(x + k * 7, y - (k % 2) * 3, 5, '#FCFCFC'); px(x - 4, y + 2, n * 7 + 6, 3, '#D8E8F8'); }
+  const dh = (y1 - sea) / 5; for (let i = 0; i < 5; i++) px(0, sea + dh * i, W, Math.ceil(dh) + 1, SEAB[i]);
+  for (let x = ((T * 8) % 16) - 16; x < W; x += 16) px(x, sea, 8, 1, '#A8E4FC');
+  for (const [x, y, c] of [[160, sea + 30, '#F87858'], [60, sea + 70, '#F8D800'], [230, sea + 90, '#F878F8'], [120, sea + 110, '#58F898']]) { const xx = (x + T * 9) % (W + 20) - 10; px(xx, y, 6, 3, c); px(xx - 3, y - 1, 3, 5, c); px(xx + 4, y, 1, 1, BLACK); }
+  // île au volcan, à gauche, comme sur la droite graduée
+  for (let y = sea - 36; y < y1; y++) { const t = (y - (sea - 36)) / 36, w = y < sea ? 6 + t * 30 : 36 + (y - sea) * .6; px(0, y, w, 1, y < sea - 30 ? '#F83800' : ((y >> 2) % 2 ? '#C84C0C' : '#A83800')); }
+  px(0, y1 - 14, W, 14, '#2C2830'); for (let x = 4; x < W; x += 22) px(x, y1 - 10, 3, 1, '#F85800');
 }
-function cebPanel(x, y, fill, glyph, gcol) { px(x - 8, y - 8, 17, 17, BLACK); px(x - 7, y - 7, 15, 15, fill); px(x - 7, y - 7, 15, 2, 'rgba(255,255,255,.45)'); px(x - 7, y + 6, 15, 2, 'rgba(0,0,0,.25)'); if (glyph) glyphs(glyph, x - 2, y - 3, gcol || BLACK, 1); }
-function cebCastle(x, y, col) { art(["k.k.k...k.k.k", "kgkgk...kgkgk", "kgggkkkkkgggk", "kgggggggggggk", "kgggg.k.ggggk", "kgggkkkkkgggk", "kgggkdddkgggk", "kgggkdddkgggk", "kkkkkkkkkkkkk"], x - 13, y - 12, { k: BLACK, g: col, d: '#202020' }, 2);
-  px(x - 1, y - 28, 2, 16, BLACK); px(x + 1, y - 28, 10, 7, '#F83800'); }
-function cebMark(i, x, y, grey) {      // le repère dessiné sur chaque île
-  const G = c => grey ? '#9C9C9C' : c;
-  const M = [
-    [["...gg.gg...", "..gGGgGGg..", ".gG..b..Gg.", ".....b.....", ".....b.....", "....bbb...."], { g: G('#38A028'), G: G('#78D850'), b: G('#8C5C2C') }],
-    [[".r..o..r.", ".rr.o.rr.", "..r.oo.r.", "..rrrrrr.", "...rrrr..", "....rr..."], { r: G('#F86878'), o: G('#F8A848') }],
-    [["...kkkkk...", "..kGGGGGk..", ".kGGkkkGGk.", ".kGk...kGk.", "kGGk...kGGk", "kkkk...kkkk"], { k: BLACK, G: G('#A89078') }],
-    [["...ww.....", "..wWWw.ww.", ".wWWWWwWWw", "wWWWWWWWWw", ".wwwwwwww."], { w: G('#A8C8F0'), W: G('#FCFCFC') }],
-    [["....w....", "...wWw...", "...wbw...", "...wWw...", "..wwWww..", ".r.www.r.", ".r..f..r."], { w: G('#C8C8D8'), W: G('#FCFCFC'), b: G('#3CBCFC'), r: G('#F83800'), f: G('#F8D800') }],
-    [["....rr.....", "...rOOr....", "...kOOk....", "..kGGGGk...", ".kGGGGGGk..", "kGGGGGGGGk."], { r: G('#F83800'), O: G('#F8D800'), k: BLACK, G: G('#6C3C28') }],
-    [[".....k.....", ".....kw....", ".....kww...", "kbbbbkbbbk.", ".kbbbbbbk..", "..kkkkkk..."], { k: BLACK, w: G('#FCFCFC'), b: G('#8C5C2C') }],
-    [["...pppp...", "..pPPPPp..", "yyyyyyyyyy", "..pPPPPp..", "...pppp..."], { p: G('#9C5CD8'), P: G('#D8A8F8'), y: G('#F8D800') }]][i];
-  art(M[0], x - M[0][0].length, y - 2 * M[0].length + 4, M[1], 2);
+function cebRoad(x0, y0, x1, y1, done) {      // une route claire bordée de sombre ; en pointillés tant que la case d'après n'est pas ouverte
+  const h = y0 === y1, a = h ? Math.min(x0, x1) : Math.min(y0, y1), L = Math.abs(h ? x1 - x0 : y1 - y0);
+  if (!done) { for (let t = 0; t <= L; t += 6) { const x = h ? a + t : x0, y = h ? y0 : a + t; px(x - 2, y - 2, 4, 4, BLACK); px(x - 1, y - 1, 2, 2, '#FCFCFC'); } return; }
+  if (h) { px(a - 3, y0 - 3, L + 6, 7, BLACK); px(a - 2, y0 - 2, L + 4, 5, '#FCFCFC'); for (let t = 2; t < L; t += 6) px(a + t, y0, 3, 1, '#A8A8A8'); }
+  else { px(x0 - 3, a - 3, 7, L + 6, BLACK); px(x0 - 2, a - 2, 5, L + 4, '#FCFCFC'); for (let t = 2; t < L; t += 6) px(x0, a + t, 1, 3, '#A8A8A8'); }
+}
+function cebPanel(x, y, fill, glyph, gcol) { px(x - 7, y - 7, 15, 15, BLACK); px(x - 6, y - 6, 13, 13, fill); if (glyph) glyphs(glyph, x - 2, y - 3, gcol || BLACK, 1); }      // comme les nombres encadrés de la droite graduée
+function cebLight(x, y, col, lit) {      // le phare d'arrivée
+  art(["...kkk...", "..kyyyk..", "..kkkkk..", "...krk...", "...kwk...", "..krrrk..", "..kwwwk..", "..krrrk..", ".kwwwwwk.", "kkkkkkkkk"], x - 9, y - 18, { k: BLACK, y: lit ? '#F8D800' : '#7C7C7C', r: col, w: '#FCFCFC' }, 2);
+  if (lit && ((T * 2) | 0) % 2) { ctx.globalAlpha = .5; px(x + 4, y - 15, 14, 2, '#F8F878'); px(x - 17, y - 15, 14, 2, '#F8F878'); ctx.globalAlpha = 1; } }
+function cebPlanet(w, x, y, r, grey) {      // une planète : une tranche de son monde, en disque
+  const C = (c, sea) => grey ? '#5C5C5C' : cebCol(w, c, sea);
+  disc(x, y, r + 2, BLACK);
+  for (let dy = -r; dy <= r; dy++) { const t = (dy + r) / (2 * r), hw = Math.round(Math.sqrt(r * r - dy * dy)), col = t < .45 ? SKYB[Math.min(4, (t / .45 * 5) | 0)] : t > .9 ? '#2C2830' : SEAB[Math.min(4, ((t - .45) / .45 * 5) | 0)];
+    px(x - hw, y + dy, 2 * hw + 1, 1, C(col, t >= .45)); }
+  for (let dy = -Math.round(r * .2); dy < r * .8; dy++) { const hw = Math.round(Math.sqrt(r * r - dy * dy)), w2 = Math.max(0, Math.min(hw * 2, (dy + r * .2) * .9 + 3)); px(x - hw, y + dy, w2, 1, C(dy < -r * .1 ? '#F83800' : '#A83800', dy > 0)); }
+  disc(x + Math.round(r * .45), y - Math.round(r * .55), Math.max(2, r >> 3), C('#F8D800'));
+  px(x - r * .6, y - 1, r * 1.2, 1, C('#A8E4FC'));
+  ctx.globalAlpha = .28; for (let dy = -r; dy <= r; dy++) { const hw = Math.round(Math.sqrt(r * r - dy * dy)), s = Math.round(hw * .55); px(x + hw - s, y + dy, s + 1, 1, BLACK); } ctx.globalAlpha = 1;      // l'ombre de la planète
 }
 function cebDraw() {
   ctx.imageSmoothingEnabled = false; const blink = ((T * 3) | 0) % 2;
-  if (CEB.view === 'world') {      // la carte : des îles sur la mer, reliées par des routes
-    px(0, 0, W, H, '#2C6CD8');
-    for (let y = 40; y < H; y += 12) for (let x = ((y / 12) % 2) * 12 - 24 + ((T * 6) % 24); x < W; x += 24) px(x, y, 6, 1, '#5C94F0');      // vagues qui avancent
+  if (CEB.view === 'world') {      // la carte : des planètes dans l'espace, reliées par des routes
+    px(0, 0, W, H, '#000818'); { let s = 3; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let k = 0; k < 90; k++) { const x = r() * W | 0, y = r() * H | 0, z = r(); if ((k + ((T * 2) | 0)) % 11) px(x, y, z < .1 ? 2 : 1, z < .1 ? 2 : 1, z < .3 ? '#F8F878' : '#A8A8F8'); } }
+    disc(-10, H + 10, 46, '#F87800'); disc(-10, H + 10, 40, '#F8B800'); disc(-10, H + 10, 32, '#F8D800');      // le soleil, dans un coin
     const P = CEBPOS, U2 = i => CEB.st.unl.includes(i);
-    for (const [a, b] of CEBLINK) cebDots(P[a][0], P[a][1], P[b][0], P[b][1], U2(b) ? '#F8D8A0' : '#8CA0C0');
-    for (const [a, b, k] of CEBSECL) if (U2(CEBSEC[k]) && U2(a)) cebDots(P[a][0], P[a][1], P[b][0], P[b][1], '#D8A8F8');
+    const dots = (a, b, c) => { const [x0, y0] = P[a], [x1, y1] = P[b], n = Math.round(Math.hypot(x1 - x0, y1 - y0) / 6); for (let i = 3; i <= n - 3; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; px(x - 1, y - 1, 2, 2, c); } };
+    for (const [a, b] of CEBLINK) dots(a, b, U2(b) ? '#FCFCFC' : '#3C3C5C');
+    for (const [a, b, k] of CEBSECL) if (U2(CEBSEC[k]) && U2(a)) dots(a, b, '#D8A8F8');
     CEBW.forEach((w, i) => { const [x, y] = P[i], un = U2(i), sp = i >= 6;
-      if (sp && !un) { const a = T * 3; disc(x, y, 9, '#1C54B8'); for (let k = 0; k < 3; k++) { const t = a + k * 2.1; px(x + Math.cos(t) * 6 - 1, y + Math.sin(t) * 6 - 1, 2, 2, '#A8D8F8'); } return; }      // un tourbillon : un monde secret
-      disc(x, y + 2, 24, BLACK); disc(x, y + 2, 22, un ? '#F0D890' : '#A0A0A0'); disc(x, y, 19, un ? CEBG[i][0] : '#7C7C7C');
-      for (let k = 0; k < 6; k++) px(x - 12 + k * 5, y - 6 + (k % 2) * 9, 3, 2, un ? CEBG[i][1] : '#6C6C6C');
-      cebMark(i, x, y + 2, !un);
-      cebPanel(x + 15, y + 13, un ? (CEB.st.done[i] ? CG : '#F8B800') : '#8C8C8C', sp ? '*' : String(i + 1));
+      if (sp && !un) { const a = T * 2; for (let k = 0; k < 6; k++) { const t = a + k * 1.05, rr = 4 + k; px(x + Math.cos(t) * rr - 1, y + Math.sin(t) * rr * .6 - 1, 2, 2, k % 2 ? '#B870F8' : '#5C3C98'); } return; }      // une nébuleuse : un monde secret
+      if (un && i === CEB.w && blink) disc(x, y, 22, '#3C3C6C');
+      cebPlanet(i, x, y, 17, !un);
+      cebPanel(x + 15, y + 13, un ? (CEB.st.done[i] ? CG : '#F8B800') : '#7C7C7C', sp ? '*' : String(i + 1));
       if (!un) { px(x - 5, y - 1, 11, 9, BLACK); px(x - 4, y, 9, 7, '#F8D800'); px(x - 3, y - 6, 2, 6, BLACK); px(x + 2, y - 6, 2, 6, BLACK); px(x - 3, y - 7, 7, 2, BLACK); }      // cadenas
-      if (un) { const nm = w.name; text(nm, Math.max(2, Math.min(W - tw(nm) - 2, x - (tw(nm) >> 1))), y + 26, WHITE); } });
-    { const [x, y] = P[CEB.w]; cebVeh(CEBW[CEB.w].veh, x - 22, y + 14 + Math.round(Math.sin(T * 3)), 16); }
-    px(40, 3, W - 80, 30, '#3C2810'); px(42, 5, W - 84, 26, '#A8783C'); px(42, 5, W - 84, 3, '#C89858'); px(44, 2, 3, 34, '#3C2810'); px(W - 47, 2, 3, 34, '#3C2810');      // panneau de bois
-    text(CEBNAME, (W - tw(CEBNAME)) >> 1, 9, '#F8D800'); text('TOUCHE UNE ILE', (W - tw('TOUCHE UNE ILE')) >> 1, 20, '#3C2810', 1, false);
+      if (un) { const nm = w.name; text(nm, Math.max(2, Math.min(W - tw(nm) - 2, x - (tw(nm) >> 1))), y + 24, WHITE); } });
+    { const [x, y] = P[CEB.w]; cebVeh(CEBW[CEB.w].veh, x - 24, y - 14 + Math.round(Math.sin(T * 3)), 16); }
+    text(CEBNAME, (W - tw(CEBNAME, 2)) >> 1, 6, '#F8D800', 2); text('TOUCHE UNE PLANETE', (W - tw('TOUCHE UNE PLANETE')) >> 1, 24, '#A8A8F8');
     return; }
-  // le chemin d'un monde
-  const w = CEB.w, g = CEBG[w], Wd = CEBW[w], S = cebWS(w), nm = Wd.name;
-  px(0, 0, W, H, g[3]);
-  if (w === 0 || w === 1 || w === 6) for (let y = 24; y < H; y += 10) for (let x = ((y / 10) % 2) * 10 - 20 + ((T * 5) % 20); x < W; x += 20) px(x, y, 5, 1, 'rgba(255,255,255,.3)');      // vagues
-  if (w === 4 || w === 7) { let s = 5; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let k = 0; k < 60; k++) { const x = r() * W | 0, y = r() * H | 0; if ((k + ((T * 2) | 0)) % 9) px(x, y, 1, 1, '#FCFCFC'); } }
-  if (w === 5) for (let x = 0; x < W; x += 8) px(x, 24 + ((x * 7 + ((T * 10) | 0)) % 6), 4, 2, '#F8D800');
-  // la terre : un grand plateau à damier, avec un rivage
-  const X0 = 6, Y0 = 26, X1 = W - 6, Y1 = H - 6;
-  px(X0 - 2, Y0 - 2, X1 - X0 + 4, Y1 - Y0 + 4, BLACK); px(X0, Y0, X1 - X0, Y1 - Y0, g[2]);
-  for (let y = Y0 + 3; y < Y1 - 3; y += 16) for (let x = X0 + 3; x < X1 - 3; x += 16) px(x, y, Math.min(16, X1 - 3 - x), Math.min(16, Y1 - 3 - y), ((x - X0 - 3) / 16 + (y - Y0 - 3) / 16) % 2 ? g[1] : g[0]);
-  // le décor, loin des routes
-  { let s = 31 + w * 13; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, kinds = { palm: ['palm', 'bush'], coral: ['coral', 'rock'], rock: ['rock', 'crystal'], cloud: ['cloud', 'star'], crater: ['crater', 'star'], lava: ['lava', 'rock'], weed: ['weed', 'coral'], crystal: ['crystal', 'crater'] }[g[4]];
-    const free = (x, y) => { for (const id in CEBN) { const [a, b, , nx] = CEBN[id]; if (Math.hypot(x - a, y - b) < 24) return false; for (const n of nx) { const [c, d] = CEBN[n]; if (Math.abs(a - c) < 1 ? Math.abs(x - a) < 16 && y > Math.min(b, d) - 6 && y < Math.max(b, d) + 18 : Math.abs(y - b) < 6 && y - b > -16 && y - b < 18 || (Math.abs(y - b) < 18 && x > Math.min(a, c) - 12 && x < Math.max(a, c) + 12)) return false; } } return true; };
-    for (let k = 0; k < 70; k++) { const x = 20 + r() * (W - 36), y = 44 + r() * (H - 56), z = r(); if (free(x, y)) deco(kinds[z < .6 ? 0 : 1], x, y); } }
-  // les routes, puis les cases
-  for (const id in CEBN) { if (!cebVis(w, id)) continue; const [x0, y0, , nx] = CEBN[id]; for (const n of nx) if (cebVis(w, n)) cebRoad(x0, y0, CEBN[n][0], CEBN[n][1], cebOpen(w, n)); }
+  // le chemin d'un monde, posé sur une tranche de sa planète
+  const w = CEB.w, Wd = CEBW[w], S = cebWS(w), nm = Wd.name;
+  cebScene(22, H, 140); cebTint(w, 22, 140);
+  for (const id in CEBN) { if (!cebVis(w, id)) continue; const [x0, y0] = cebP(id); for (const n of CEBN[id][3]) if (cebVis(w, n)) { const [x1, y1] = cebP(n); cebRoad(x0, y0, x1, y1, cebOpen(w, n)); } }
   let num = 0;
-  for (const id in CEBN) { if (!cebVis(w, id)) continue; const [x, y, kind] = CEBN[id], op = cebOpen(w, id), cl = S.cl[id], hot = op && !cl && blink;
+  for (const id in CEBN) { if (!cebVis(w, id)) continue; const kind = CEBN[id][2], [x, y] = cebP(id), op = cebOpen(w, id), cl = S.cl[id], hot = op && !cl && blink;
     if (kind === 'n') num++;
-    if (kind === 'start') { disc(x, y, 7, BLACK); disc(x, y, 5, '#C0C0C0'); disc(x, y, 2, '#808080'); continue; }
-    if (kind === 'end') { cebCastle(x, y, cl ? CG : op ? '#C8C8C8' : '#7C7C7C'); continue; }
+    if (kind === 'start') { disc(x, y, 6, BLACK); disc(x, y, 4, '#FCFCFC'); disc(x, y, 2, '#F83800'); continue; }      // le point de départ, comme le 0 de la droite
+    if (kind === 'end') { cebLight(x, y, cl ? '#58D858' : op ? '#F83800' : '#7C7C7C', !!cl || hot); continue; }
     if (cl) { cebPanel(x, y, CG); px(x - 4, y, 2, 2, BLACK); px(x - 2, y + 2, 2, 2, BLACK); px(x, y, 2, 2, BLACK); px(x + 2, y - 2, 2, 2, BLACK); continue; }
     const fill = !op ? '#7C7C7C' : hot ? '#FCFCFC' : { n: '#F8B800', short: '#F8D800', bonus: '#F878B8', trapT: '#F83800', trapR: '#F87800', secret: '#B870F8' }[kind];
     if (kind === 'n') cebPanel(x, y, fill, String(num));
@@ -2282,9 +2286,9 @@ function cebDraw() {
       else if (kind === 'trapR') { for (let i = 0; i < 4; i++) px(x - 3 + i, y - i, 1, 2 * i + 1, BLACK); px(x + 1, y - 1, 3, 3, BLACK); }
       else if (kind === 'short') { for (const o of [-3, 1]) for (let i = 0; i < 3; i++) { px(x + o + i, y - 2 + i, 1, 1, BLACK); px(x + o + i, y + 2 - i, 1, 1, BLACK); } }
       else if (kind === 'secret') glyphs('?', x - 2, y - 3, BLACK, 1); } }
-  let vx, vy; const m = CEB.mv; if (m) { const a = m.pts[m.i], b = m.pts[Math.min(m.i + 1, m.pts.length - 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; vx = a[0] + (b[0] - a[0]) * Math.min(1, m.t / L); vy = a[1] + (b[1] - a[1]) * Math.min(1, m.t / L); } else [vx, vy] = CEBN[S.pos];
+  let vx, vy; const m = CEB.mv; if (m) { const a = m.pts[m.i], b = m.pts[Math.min(m.i + 1, m.pts.length - 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; vx = a[0] + (b[0] - a[0]) * Math.min(1, m.t / L); vy = a[1] + (b[1] - a[1]) * Math.min(1, m.t / L); } else [vx, vy] = cebP(S.pos);
   cebVeh(Wd.veh, vx, vy - 15 + Math.round(m ? Math.sin(T * 18) : Math.sin(T * 3)), 18);
-  px(0, 0, W, 22, '#000'); px(0, 21, W, 1, g[0]); text((w < 6 ? String(w + 1) : '*') + ' ' + nm, 6, 8, WHITE); cebHud(S.lives);
+  px(0, 0, W, 22, '#000'); text((w < 6 ? String(w + 1) : '*') + ' ' + nm, 6, 8, WHITE); cebHud(S.lives);
 }
 function cebClick(e) {
   const r = cv.getBoundingClientRect(), t = matchMedia('(orientation: portrait) and (max-width: 700px)').matches;
@@ -2292,14 +2296,14 @@ function cebClick(e) {
   if (CEB.view === 'world') { for (let i = 0; i < CEBW.length; i++) if (Math.hypot(x - CEBPOS[i][0], y - CEBPOS[i][1]) < 20) {
       if (!CEB.st.unl.includes(i)) { beep(220, .12, .05); return; } CEB.w = i; CEB.mv = null; beep(988, .06, .04, 0, 'triangle'); cebView('path'); return; } return; }
   if (CEB.mv) return; const w = CEB.w, S = cebWS(w);
-  for (const id in CEBN) { if (!cebVis(w, id) || Math.hypot(x - CEBN[id][0], y - CEBN[id][1]) > 12) continue;
+  for (const id in CEBN) { if (!cebVis(w, id) || Math.hypot(x - cebP(id)[0], y - cebP(id)[1]) > 12) continue;
     if (!cebOpen(w, id)) { beep(220, .12, .05); return; }
     if (id === S.pos) { if (!S.cl[id]) cebPlay(id); return; }
     // le véhicule suit le chemin, en passant par les cases déjà réussies
     const prev = { [S.pos]: null }, q = [S.pos], nb = k => [...CEBN[k][3], ...(CEBPRED[k] || [])].filter(n => cebVis(w, n) && (S.cl[n] || n === id));
     while (q.length) { const k = q.shift(); if (k === id) break; for (const n of nb(k)) if (!(n in prev)) { prev[n] = k; q.push(n); } }
     if (!(id in prev)) { beep(220, .12, .05); return; }
-    const pts = []; for (let k = id; k; k = prev[k]) pts.unshift([CEBN[k][0], CEBN[k][1]]);
+    const pts = []; for (let k = id; k; k = prev[k]) pts.unshift(cebP(k));
     CEB.mv = { pts, i: 0, t: 0, to: id }; beep(700, .04, .03); return; }
 }
 function setMode(m) {
