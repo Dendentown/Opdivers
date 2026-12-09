@@ -180,7 +180,7 @@
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 7 h 20</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 7 h 50</div>
 </div>
 <script>
 "use strict";
@@ -799,7 +799,8 @@ const hsh = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.f
 const LEDGES = [];      // corniches qui portent les cheminées
 function wallL(v) {            // bord droit de la roche de gauche (rien au-dessus de l'eau, tout est roche sous le fond)
   if (v > 0) return -1; if (v <= GROUND) return W;
-  if (SKIN && SKIN.wall && !MIR) return Math.round(Math.max(6, Math.min(86, SKIN.wall(v))) * LS);      // chaque planète a son tombant
+  if (SKIN && SKIN.wall && !MIR) { const w0 = CEB.w * 7.3, j = 5 * Math.sin(v * 2.1 + w0) + 3 * Math.sin(v * 5.3 + w0 * 2) + (hsh(Math.floor(v * 3) + w0) - .5) * 9 + (hsh(Math.floor(v * .8) + w0 * 3) < .25 ? 10 : 0);      // chaque planète a son tombant, biscornu
+    return Math.round(Math.max(6, Math.min(86, SKIN.wall(v) + (v > -1 ? j * (-v) : j))) * LS); }      // chaque planète a son tombant
   // la plage se prolonge sous l'eau en pente douce jusqu'à -2,4, puis c'est le tombant
   let x = v >= -2.4 ? 58 + 26 * (-v / 2.4) : v >= -5 ? 84 - (-2.4 - v) / 2.6 * 10 : v >= -10 ? 74 - (-5 - v) / 5 * 24 : 50 + (-10 - v) / 10 * 60;
   if (v < -3) x += (hsh(Math.floor(v * 1.5)) - .5) * 6;
@@ -2160,7 +2161,7 @@ const CEBSK = { 1: {
     for (let x = 0; x < Math.ceil(58 * LS); x++) { const yt = sy(Math.min(.75, landH(x) * .45)); if (yt >= yb) continue;
       ctx.fillStyle = '#E8DCB4'; ctx.fillRect(x, yt, 1, yb - yt); if (x < 40 * LS && yb - yt > 3) { ctx.fillStyle = '#4C7C3C'; ctx.fillRect(x, yt, 1, 2); ctx.fillStyle = '#6C9C4C'; ctx.fillRect(x, yt, 1, 1); }
       ctx.fillStyle = '#2C2818'; ctx.fillRect(x, yt - 1, 1, 1); }
-    if (k >= .4) { const x = Math.round(22 * LS), w = Math.round(PALM.w * k), h = Math.round(PALM.h * k); ctx.drawImage(PALM.c, x - (w >> 1), sy(Math.min(.75, landH(x) * .45)) - h + 1, w, h); } },
+    if (k >= .4) { const x = Math.round(22 * LS), w = Math.round(PALM.w * k), h = Math.round(PALM.h * k); ctx.drawImage(PALM.c, x - (w >> 1), sy(Math.min(.75, landH(x) * .45)) - h + 1, w, h); } cebProps(x => Math.min(.75, landH(x) * .45)); },
   deco() {      // coraux sur le tombant et au fond
     if (U < 5) return; const k = Math.min(1, U / 10);
     [[-1.4, 0], [-3.2, 2], [-5.5, 1], [-8, 3], [-10.5, 0], [-13.5, 1], [-16.5, 2]].forEach(([v, i]) => { const s = CORALS[i], x = wallL(v), y = sy(v); if (x > 6 && y > HUD - 10 && y < H + 10) ctx.drawImage(s.c, Math.round(x - 2), Math.round(y - s.h * k), Math.round(s.w * k), Math.round(s.h * k)); });
@@ -2346,7 +2347,7 @@ function cebTop(w) { ctx.drawImage(cebTopImg(w), 0, 0); const p = TOP[w];
   for (let k = 0; k < 14; k++) { const x = (nz(k, 3) * W) | 0, y = 26 + ((nz(k, 9) * (H - 30)) | 0), ph = (T * .8 + nz(k, 5)) % 1; if (ph < .3) px(x, y, ph < .15 ? 3 : 1, 1, w === 5 ? '#FCFC78' : w === 2 ? '#5C4C40' : '#FCFCFC'); } }      // reflets qui scintillent
 // ---- un phare sur la côte, dans « Cap sur le nombre »
 const LIGHTH = mkSpr(["..kkk..", ".kyyyk.", ".kkkkk.", "..krk..", "..kwk..", "..krk..", ".kwwwk.", ".krrrk.", ".kwwwk.", ".krrrk.", "kkkkkkk"], { k: '#141414', y: '#F8D800', r: '#D82800', w: '#FCFCFC' });
-function cebLighthouse() { if (!CEB.on || MIR) return; const k = Math.min(1, U / 10); if (k < .4) return; const x = Math.round(50 * LS), yb = sy(SKIN ? Math.min(.75, landH(x) * .45) : landH(x)) + 1, w = Math.round(LIGHTH.w * k * 1.4), h = Math.round(LIGHTH.h * k * 1.4);
+function cebLighthouse() { if (!CEB.on || MIR || CEB.w !== 0) return; const k = Math.min(1, U / 10); if (k < .4) return; const x = Math.round(50 * LS), yb = sy(SKIN ? Math.min(.75, landH(x) * .45) : landH(x)) + 1, w = Math.round(LIGHTH.w * k * 1.4), h = Math.round(LIGHTH.h * k * 1.4);
   if (yb < HUD || yb - h > H) return; ctx.drawImage(LIGHTH.c, x - (w >> 1), yb - h, w, h);
   const a = (T * 1.6) % 6.2832, yl = yb - h + Math.round(2 * k * 1.4), len = Math.round(40 * k); if (Math.cos(a) > 0) { ctx.globalAlpha = .35 * Math.cos(a); ctx.fillStyle = '#F8F878'; for (let i = 3; i < len; i++) ctx.fillRect(x + i, yl - Math.round(i * .12), 1, 1 + Math.round(i * .25)); ctx.globalAlpha = 1; }
   else { ctx.globalAlpha = .35 * -Math.cos(a); ctx.fillStyle = '#F8F878'; for (let i = 3; i < len; i++) ctx.fillRect(x - i, yl - Math.round(i * .12), 1, 1 + Math.round(i * .25)); ctx.globalAlpha = 1; } }
@@ -2363,7 +2364,7 @@ function landShape(hk, cols, extra) {      // un relief à gauche, de forme et d
   return function () { const yb = sy(0) + 1; if (yb < HUD || sy(3.5) > H) return; const k = Math.min(1, U / 10);
     for (let x = 0; x < Math.ceil(58 * LS); x++) { const h = hk(x), yt = sy(h); if (yt >= yb) continue; ctx.fillStyle = cols[1]; ctx.fillRect(x, yt, 1, yb - yt); if (((x >> 2) & 1) && yb - yt > 4) { ctx.fillStyle = cols[2]; ctx.fillRect(x, yt + 3, 1, yb - yt - 3); }
       ctx.fillStyle = cols[0]; ctx.fillRect(x, yt, 1, Math.min(2, yb - yt)); ctx.fillStyle = BLACK; ctx.fillRect(x, yt - 1, 1, 1); }
-    if (k >= .4 && extra) extra(k); }; }
+    if (k >= .4 && extra) extra(k); cebProps(hk); }; }
 const spr2 = (sp, x, v, k) => { const w = Math.round(sp.w * k), h = Math.round(sp.h * k); ctx.drawImage(sp.c, Math.round(x - w / 2), sy(v) - h + 1, w, h); };
 // petits dessins propres aux planètes
 const STALAG = mkSpr(["..k..", ".kgk.", ".kgk.", "kgGgk", "kgGgk", "kgggk"], { k: '#1C1410', g: '#7C6C5C', G: '#A89480' });
@@ -2408,7 +2409,7 @@ Object.assign(CEBSK, {
     floor: ['#302020', '#201414'], waves: '#FCE070',
     sub: [[CLOUDS[0], [SMOKE]], [CLOUDS[1], [SMOKE]], [CLOUDS[2], [SMOKE]], [CLOUDS[3], [SMOKE]], [CLOUDS[4], [SMOKE]], [BIRD[0], EMBER], [PLANE[0], null], [ISS, null],
       [FISH[0], RC(FISH[0], toward('#FCE070', .5))], [FISH[2], RC(FISH[2], toward('#F87800', .4))], [JELLY[0], RC(JELLY, toward('#FCFCC8', .5))], [OCTO[0], RC(OCTO, toward('#A82000', .3))], [MONSTER, RC(MONSTER, toward('#580C04', .2))]],
-    land: landShape(x => landH(x) * .9, ['#5C1C10', '#2C2020', '#201414'], null),
+    land: landShape(x => Math.min(1.5, landH(x) * .55), ['#3C2830', '#201418', '#180C10'], null), noMagma: true,
     deco() { if (U < 5) return; for (let i = 0; i < 14; i++) { const x = (nz(i, 7) * W) | 0, v = ((T * .6 + nz(i, 8) * 14) % 14), y = sy(v); if (y > HUD && y < H) { ctx.fillStyle = i % 3 ? '#F87800' : '#FCE070'; ctx.fillRect(x + Math.round(Math.sin(T + i) * 3), y, 1, 1); } } } },      // braises qui montent
   6: {      // Abyssa : l'océan profond sous un ciel d'orage ; épave, créatures lumineuses
     bands: ['#000008', '#04060C', '#0A0E18', '#1C2430', '#0C2840', '#081C30', '#041424', '#020C18', '#000408'],
@@ -2487,6 +2488,22 @@ for (const w in VAR) { const V = VAR[w], sk = CEBSK[w]; if (!sk) continue;
   sk.wall = V.wall; sk.space = V.space; sk.under = V.under; if (V.pat) sk.pat = [[-33, mkPat(V.pat, [V.pat, '#000000', V.pat, '#FCFCFC'], 90)], PAT[1], PAT[2]]; else sk.pat = [[-33, PAT[2][1]], PAT[1], PAT[2]];
   const L = sk.land; sk.land = L; }
 function drawUnder(k) { if (!SKIN || !SKIN.under) return; for (const [sp, x, v] of SKIN.under) { const s = Array.isArray(sp) ? sp[((T * 2) | 0) % sp.length] : sp, w = Math.round(s.w * k * 1.6), h = Math.round(s.h * k * 1.6), y = sy(v); if (y > HUD - 20 && y < H + 20) ctx.drawImage(s.c, Math.round(x - w / 2), y - (h >> 1), w, h); } }
+// ---- sur la côte de chaque planète, ses propres objets (le phare n'est que sur Lagonia) ; et à l'arrivée de chaque carte, un repère différent
+const HUT = mkSpr(["....kk....", "...kyyk...", "..kyYyyk..", ".kyyyyYyk.", "kkkkkkkkkk", ".kbbkkbbk.", ".kbbkdbbk.", ".kbbkdbbk."], { k: '#2C1C10', y: '#C8A048', Y: '#E8C870', b: '#8C5C30', d: '#1C1008' });
+const MINE = mkSpr(["kkkkkkkkkk", "kbkkkkkkbk", "kbk....kbk", "kbk....kbk", "kbk....kbk", "kbk.yy.kbk"], { k: '#1C1410', b: '#8C6C3C', y: '#F8D800' });
+const MILL = [mkSpr(["w...w...", ".w.w....", "..k.....", ".w.w....", "w..kw...", "...kk...", "..kbbk..", "..kbbk..", ".kbbbbk."], { w: '#E8E8F0', k: '#3C3028', b: '#C8B8A0' }), mkSpr(["...w....", "...w....", "wwwkwww.", "...w....", "...kw...", "...kk...", "..kbbk..", "..kbbk..", ".kbbbbk."], { w: '#E8E8F0', k: '#3C3028', b: '#C8B8A0' })];
+const DOME = mkSpr(["....kkk....", "..kkcccckk.", ".kcCcccccck", "kcCccccccck", "kkkkkkkkkkk", ".k.k...k.k."], { k: '#3C4858', c: '#A8C8E0', C: '#E8F8FC' });
+const RADAR = mkSpr(["k....k", ".kwwk.", "..kk..", "...k..", "...k..", "..kkk."], { k: '#3C4858', w: '#D8E4F0' });
+const OBSID = mkSpr(["..k...k..", "..kk.kGk.", ".kGk.kgk.", ".kgkkkgk.", "kgggkgggk", "kgGgkggGk"], { k: '#080404', g: '#2C1C24', G: '#7C4C6C' });
+const BUOY = mkSpr(["..y..", ".kyk.", ".krk.", ".kwk.", "kkrkk", "kbbbk"], { k: '#141414', y: '#F8D800', r: '#D82800', w: '#FCFCFC', b: '#3C5CA8' });
+const ARCH = mkSpr(["..kkkkk..", ".kgggggk.", "kggk.kggk", "kgk...kgk", "kgk...kgk", "kgk.y.kgk"], { k: '#1C1410', g: '#7C6C5C', y: '#F8D800' });
+const FLAG = mkSpr(["k.......", "krrrr...", "krrrrr..", "krrrr...", "k.......", "k.......", "k.......", "kkk....."], { k: '#2C2C2C', r: '#58D858' });
+const CORE = [mkSpr(["...y...", "..yYy..", ".yYwYy.", "yYwwwYy", ".yYwYy.", "..yYy..", "...y..."], { y: '#F87800', Y: '#F8D800', w: '#FCFCE0' }), mkSpr(["...o...", "..yYy..", ".yYwYy.", "oYwwwYo", ".yYwYy.", "..yYy..", "...o..."], { y: '#F8B800', Y: '#FCE070', w: '#FCFCFC', o: '#F87800' })];
+const CHESTE = mkSpr(["..kkkkk..", ".kyyyyyk.", "kyyyYyyyk", "kkkkykkkk", "kbbbbbbbk", "kbbbbbbbk", "kkkkkkkkk"], { k: '#1C1008', y: '#F8B800', Y: '#FCFC78', b: '#8C5428' });
+const BIGX = mkSpr(["....c....", "...cCc...", "..cCwCc..", "..cCCCc..", ".cCCcCCc.", ".cCcccCc.", "ccccccccc"], { c: '#9C70D0', C: '#E0C8F8', w: '#FCFCFC' });
+const CEBEND = [null, BUOY, ARCH, FLAG, RADAR, CORE, CHESTE, BIGX, null, FLAG, null];
+const CEBPROP = { 1: [[HUT, 30]], 2: [[MINE, 28]], 3: [[MILL, 26]], 4: [[DOME, 22], [RADAR, 40]], 5: [[OBSID, 16], [OBSID, 36]], 6: [], 7: [] };
+function cebProps(hk) { if (!CEB.on || MIR) return; const k = Math.min(1, U / 10); if (k < .4) return; for (const [sp, xx] of CEBPROP[CEB.w] || []) { const s = Array.isArray(sp) ? sp[((T * 3) | 0) % sp.length] : sp, x = Math.round(xx * LS); spr2(s, x, hk(x), k * 1.3); } }
 function cebView(v) { CEB.view = v; document.body.classList.toggle('cebmap', v !== 'level'); cebLabel(); }
 function cebLabel() { $('clv').textContent = CEB.view === 'world' ? 'Carte' : CEBW[CEB.w].name[0] + CEBW[CEB.w].name.slice(1).toLowerCase(); $('cmap').style.visibility = CEB.view === 'world' ? 'hidden' : ''; }
 function cebMsg(txt, ok) { const m = $('cebmsg'); m.textContent = txt; m.classList.toggle('on', !!txt); m.classList.toggle('ko', !ok); }
@@ -2611,7 +2628,7 @@ function cebDraw() {
   for (const id in GN) { if (!cebVis(w, id)) continue; const kind = GN[id][2], [x, y] = cebP(id), op = cebOpen(w, id), cl = S.cl[id], hot = op && !cl && blink;
     if (kind === 'n') num++;
     if (kind === 'start') { disc(x, y, 6, BLACK); disc(x, y, 4, '#FCFCFC'); disc(x, y, 2, '#F83800'); continue; }      // le point de départ, comme le 0 de la droite
-    if (kind === 'end') { cebLight(x, y, cl ? '#58D858' : op ? '#F83800' : '#7C7C7C', !!cl || hot); continue; }
+    if (kind === 'end') { const e = CEBEND[w]; if (!e) cebLight(x, y, cl ? '#58D858' : op ? '#F83800' : '#7C7C7C', !!cl || hot); else { const sp = Array.isArray(e) ? e[((T * 3) | 0) % e.length] : e, sc = 2; if (hot) disc(x, y, 12, '#FCFCFC'); ctx.drawImage(sp.c, x - sp.w * sc / 2, y - sp.h * sc + 6, sp.w * sc, sp.h * sc); if (cl) { px(x + 8, y - 4, 2, 2, BLACK); px(x + 10, y - 6, 2, 2, BLACK); px(x + 6, y - 6, 2, 2, BLACK); } } continue; }
     if (cl) { cebPanel(x, y, CG); px(x - 4, y, 2, 2, BLACK); px(x - 2, y + 2, 2, 2, BLACK); px(x, y, 2, 2, BLACK); px(x + 2, y - 2, 2, 2, BLACK); continue; }
     const fill = !op ? '#7C7C7C' : hot ? '#FCFCFC' : { n: '#F8B800', short: '#F8D800', bonus: '#F878B8', trapT: '#F83800', trapR: '#F87800', secret: '#B870F8' }[kind];
     if (kind === 'n') cebPanel(x, y, fill, String(num));
