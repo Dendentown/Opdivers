@@ -169,7 +169,7 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 18 h 50</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 9 déc. 2026, 19 h 00</div>
 </div>
 <script>
 "use strict";
@@ -1584,9 +1584,9 @@ function drawHUD() {
           x = put(st, x, opD && cs.demo && cs.demo.u === it[6] && ((T * 5) | 0) % 2 ? WHITE : c, it[5]);
           if (opD) { hs.push({ x0: x0 - 2 * k, x1: x + 2 * k, y0: y - 2, y1: y + h - 2, op: it[6] }); g.fillStyle = c; const uy = Math.round(y + 8 * k); for (let ux = Math.round(x0 + 4 * k); ux < x - 5 * k; ux += 2 * d) g.fillRect(ux, uy, d, d); }
           if (g === cx && cs.phase === 'edit' && li === 0) { if (!edX.length) edX.push(x0); edX.push(x); }
-          if (!sid && it[5] && it[6] !== undefined && cs.phase !== 'edit' && fracWhy(it[6], lines)) { g.fillStyle = c; const uy = Math.round(y + 13 * k); for (let ux = Math.round(x0 + 12 * k); ux < x - 7 * k; ux += 2 * d) g.fillRect(ux, uy, d, d);
-            hs.push({ x0, x1: x, y0: y - 5 * k, y1: y + 13 * k, fr: it[6] }); }
-          if (sid && cs.phase !== 'edit') { hs.push({ x0, x1: x, y0: y - 2, y1: y + h - 2, sid }); if (!it[9]) { g.fillStyle = c; const uy = Math.round(y + (it[5] ? 13 : 8) * k); for (let u = x0; u < x - 2 * k; u += 2 * k) g.fillRect(Math.round(u), uy, d, d); } }      /* pas de pointillés sous les résultats d'une suite de × et ÷ */
+          if (!sid && it[5] && it[6] !== undefined && cs.phase !== 'edit' && fracWhy(it[6], lines)) {      /* plus de pointillés sous les résultats : tout nombre se touche */
+            hs.push({ x0, x1: x, y0: y - 5 * k, y1: y + 13 * k, fr: it[6], num: it[8] }); }
+          if (sid && cs.phase !== 'edit') { hs.push({ x0, x1: x, y0: y - 2, y1: y + h - 2, sid }); }      /* pas de pointillés sous les résultats d'une suite de × et ÷ */
           else if (it[8] && cs.phase !== 'edit' && !(it[5] && fracWhy(it[6], lines))) hs.push({ x0, x1: x, y0: y - 2, y1: y + h - 2, num: it[8] });      /* tout nombre est touchable : on voit d'où il vient */   if (it[7]) { g.fillStyle = GREY; const uy = Math.round(y + 10 * k), xa = Math.round(x0 + (l[ii - 1] && l[ii - 1][7] ? 0 : k)), xb = Math.round(x - (l[ii + 1] && l[ii + 1][7] ? 0 : 2 * k)); g.fillRect(xa, uy, xb - xa, d); if (!(l[ii - 1] && l[ii - 1][7])) g.fillRect(xa, uy - d, d, d); if (!(l[ii + 1] && l[ii + 1][7])) g.fillRect(xb - d, uy - d, d, d); } });
         y += h; }); return hs; };
     const sc = sc0, Wp = Math.max(60, sc.clientWidth - 10), big = Math.max(1.5, Math.min(Wp / 83, sc.clientHeight / 40));   // au moins trois lignes visibles
@@ -2477,16 +2477,18 @@ for (const el of document.querySelectorAll('#pad button')) el.onclick = () => ca
       const tk = cs.toks[c - 1]; if (tk && tk.t === 'n' && !tk.edit && Number.isInteger(tk.v) && Math.abs(tk.v) < 1000) { tk.s = String(Math.abs(tk.v)); tk.neg = tk.v < 0; tk.edit = true; delete tk.v; }      // le nombre juste avant la barre redevient modifiable
       cs.caret = c >= cs.toks.length ? null : c; caretT = T; beep(1000, .03, .03); return; }
     const top = wins[wins.length - 1], best = top ? near(top.hits, px, py) : near(hits, px - (cc.offsetLeft - scr.offsetLeft) + scr.scrollLeft, py + scr.scrollTop);
-    if (best && best.num) { const nm = best.num, same = cs.flash && cs.flash.byNum === nm.u;      /* un nombre touché : tout ce dont il vient, et ce qu'il devient, clignote sur toutes les lignes ; on retouche pour arrêter */
+    if (best && best.fr !== undefined) { cs.fracView = best.fr; const nm = best.num;      /* une fraction touchée : la fenêtre de sa réduction s'ouvre, et tout ce qu'elle représente clignote sur les autres lignes ; fermer la fenêtre n'arrête pas le clignotement */
+      if (nm) { const src = { us: [nm.u], extra: [], row: nm.row, val: nm.val }, rel = related(src); cs.flash = { list: rel.list, us: rel.us, row: nm.row, src, t: Infinity, byNum: nm.u }; } beep(1200, .05, .04, 0, 'triangle'); }
+    else if (best && best.num) { const nm = best.num, same = cs.flash && cs.flash.byNum === nm.u;      /* un nombre touché : tout ce dont il vient, et ce qu'il devient, clignote sur toutes les lignes ; on retouche pour arrêter */
       if (same) cs.flash = null; else { const src = { us: [nm.u], extra: [], row: nm.row, val: nm.val }, rel = related(src); cs.flash = { list: rel.list, us: rel.us, row: nm.row, src, t: Infinity, byNum: nm.u }; } beep(1200, .05, .04, 0, 'triangle'); }
     else if (best && best.op !== undefined) { const dd = cs.demos[best.op]; cs.demo = cs.demo && cs.demo.u === best.op ? null : { u: best.op, g: seqStage(dd.seq, dd.i), t0: T, fit: true }; if (cs.demo) cs.demo.g.ci = nextCi; pan = 0; beep(1200, .05, .04, 0, 'triangle'); }      /* le tracé du drone pour cette opération repasse en boucle ; on retouche le signe pour l'arrêter */
-    else if (best && best.fr !== undefined) { cs.fracView = best.fr; beep(1200, .05, .04, 0, 'triangle'); }
     else if (cs.fracView != null) { cs.fracView = null; beep(800, .05, .04, 0, 'triangle'); }
     else if (best) { cs.noSnap = false; cs.snapKeep = null; cs.view.push(best.sid); beep(1200, .05, .04, 0, 'triangle');
       const mt = cs.subMeta[best.sid], impS = mt && mt.row && mt.row.K[mt.i0] && mt.row.K[mt.i0].imp;      /* résultat d'une multiplication ou d'une division d'une suite : l'opération qui l'a donné clignote dans le calcul */
       { let row = null, tk = null;      /* vaut pour tout résultat de crochet, pas seulement pour les suites */ for (const r of cs.hist.concat(...Object.values(cs.subs))) { const q = r.K.find(k => k.sid === best.sid); if (q) { row = r; tk = q; break; } }
         if (tk && tk.u !== undefined) { const src = { us: [tk.u], extra: [], row, val: tk.v }, rel = related(src); cs.flash = { list: rel.list, us: rel.us, row, src, t: Infinity, bySid: true }; } } }
-    else if (cs.view.length) { cs.noSnap = false; cs.snapKeep = null; if (cs.flash && cs.flash.bySid) cs.flash = null; cs.view.pop(); beep(800, .05, .04, 0, 'triangle'); } });
+    else if (cs.view.length) { cs.noSnap = false; cs.snapKeep = null; if (cs.flash && cs.flash.bySid) cs.flash = null; cs.view.pop(); beep(800, .05, .04, 0, 'triangle'); }
+    else if (cs.flash) { cs.flash = null; beep(800, .05, .04, 0, 'triangle'); } });      /* un toucher à côté : plus rien ne clignote */
   scr.addEventListener('wheel', () => { setTimeout(() => { stick = scr.scrollTop >= over() - 2; }, 50); }, { passive: true });
 }
 $('m-calc').onclick = () => { calc = true; setMode('sum'); calcClear(); };
