@@ -180,7 +180,7 @@
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 19 h 50</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 20 h 10</div>
 </div>
 <script>
 "use strict";
@@ -2348,6 +2348,34 @@ function cebTopImg(w) {      // le terrain est calculé une fois par monde
   for (let k = 0; k < 260; k++) { const x = (r() * (W - 8)) | 0, y = 26 + ((r() * (H - 32)) | 0), v = val(x, y); if (near(x, y)) continue;
     const ok = D[2] === 'any' || (D[2] === 'land' ? v > .7 : D[2] === 'shallow' ? v > .47 && v < .58 : v < .45); if (ok && r() < .45) put(D[0], D[1], x, y); }
   if (w === 0 || w === 1) for (let k = 0; k < 3; k++) { const x = 30 + ((r() * (W - 60)) | 0), y = 40 + ((r() * (H - 60)) | 0); if (val(x, y) < .44 && !near(x, y)) put(["..w...", ".wkw..", "kkkkkk", ".kkkk."], { w: '#FCFCFC', k: '#8C5428' }, x, y); }      // petits voiliers
+  if (w === 0) {      // Lagonia : la carte reprend les décors des niveaux ; près de chaque case, un repère de ce qu'on y trouvera
+    const K = { k: '#1C1008', r: '#C84C0C', R: '#F83800', y: '#F8D800', g: '#2C7C24', G: '#5CB840', s: '#F0DCA0', S: '#FCF0C8', w: '#FCFCFC', b: '#8C5428', d: '#7C3008', B: '#3C8CF0', m: '#A83800' };
+    const IC = [
+      [["....kkkk....", "...krRRrk...", "..krRyyRrk..", ".krrRRRRrrk.", ".krrrrrrrrk.", "krrGrrrrGrrk", "kGGGGrrGGGGk", ".kkkkkkkkkk."], 'land'],      // le volcan
+      [["..SSS...SS..", ".SsssS.SssS.", "SsssssSssssS", "..kyk...SS..", ".kyyyk.SssS.", ".kbbbk......"], 'land'],      // les dunes et la case
+      [["...kyk...", "...kwk...", "...kRk...", "...kwk...", "..kRRRk..", ".kkkkkkk.", "kGGGGGGGk", "krrrrrrrk", ".kmmmmmk."], 'land'],      // la falaise au phare
+      [["..........", "...gGg....", "..gGkGg...", ".SSSkSSS..", "SsssssssS.", ".BSSSSSB.."], 'sea'],      // l'îlot en pleine mer
+      [[".kkkkkkkkk.", "kGGGGGGGGGk", "krrrrrrrrrk", "krrkkkkrrrk", "krk....krrk", "krk....krrk"], 'land'],      // la grotte
+      [["g.g....g.g", ".k..ky..k.", ".k.kyyk.k.", "SSSkbbkSSS", "SsssssssSS", "BBSSSSSBBB"], 'land'],      // la plage de l'est
+      [["....kkkk....", "...kGGGGk...", "..kkrrrrkk..", ".kGGGGGGGGk.", "kkrrrrrrrrkk", "kGGGGGGGGGGk"], 'land'],      // les terrasses
+      [["..k.....k..", ".kGk...kGk.", ".krk.k.krk.", ".krkkGkkrk.", ".krk.r.krk.", "BkrkBrBkrkB"], 'sea'],      // les aiguilles
+      [["....kyk....", "....kwk....", "...krrrk...", "...krrrk...", "..krrrrrk..", ".krrrmrrrk.", "krrrmmmrrrk"], 'land'],      // le piton
+      [["w...w.....", ".w.w...gg.", "..k...gGGg", ".w.w.gGGGg", "w.kbk.GGG.", "..kbk....."], 'land']];      // les collines au moulin
+    const ids = Object.keys(GN).filter(id => id !== 'S'), taken = [];
+    ids.forEach((id, n) => { const [rows, where] = IC[n % 10], [nx, ny] = cebP(id), ww = rows[0].length, hh = rows.length; let best = null;
+      for (const [dx, dy] of [[-24, -23], [24, -23], [-24, 23], [24, 23]]) { const x = nx + dx, y = ny + dy; if (x < 14 || x > W - 14 || y < 36 || y > H - 12 || taken.some(([a, b]) => Math.hypot(x - a, y - b) < 26) || nodes.some(([a, b]) => Math.hypot(x - a, y - b) < 24) || [[-9, 0], [9, 0], [0, -7], [0, 7], [0, 0]].some(([i, j]) => near(x + i, y + j))) continue;
+        const v = val(x, y), sc = where === 'land' ? v : 1 - v; if (!best || sc > best[0]) best = [sc, x, y]; }
+      if (best) { const [, x, y] = best; taken.push([x, y]);
+        if (where === 'land') for (let j = -15; j <= 15; j += 3) for (let i = -18; i <= 18; i += 3) { const d = i * i / 324 + j * j / 225 + (nz(x + i, y + j) - .5) * .3; if (d < 1) { const cx = ((x + i) / 3 | 0) * 3, cy = ((y + j - 22) / 3 | 0) * 3 + 22, v = val(cx + 1, cy + 1); if (v < .66) { g.fillStyle = d < .55 ? p[3] : d < .8 ? p[2] : ((cx + cy) / 3 & 1) ? p[2] : p[1]; g.fillRect(cx, cy, 3, 3); } } }      // une petite île sous le repère
+        rows.forEach((row, jj) => { for (let ii = 0; ii < row.length; ii++) { const col = K[row[ii]]; if (col) { g.fillStyle = col; g.fillRect(x - ww + ii * 2, y - hh + jj * 2, 2, 2); } } }); } });
+    // la mer : rochers, récifs, vagues ; la terre : fleurs et buissons
+    for (let k = 0; k < 400; k++) { const x = 4 + ((r() * (W - 10)) | 0), y = 28 + ((r() * (H - 34)) | 0), v = val(x, y), z = r(); if (near(x, y)) continue;
+      if (v < .4 && z < .12) put(["w.w", ".w."], { w: '#5C94F0' }, x, y);
+      else if (v < .44 && z > .97) put([".kk.", "kmrk", ".kk."], K, x, y);
+      else if (v > .47 && v < .55 && z > .9) put(["p.o", ".p."], { p: '#F87878', o: '#F8B848' }, x, y);
+      else if (v > .72 && z > .93) put(["y"], { y: z > .965 ? '#F8D800' : '#FCFCFC' }, x, y);
+      else if (v > .74 && z < .04) put([".gg.", "gGGg", ".gg."], K, x, y); }
+  }
   return TOPC[w] = c; }
 function cebTop(w) { ctx.drawImage(cebTopImg(w), 0, 0); const p = TOP[w];
   for (let k = 0; k < 14; k++) { const x = (nz(k, 3) * W) | 0, y = 26 + ((nz(k, 9) * (H - 30)) | 0), ph = (T * .8 + nz(k, 5)) % 1; if (ph < .3) px(x, y, ph < .15 ? 3 : 1, 1, w === 5 ? '#FCFC78' : w === 2 ? '#5C4C40' : '#FCFCFC'); } }      // reflets qui scintillent
