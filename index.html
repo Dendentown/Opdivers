@@ -182,7 +182,7 @@
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
   <button class="wide" id="m-hz">Affichage : vertical ⇅</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 0 h 45</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 0 h 50</div>
 </div>
 <script>
 "use strict";
@@ -3287,7 +3287,7 @@ const MOONSK = Object.assign({}, DESSK, { moon: true, waves: '#D8D8E0',
   rock: [[-1e9, '#5C5C68', '#4C4C58']], floor: ['#4C4C58', '#3C3C48'],
   core: [[1.3, '#8C68E8', .35], [1.1, '#B090F8', 1], [.94, '#D0C0FC', 1], [.64, '#F0E8FC', 1], [.3, '#FCFCFC', 1]] });
 MOONSK.pat = [[-33, mkPat('#4C4C58', ['#3C3C48', '#5C5C68', '#3C3C48', '#8C8C98'], 90)], [PAT[1][0], mkPat('#3C3C4C', ['#2C2C3C', '#4C4C5C', '#2C2C3C', '#6C6C80'], 90)], [PAT[2][0], mkPat('#2C2840', ['#1C1830', '#3C3850', '#1C1830', '#5C5080'], 90)]];
-CEBSK[3] = MOONSK; CEBW[3].name = 'SELENIA'; CEBW[3].veh = 'drill'; CEBEND[3] = MINE;
+CEBSK[3] = MOONSK; CEBW[3].name = 'SELENIA'; CEBW[3].veh = 'drill'; CEBEND[3] = [mkSpr(["......k......", ".....kRk.....", "..k..kRrk.k..", ".kEk.krrk.kBk", ".kEekkrrkkBbk", "kVkeekrrkbbkk", "kVvkkkrrkkkyk", "kvvkyYkkkYyyk", ".kkkkkkkkkkk."], { k: '#14141C', r: '#E84848', R: '#F8A0A0', e: '#3CC878', E: '#A8F4C8', b: '#58A8F8', B: '#C8E4FC', v: '#8C68E8', V: '#D0C0FC', y: '#F8D048', Y: '#FCEC98', w: '#FCFCFC' }), mkSpr(["......k......", ".....kwk.....", "..k..kRrk.k..", ".kwk.krrk.kBk", ".kEekkrrkkBbk", "kVkeekrrkbbkk", "kVvkkkrrkkkyk", "kvvkyYkkkYyyk", ".kkkkkkkkkkk."], { k: '#14141C', r: '#E84848', R: '#F8A0A0', e: '#3CC878', E: '#A8F4C8', b: '#58A8F8', B: '#C8E4FC', v: '#8C68E8', V: '#D0C0FC', y: '#F8D048', Y: '#FCEC98', w: '#FCFCFC' }), mkSpr(["......k......", ".....kRk.....", "..k..kRrk.k..", ".kEk.krrk.kBk", ".kEekkrrkkBbk", "kVkeekrrkbbkk", "kVvkkkrrkkkyk", "kvvkyYkkkYyyk", ".kkkkkkkkkkk."], { k: '#14141C', r: '#E84848', R: '#F8A0A0', e: '#3CC878', E: '#A8F4C8', b: '#58A8F8', B: '#C8E4FC', v: '#8C68E8', V: '#D0C0FC', y: '#F8D048', Y: '#FCEC98', w: '#FCFCFC' }), mkSpr(["......k......", ".....kRk.....", "..k..kRrk.k..", ".kEk.krrk.kwk", ".kEekkrrkkBbk", "kVkeekrrkbbkk", "kwvkkkrrkkkyk", "kvvkyYkkkYyyk", ".kkkkkkkkkkk."], { k: '#14141C', r: '#E84848', R: '#F8A0A0', e: '#3CC878', E: '#A8F4C8', b: '#58A8F8', B: '#C8E4FC', v: '#8C68E8', V: '#D0C0FC', y: '#F8D048', Y: '#FCEC98', w: '#FCFCFC' })];      /* sur la carte de Selenia, l'arrivée est un bouquet de minéraux : un grand rubis entouré d'émeraude, de saphir, d'améthyste et d'or, qui scintille */
 TOP[3] = ['#3C3C48', '#4C4C58', '#7C7C88', '#A8A8B4', '#9898A4', 'crater']; PLP[3] = [['#D8D8E0', '#A8A8B4', '#6C6C78'], ['#8C8C98', '#6C6C78', '#4C4C58'], .5, 4];
 // ---- l'ambiance des zones spéciales (pour l'instant sur la Terre) : le même monde, avec des éléments qui annoncent le genre de la zone
 function mkHeartSpr(n, fill, hi, dk) { const c = document.createElement('canvas'); c.width = n; c.height = n; const g = c.getContext('2d'), inH = (i, j) => { const x = (i + .5 - n / 2) / (n * .4), y = -(j + .5 - n * .55) / (n * .4); return Math.pow(x * x + y * y - 1, 3) - x * x * y * y * y <= 0; };
