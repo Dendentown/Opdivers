@@ -182,7 +182,7 @@
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
   <button class="wide" id="m-hz">Affichage : vertical ⇅</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 22 h 15</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 22 h 20</div>
 </div>
 <script>
 "use strict";
@@ -3227,8 +3227,9 @@ function cebLose(txt) {      // une vie perdue ; plus de vies : on recommence le
   cebSave(); }
 function cebJudge(v) {      // le véhicule est arrivé : a-t-on trouvé le nombre visé ?
   if (CEB.coin) { const S = cebWS(CEB.w), id = CEB.node, n = CEB.coin.c.length, got = CEB.coin.c.filter(c => c.st >= 2).length, key = CEB.w + id; CEB.judged = true; CEB.ok = Math.abs(v - CEB.cur[0]) < 1e-9; CEB.backT = performance.now() + 3200;
-    if (!CEB.ok) return cebLose('Arrivée manquée : tu trouves ' + lab(v));
-    const cb = CEB.st.cb = CEB.st.cb || {}, extra = Math.max(0, got - (cb[key] || 0)), gain = extra + cebEarn(CEB.w, id); cb[key] = Math.max(cb[key] || 0, got); S.cl[id] = 1; CEB.st.coins = (CEB.st.coins || 0) + extra;
+    const cb = CEB.st.cb = CEB.st.cb || {}, extra = Math.max(0, got - (cb[key] || 0));
+    if (!CEB.ok) { cb[key] = Math.max(cb[key] || 0, got); CEB.st.coins = (CEB.st.coins || 0) + extra; return cebLose('Arrivée manquée' + (extra ? ' · +' + extra + ' pièce' + (extra > 1 ? 's' : '') + ' gardée' + (extra > 1 ? 's' : '') : '')); }      // les pièces ramassées sont gagnées, même si l'on manque l'arrivée
+    const gain = extra + cebEarn(CEB.w, id); cb[key] = Math.max(cb[key] || 0, got); S.cl[id] = 1; CEB.st.coins = (CEB.st.coins || 0) + extra;
     cebMsg(got === n ? 'Toutes les pièces ! +' + gain : got + ' pièce' + (got > 1 ? 's' : '') + ' sur ' + n + (gain ? ' · +' + gain : ''), got === n); [523, 659, 784, 1047].forEach((f, k) => beep(f, .12, .05, .2 + k * .12, 'triangle')); cebSave(); return; }
   if (CEB.pred) { const S = cebWS(CEB.w), g = CEB.pred.guess; CEB.judged = true; CEB.ok = g === Math.round(v); CEB.backT = performance.now() + 3000;
     if (CEB.ok) { cebEarn(CEB.w, CEB.node); S.cl[CEB.node] = 1; CEB.heart = { v: Math.round(v), t: T, st: 0 }; CEB.backT = performance.now() + 4200; cebMsg('Bien vu : ' + lab(Math.round(v)) + ' !', true); [523, 659, 784, 1047].forEach((f, n) => beep(f, .12, .05, .2 + n * .12, 'triangle')); cebSave(); }
