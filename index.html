@@ -182,7 +182,7 @@
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
   <button class="wide" id="m-hz">Affichage : vertical ⇅</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 21 h 25</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 21 h 30</div>
 </div>
 <script>
 "use strict";
@@ -2258,18 +2258,21 @@ function hzBrackets() {      // les mêmes crochets qu'à la verticale, couchés
   for (let i = 1; i < zs.length; i++) { ctx.globalAlpha = .38; ctx.fillStyle = '#000'; around(zs[i], zs[i - 1], F); }
   zs.forEach((z, i) => { ctx.globalAlpha = i === zs.length - 1 ? .13 : .05; ctx.fillStyle = z.c; ctx.fillRect(z.x0, z.y0, z.x1 - z.x0, z.y1 - z.y0); ctx.globalAlpha = 1; brPair(z); }); }
 function hzClosing() { const q = cs.closing, t = (T - q.t0) / .45; if (t >= 1) { cs.closing = null; return; } const e = t * t, xr = hzX(q.O + q.v), x0 = hzX(q.O + q.lo - 2.4), x1 = hzX(q.O + q.hi + 2.4); brPair({ x0: Math.round(x0 + (xr - 7 - x0) * e), x1: Math.round(x1 + (xr + 7 - x1) * e), y0: Math.round(6 + (GY - 40 - 6) * e), y1: Math.round(H - 6 + (GY + 8 - H + 6) * e), c: q.c }); }
-let hzSnd = { t: 0, wat: null, amb: 3 };
-function hzSound(dt) { if (!HZON() || (CEB.on && CEB.view !== 'level')) return; const wat = hWater(Math.max(0, pos + ORG)), mv = run && run.stage === 'move' && form !== 'scan';
-  if (hzSnd.wat !== null && wat !== hzSnd.wat && run) { puff = .3; if (wat) { [520, 390, 290, 210].forEach((f, i) => beep(f, .07, .05, i * .04, 'sine')); beep(1400, .04, .02, .05, 'triangle'); }      // plouf : la voiture devient bateau
-    else { beep(90, .12, .05, 0, 'sawtooth'); beep(130, .1, .05, .1, 'sawtooth'); beep(180, .12, .05, .2, 'sawtooth'); } }      // le moteur démarre : le bateau devient voiture
-  hzSnd.wat = wat;
-  if (mv) { hzSnd.t -= dt; if (hzSnd.t <= 0) { if (wat) { hzSnd.t = .16; beep(70 + (((T * 6) | 0) % 2) * 12, .09, .035, 0, 'triangle'); } else { hzSnd.t = .07; beep(105 + 18 * Math.sin(T * 9), .06, .022, 0, 'sawtooth'); } } }      // teuf-teuf du bateau, ronron de la voiture
-  hzSnd.amb -= dt; if (hzSnd.amb <= 0 && !run) { hzSnd.amb = 5 + Math.random() * 6; const B = BIOMES[hBiome(Math.max(0, cam))];
-    if (B.eau) { if (Math.random() < .5) { beep(1500, .09, .02, 0, 'triangle'); beep(1250, .14, .02, .1, 'triangle'); } else [0, 1, 2, 3].forEach(i => beep(180 - i * 25, .18, .012, i * .12, 'sine')); }      // une mouette, ou une vague
-    else if (B.nom === 'jungle' || B.nom === 'forêt') { beep(2100, .05, .015, 0, 'sine'); beep(2500, .05, .015, .08, 'sine'); beep(2100, .07, .015, .16, 'sine'); }      // un oiseau
-    else if (B.nom === 'village') { beep(330, .2, .02, 0, 'triangle'); beep(262, .3, .02, .22, 'triangle'); }      // une cloche
-    else if (B.nom === 'volcan') [0, 1, 2].forEach(i => beep(55 + i * 6, .3, .04, i * .2, 'sawtooth'));      // le volcan gronde
-    else [0, 1, 2, 3].forEach(i => beep(3200, .03, .01, i * .07, 'square')); } }      // des grillons
+let hzSnd = { wat: null, amb: 3 };
+function hzSound(dt) {      // pas de bruit de moteur : ce sont les paysages qui font des sons, là où se trouve le véhicule
+  if (!HZON() || (CEB.on && CEB.view !== 'level')) return; const v = Math.max(0, cs.stack.length ? cs.stack[0].ORG + cs.stack[0].pos : pos + ORG), wat = hWater(v);
+  if (hzSnd.wat !== null && wat !== hzSnd.wat && run) puff = .3; hzSnd.wat = wat;
+  hzSnd.amb -= dt; if (hzSnd.amb > 0) return; hzSnd.amb = 3 + Math.random() * 4; const nm = BIOMES[hBiome(v)].nom, r = Math.random(), B = (f, d, vol, w, ty) => beep(f, d, vol, w, ty);
+  if (nm === 'mer') { if (r < .5) { B(1500, .09, .02, 0, 'triangle'); B(1250, .14, .02, .1, 'triangle'); B(1450, .08, .015, .32, 'triangle'); } else [0, 1, 2, 3].forEach(i => B(190 - i * 26, .2, .012, i * .13, 'sine')); }      // mouettes, vagues
+  else if (nm === 'lac') { if (r < .5) { B(420, .07, .025, 0, 'square'); B(390, .09, .025, .12, 'square'); } else { B(900, .04, .02, 0, 'sine'); B(1300, .05, .015, .05, 'sine'); } }      // un canard, un poisson qui saute
+  else if (nm === 'banquise') { if (r < .5) [0, 1, 2].forEach(i => B(2400 - i * 300, .12, .012, i * .1, 'sine')); else { B(160, .1, .03, 0, 'triangle'); B(120, .16, .03, .12, 'triangle'); } }      // le vent qui siffle, la glace qui craque
+  else if (nm === 'forêt') { if (r < .5) { B(2100, .05, .015, 0, 'sine'); B(2500, .05, .015, .08, 'sine'); B(2100, .07, .015, .16, 'sine'); } else [0, 1, 2, 3].forEach(i => B(700, .03, .02, i * .09, 'square')); }      // un oiseau, un pic-vert
+  else if (nm === 'jungle') { if (r < .5) [0, 1, 2, 3].forEach(i => B(600 + (i % 2) * 300, .07, .02, i * .1, 'triangle')); else { B(1800, .1, .015, 0, 'sawtooth'); B(2300, .12, .015, .12, 'sawtooth'); } }      // un singe, un perroquet
+  else if (nm === 'savane') { if (r < .4) { B(110, .25, .035, 0, 'sawtooth'); B(90, .35, .035, .25, 'sawtooth'); } else [0, 1, 2, 3, 4].forEach(i => B(3200, .03, .01, i * .07, 'square')); }      // un rugissement lointain, des grillons
+  else if (nm === 'désert') { if (r < .5) [0, 1, 2, 3].forEach(i => B(300 + i * 40, .25, .01, i * .15, 'sine')); else [0, 1, 2, 3, 4, 5].forEach(i => B(2600, .02, .012, i * .05, 'square')); }      // le vent sur les dunes, un serpent à sonnette
+  else if (nm === 'montagne') { if (r < .5) { B(660, .3, .02, 0, 'sine'); B(660, .3, .008, .45, 'sine'); } else { B(1700, .2, .015, 0, 'triangle'); B(1300, .3, .015, .2, 'triangle'); } }      // un écho, un aigle
+  else if (nm === 'village') { if (r < .5) { B(330, .2, .02, 0, 'triangle'); B(262, .3, .02, .22, 'triangle'); } else { B(180, .12, .03, 0, 'sawtooth'); B(150, .3, .03, .12, 'sawtooth'); } }      // une cloche, une vache
+  else if (nm === 'volcan') [0, 1, 2].forEach(i => B(55 + i * 6, .3, .04, i * .2, 'sawtooth')); }      // le volcan gronde
 function hzErr() {      // une étape donnerait un nombre négatif : le calcul s'arrête
   hzE = { t: T }; run = null; segs = []; ends = []; drone.on = false; cs.wait = 0; done = false; beep(330, .15, .05); beep(220, .25, .05, .15);
   if (calc) cs.phase = 'end'; }
