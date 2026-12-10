@@ -83,7 +83,7 @@
   #clv { display: flex; align-items: center; justify-content: center; font: bold 14px "Courier New", monospace; color: #202020; white-space: nowrap; }
   body.calc.ceb #crnd, body.calc.ceb #sv { display: none; } body.cebmap #cpad button[data-k], body.cebpred #cpad button[data-k] { opacity: .3; pointer-events: none; } body.cebpred .kpl { visibility: hidden; } body.cebmap #scr, body.cebmap #gauge, body.cebmap #gaugeH { visibility: hidden; }
   #port { position: relative; } #cebmsg { display: none; position: absolute; right: 30px; bottom: 30px; padding: 4px 8px; background: rgba(0,0,0,.75); border: 2px solid #58F898; color: #58F898; font: bold 13px "Courier New", monospace; text-align: center; white-space: nowrap; pointer-events: none; z-index: 2; }
-  body.ceb.cebcoin #pad { display: grid; } body.ceb.cebcoin #cpad { display: none; } body.cebcoin #pad [data-k="("] { display: none; } body.cebcoin #pad [data-k=")"], body.cebcoin #pad [data-k="x"], body.cebcoin #pad [data-k="/"] { opacity: .3; pointer-events: none; }      /* zone aux pièces : chiffres libres, seulement + et − */
+  body.hz:not(.ceb) #pad [data-k="s"] { opacity: .3; pointer-events: none; } body.ceb.cebcoin #pad { display: grid; } body.ceb.cebcoin #cpad { display: none; } body.cebcoin #pad [data-k="("] { display: none; } body.cebcoin #pad [data-k=")"], body.cebcoin #pad [data-k="x"], body.cebcoin #pad [data-k="/"] { opacity: .3; pointer-events: none; }      /* zone aux pièces : chiffres libres, seulement + et − */
   #cebmsg.ko { border-color: #F8B800; color: #F8B800; } #cebmsg.on { display: block; }
   .kop { background: #F8B800; box-shadow: inset 0 -8px 0 #C84C0C; } .kop:active { box-shadow: inset 0 -2px 0 #C84C0C; }
   .keq { background: #00A800; color: #FCFCFC; box-shadow: inset 0 -8px 0 #006800; } .keq:active { box-shadow: inset 0 -2px 0 #006800; }
@@ -181,7 +181,8 @@
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 20 h 15</div>
+  <button class="wide" id="m-hz">Affichage : vertical ⇅</button>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 20 h 10</div>
 </div>
 <script>
 "use strict";
@@ -1067,7 +1068,7 @@ let digMin = 0, quakeT = 0, quakeNext = 5;
 let amb = null, ambNext = 6;       // ambiance des autres milieux : rafale de vent (air), courant et chant lointain (eau), étoiles filantes (espace)
 function drawGround() {
   if (sy(GROUND) >= H) return;
-  { const yg = sy(GROUND); if (yg > HUD - 8 && yg < H + 8 && !DES()) { for (let x = 0; x < W; x++) { const yt = sy(floorTop(x)); if (yt >= yg) continue;      // le fond n'est pas plat
+  { const yg = sy(GROUND); if (yg > HUD - 8 && yg < H + 8 && !(SKIN && SKIN.desert)) { for (let x = 0; x < W; x++) { const yt = sy(floorTop(x)); if (yt >= yg) continue;      // le fond n'est pas plat
       ctx.fillStyle = MIR ? '#2C3444' : SKIN ? SKIN.floor[1] : '#4A3020'; ctx.fillRect(x, yt, 1, yg - yt + 1); ctx.fillStyle = BLACK; ctx.fillRect(x, yt - 1, 1, 1); ctx.fillStyle = MIR ? '#3C4860' : SKIN ? SKIN.floor[0] : '#5C4030'; ctx.fillRect(x, yt, 1, 1); }
     if (U >= 5 && !MIR) [W - 66, W - 30].forEach((x, i) => { const c = CRAB[((T * 3 + i) | 0) % 2], xx = x + Math.round(Math.sin(T * .9 + i * 2) * 3); ctx.drawImage(c.c, xx, sy(floorTop(xx + 4)) - c.h + 1); }); } }
   const k = Math.min(1, U / 10), vTop = Math.min(GROUND, vAt(HUD)), vBot = vAt(H);
@@ -1086,7 +1087,7 @@ function drawGround() {
       blob(1.2, BLACK); blob(1, '#3A1410'); blob(.5, '#541C10');
     }
   }
-  if (k >= .4 && MIR) {       // cristaux, coffre enfoui et grande géode
+  if (k >= .4 && MIR && !(SKIN && SKIN.desert)) {       // cristaux, coffre enfoui et grande géode
     const put = (sp, x, v) => { const w = Math.round(sp.w * k), h = Math.round(sp.h * k), y = sy(v); if (y > HUD - 14 && y < H + 14) ctx.drawImage(sp.c, Math.round(x - w / 2), y - (h >> 1), w, h); };
     for (const [x, v, i] of GEMS) put(CRYS[i], x, v);
     put(CHEST, W - 60, -22.5);
@@ -1172,7 +1173,7 @@ function entV(e) {
 
 const BANDS = [ [SPACE, '#000008'], [18.7, '#181878'], [17.4, '#3050C8'], [0, '#5C94FC'],
   [-5, '#0058F8'], [-9, '#0040C0'], [-12, '#002890'], [-15, '#001058'], [-1e9, '#00020C'] ];
-const BANDS2 = ['#000008', '#04082C', '#080C40', '#0C1454', '#0078A0', '#005878', '#003C58', '#002034', '#00060C'], BC = i => MIR ? BANDS2[i] : BANDS[i][1];
+const BANDS2 = ['#000008', '#04082C', '#080C40', '#0C1454', '#0078A0', '#005878', '#003C58', '#002034', '#00060C'], BC = i => MIR ? (SKIN && SKIN.bands2 ? SKIN.bands2[i] : BANDS2[i]) : BANDS[i][1];
 const DXC = 30;                                   // le centre de la Terre est décalé de 30 unités à droite de la droite graduée ; les rayons sont choisis pour que la mer, le fond et chaque strate restent aux mêmes graduations sur la droite
 const ER = 150;                                   // rayon de la Terre : son centre est à -150, on ressort de l'autre côté à -300
 const alt = v => v >= -ER ? v : -2 * ER - v;      // altitude équivalente : de l'autre côté on retrouve la roche, la mer, le ciel puis l'espace (mais un autre paysage)
@@ -1189,10 +1190,10 @@ function disc(cx, cy, r, col) {
 
 // espace lointain : au-dessus de +35 une planète avec ses soucoupes en orbite, puis, bien plus loin, le Soleil : une boule plus grosse que la Terre, de +200 à +600
 const SUN = 200, SUNR = 200;
-function drawCosmos() {
+function drawCosmos(onlySun) {
   const k = Math.min(1, U / 10);
   // planète et soucoupes
-  { const px = Math.round(AX0 + 140 * k), py = sy(40), r = Math.max(2, Math.round(28 * k));   // bien plus grosse que la Lune, à droite
+  if (!onlySun) { const px = Math.round(AX0 + 140 * k), py = sy(40), r = Math.max(2, Math.round(28 * k));   // bien plus grosse que la Lune, à droite
     if (py > HUD - 50 && py < H + 50) {
       const kv = k < 1 ? zsc() : k * VB, ufo = front => { if (vHide()) return; for (let i = 0; i < 2; i++) { const a = T * .9 + i * Math.PI, sn = Math.sin(a); if ((sn > 0) !== front) continue;
         const f = UFO[((T * 6 + i) | 0) % 2], w = Math.max(1, Math.round(f.w * kv * .8)), h = Math.max(1, Math.round(f.h * kv * .8));
@@ -1209,7 +1210,7 @@ function drawCosmos() {
       if (r > 5) { ctx.fillStyle = '#FCFCFC'; ctx.fillRect(px - Math.round(r * .5), py - Math.round(r * .55), Math.max(1, Math.round(r * .3)), 1); ctx.fillRect(px - Math.round(r * .6), py - Math.round(r * .4), 1, Math.max(1, Math.round(r * .25))); }
       ring(true); ufo(true); } }
   // la voiture de l'espace, au-delà du Soleil
-  { const y = sy(CAR_V + Math.sin(T * .5) * .4); if (!vHide() && y > HUD - 30 && y < H + 30) { const kv = k < 1 ? zsc() : k * VB, w = Math.round(60 * kv), h = Math.round(26 * kv);
+  if (!onlySun) { const y = sy(CAR_V + Math.sin(T * .5) * .4); if (!vHide() && y > HUD - 30 && y < H + 30) { const kv = k < 1 ? zsc() : k * VB, w = Math.round(60 * kv), h = Math.round(26 * kv);
       ctx.save(); ctx.translate(Math.round(AX0 + Math.max((132 + Math.sin(T * .23) * 6) * k, 85 * kv)), y); ctx.rotate(-.18 + Math.sin(T * .31) * .07); ctx.drawImage(SPACECAR, -(w >> 1), -(h >> 1), w, h); ctx.restore(); } }
   // Soleil : une boule plus large que le hublot ; ses éruptions (arches et jets) partent du bord, tout autour
   if (sy(SUN - 8) > HUD && sy(SUN + 2 * SUNR + 8) < H) {
@@ -1291,7 +1292,7 @@ function drawMoonPlanet() {
 const offc = document.createElement('canvas'); offc.width = W; offc.height = H; const offx = offc.getContext('2d'); offx.imageSmoothingEnabled = false;
 function drawWorld() {
   ctx.fillStyle = '#000008'; ctx.fillRect(0, 0, W, H);
-  drawStars(); if (DES()) desBack(); else drawCosmos(); if (SKIN && SKIN.space) SKIN.space(); else drawMoonPlanet();
+  drawStars(); if (DES()) { desBack(); drawCosmos(true); } else drawCosmos(); if (SKIN && SKIN.space) SKIN.space(); else drawMoonPlanet();
   const vT = vAt(0), vB = vAt(H), ecx = AX0 + .5 + DXC * U, yc = sy(-ER), main = ctx, o = mod(Math.round(cam * U), 32), flat = U >= 5;      // vu de près, la Terre paraît plate ; la courbure n'apparaît qu'en dézoomant
   // tout est rond : l'air, l'océan et les strates de roche et de lave sont des disques emboîtés autour du centre de la Terre
   const edisc = (v, fill, far, px = 0) => { if (ER + v <= 0) return; const R = (flat ? ER + v : Math.sqrt((ER + v) * (ER + v) + DXC * DXC)) * U - px; /* vu de près : des bandes plates, exactement aux graduations */ ctx.fillStyle = fill;
@@ -1302,14 +1303,14 @@ function drawWorld() {
     if (mir ? vB >= -ER : vT <= -ER) continue;          // cette moitié n'est pas à l'écran
     MIR = mir;
     [[SPACE, 1], [18.7, 2], [17.4, 3], [0, 4], [-5, 5], [-9, 6], [-12, 7], [-15, 8]].forEach(([v, i]) => edisc(v, BC(i), mir));
-    const P = mir ? PAT2 : (SKIN && SKIN.pat) || PAT; let top = GROUND;
+    const P = mir && !(SKIN && SKIN.desert) ? PAT2 : (SKIN && SKIN.pat) || PAT; let top = GROUND;
     for (const [bot, pat] of P) { edisc(top, BLACK, mir); ctx.save(); ctx.translate(0, o); const ycs = yc; { const R = (flat ? ER + top : Math.sqrt((ER + top) * (ER + top) + DXC * DXC)) * U - 1; ctx.fillStyle = pat;
         if (R > 0) for (let y = Math.max(0, mir ? ycs : Math.ceil(ycs - R)); y < Math.min(H, mir ? ycs + R : ycs); y++) { const w = flat ? W : Math.sqrt(R * R - (y + .5 - ycs) * (y + .5 - ycs)); if (flat) ctx.fillRect(0, y - o, W, 1); else if (w >= .5) ctx.fillRect(Math.round(ecx - w), y - o, Math.round(2 * w), 1); } }
       ctx.restore(); top = bot; }
     const camS = cam; ctx = offx; ctx.save(); ctx.clearRect(0, 0, W, H);
     if (mir) { cam = -2 * ER - cam; ctx.translate(0, 2 * CY); ctx.scale(1, -1); }
     if (mir) drawFarSky();      // plus de petit soleil dans le ciel : le vrai Soleil est la grosse boule, loin dans l'espace
-    if (!DES()) drawPlankton(); drawEnts(true); if (!DES()) drawRock(); drawGround(); if (SKIN && !MIR) SKIN.deco(); drawLand(); drawMagma(); drawEnts(false); if (DES()) desFront(); else { drawBubbles(); drawWaves(); } if (!MIR) cebZone();
+    const dsw = !!(SKIN && SKIN.desert); if (!dsw) drawPlankton(); drawEnts(true); if (!dsw) drawRock(); drawGround(); if (SKIN && !MIR) SKIN.deco(); drawLand(); drawMagma(); drawEnts(false); if (dsw) desFront(); else { drawBubbles(); drawWaves(); } if (!MIR) cebZone();
     ctx.restore(); cam = camS; ctx = main;
     ctx.save(); ctx.beginPath(); if (mir) ctx.rect(0, yc, W, 1e5); else ctx.rect(0, yc - 1e5, W, 1e5); ctx.clip();
     for (let x = 0; x < W; x++) { const d = sag(x); if (d === null) continue; const dy = mir ? -d : d;
@@ -1716,7 +1717,7 @@ let srcSid = null;                // crochets d'où viennent les deux termes d'u
 let negB = false;                 // le terme retranché vient d'une suite de × et ÷ qui a déjà fait son demi-tour
 let gdA = false, gdB = false;     // le terme vient d'une suite de × et ÷ : sa flèche est d'abord montrée en sombre transparent, puis le véhicule la complète
 let colA = null, colB = null;     // couleur du crochet d'où vient chaque terme (sinon la flèche est jaune)
-function play(keep, comb) { pan = 0; cs.demo = null; let swT = false;      // keep : dans une suite de calculs, le véhicule repart de là où il est ; comb : le produit ou quotient s'ajoute (ou se retranche) directement
+function play(keep, comb) { pan = 0; hzE = null; cs.demo = null; let swT = false;      // keep : dans une suite de calculs, le véhicule repart de là où il est ; comb : le produit ou quotient s'ajoute (ou se retranche) directement
   if (calc && cs.stack.length) { const tp = cs.stack[cs.stack.length - 1]; if (!tp.out) { tp.out = true; tp.tO = T + (tp.imp ? 0 : .2); if (!tp.imp) { beep(1300, .05, .04, .2, 'triangle'); beep(1750, .07, .04, .26, 'triangle'); } } }   // le drone du crochet ne sort qu'au moment de calculer
   const p0 = keep ? pos : 0; reset(keep); if (!calc) { colA = colB = null; srcSid = null; prodChain = null; quotChain = null; }
   if (calc) colA = colB = null;      /* une seule couleur par niveau : jaune pour le trajet du véhicule, la couleur du crochet à l'intérieur d'un crochet, même quand le nombre vient d'un autre crochet */
@@ -1940,7 +1941,7 @@ function update(dt) {
   drone.door = Math.max(0, Math.min(1, drone.door + (want ? dt : -dt) / .13));
   const dr = snap ? 1 : Math.min(1, dt * 16); drone.x += (tx - drone.x) * dr; drone.v += (tv - drone.v) * dr; drone.dir += (td - drone.dir) * Math.min(1, dt * 12); drone.ang = ta;
   if (drone.on && !flying && !waitQ && drone.home && Math.abs(drone.x - hx) < 1.5 && Math.abs(drone.v - hv) * U < 1.5) drone.on = false;
-  const ap = alt(pos), f = form === 'scan' ? 'scan' : ap >= SPACE - .5 ? 'rocket' : ap > .3 ? 'heli' : ap <= (DES() ? -.3 : GROUND) - .01 ? 'drill' : ap < -.3 ? 'sub' : 'boat';
+  const ap = alt(pos), f = HZON() && form !== 'scan' ? 'boat' : form === 'scan' ? 'scan' : ap >= SPACE - .5 ? 'rocket' : ap > .3 ? 'heli' : ap <= (DES() ? -.3 : GROUND) - .01 ? 'drill' : ap < -.3 ? 'sub' : 'boat';
   if (form !== 'scan' && pos < digMin) digMin = pos;
   if (form === 'drill') { if (digTail === null) digTail = [pos, Math.max(pos, DES() ? 0 : GROUND)]; const mx = 66 / U, st = 5 / U * dt, e = digTail;      // les deux bouts du tunnel se referment doucement vers l'engin
     e[0] = Math.max(pos - mx, Math.min(pos, e[0] + st)); e[1] = Math.min(pos + mx, Math.max(pos, e[1] - st)); }
@@ -1954,6 +1955,7 @@ function update(dt) {
   if (calc && cs.demo && cs.demo.fit && !run) { const g = cs.demo.g, vs = []; for (const q of g.parts) { vs.push(q.from, q.to); if (!g.noRot) vs.push(2 * g.pv - q.from, 2 * g.pv - q.to); } if (g.kind === 'quot') vs.push(g.o + g.a);      /* le tracé revu doit être visible : la vue se déplace s'il le faut */
     const lo = Math.min(...vs), hi = Math.max(...vs), hh = (H / 2 - 26) / U; cs.demo.fit = false; if (lo < tgt - hh || hi > tgt + hh) pan = (lo + hi) / 2 - tgt; }
   if (drag) cam = tgt + ORG + pan; else cam += (tgt + ORG + pan - cam) * Math.min(1, dt * 4);
+  if (HZON()) { hzCheck(); const m0 = (W / 2 - 30) / U; if (cam < m0) { cam = m0; if (pan < m0 - tgt - ORG) pan = m0 - tgt - ORG; } }      // affichage horizontal : 0 reste près du bord gauche
   for (const e of ents) {
     let lo = e.lo, hi = e.hi;
     if (e.v < 0) { const v = entV(e), hw = e.frames[0].w / 2; lo = Math.max(lo, wallL(v) + hw + 2); hi = Math.min(hi, wallR(v) - hw - 2); e.hid = hi < lo; }   // les animaux marins restent dans l'eau, pas dans la roche
@@ -2125,17 +2127,162 @@ function drawSnap(sn) {
 }
 let snapCam = 0;
 function frame(ts) { const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; update(dt); if (CEB.on) { cebPads(); cebTick(dt); }
-  if (CEB.on && CEB.view !== 'level') cebDraw(); else { const sn = cs.snaps[snapSid()] || null; if (sn) drawSnap(sn); else { snapLast = null; snapCam = cam; draw(); }
+  if (CEB.on && CEB.view !== 'level') cebDraw(); else { const sn = cs.snaps[snapSid()] || null; if (HZON()) { snapLast = null; drawH(); } else if (sn) drawSnap(sn); else { snapLast = null; snapCam = cam; draw(); }
   if (CEB.on) { cebHud(cebWS(CEB.w).lives); if (CEB.tLeft > 0) { const s = String(Math.ceil(CEB.tLeft)), x = W - tw(s, 2) - 8; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x - 4, 20, tw(s, 2) + 8, 18); text(s, x, 22, CEB.tLeft < 10 && ((T * 4) | 0) % 2 ? '#F83800' : '#F8D800', 2); } } }
   requestAnimationFrame(frame); }
 
+// ---- affichage horizontal : la droite graduée est au sol, de 0 vers la droite, sans fin ; pas de nombres négatifs (une étape qui en donnerait un s'arrête sur une erreur)
+// le véhicule (bateau sur l'eau, voiture sur la terre) roule sur la droite ; les flèches se tracent au-dessus de lui ; le décor change tous les 20 : la mer, puis des paysages tirés au sort
+let HZ = false; try { HZ = localStorage.getItem('opdivers.hz') === '1'; } catch (e) {}
+let hzE = null;      // erreur : nombre négatif
+const GY = 200;      // hauteur de la droite graduée à l'écran
+const hzX = v => Math.round(W / 2 + (v - cam) * U);
+const hvAt = x => cam + (x - W / 2) / U;
+const HK = { k: '#1C1008', g: '#2C7C24', G: '#5CB840', b: '#7C5428', B: '#5C3418', w: '#FCFCFC', l: '#BCBCBC', y: '#F8B800', Y: '#FCE070', r: '#C83818', R: '#F86838', s: '#F0DCA0', o: '#F88828', d: '#8C8C8C', n: '#3C3C3C', p: '#F878B8', c: '#58C8E8', m: '#E8E0D0', e: '#C8A048', z: '#202020' };
+const hS = rows => mkSpr(rows, HK);
+const H_PINE = hS(["....k....", "...kgk...", "..kgGgk..", "...kgk...", "..kgGgk..", ".kgggGgk.", "..kgggk..", ".kgGgggk.", "kgggggGgk", "....b....", "....b...."]);
+const H_OAK = hS(["...kkkkk...", ".kkgGggGkk.", "kgGgggggGgk", "kggGgggGggk", "kgggggGgggk", ".kkggggggk.", "...kkbkk...", "....kbk....", "....kbk....", "...kbbbk..."]);
+const H_DEER = hS(["k.k.......", ".kk.......", ".kbk......", "kbbbkkkkk.", ".kkbbbbbbk", "...kbbbbbk", "...kbkkbk.", "...kk..kk."]);
+const H_ACACIA = hS([".kkkkkkkkkkkk.", "kgGggGggGgggGk", ".kkkkkbkkkkkk.", "......b.......", ".....b.b......", "......b.......", "......b.......", ".....kbk......"]);
+const H_GIRAFFE = hS(["..kk......", "..kyk.....", "...ky.....", "...ky.....", "...kyk....", "....ky....", "....kykkkk", "....kyyByyk", "....kyByyyk", ".....kykkyk", ".....kk..kk"]);
+const H_ELEPH = hS(["....kkkkkk...", "..kkddddddk..", ".kddkddddddk.", "kdddddddddddk", "kdkdddddddddk", "k.kddddddddk.", "k.kdkkkkdkdk.", "..kk....kk.k."]);
+const H_ZEBRA = hS(["k.........", "kwk.......", "kwkkkkkkk.", ".kwkwkwkwk", ".kkwkwkwkk", "..kwk..kwk", "..kk...kk."]);
+const H_HOUSE = hS(["....kkkk....", "...krrrrk...", "..krrrrrrk..", ".krrrrrrrrk.", "kkkkkkkkkkkk", ".kmmmmmmmmk.", ".kmckmmkbkk.", ".kmmmmmmkbk.", ".kkkkkkkkkk."]);
+const H_COW = hS(["kk........", "kwkkkkkkk.", ".kwwkwwwwk", "..kwwwkwwk", "..kwkkkwk.", "..kk...kk."]);
+const H_CHALET = hS(["...kkkkkkk...", "..kwwwwwwwk..", ".kwwwwwwwwwk.", "kkkkkkkkkkkkk", ".kbbbbbbbbbk.", ".kbckbbbkcbk.", ".kbbbbbbbbbk.", ".kkkkkkkkkkk."]);
+const H_GOAT = hS(["k.k.....", ".kmk....", "kmmmkkk.", ".kmmmmmk", "..kmmmmk", "..kk.kk."]);
+const H_DUCK = hS(["..kk....", ".kGGk...", ".kGkk...", "..kmmmk.", ".kmmmmmk", "..kkkkk."]);
+const H_REED = hS(["b.b..", "b.b.b", "kgkgk", "kgkgk", "kgkgk"]);
+const H_PARROT = hS(["..kk..", ".krrk.", "kyrrk.", ".krGk.", ".krGk.", "..kck.", "..kck."]);
+const H_MONKEY = hS(["..kkk...", ".kbbbk..", ".kbmbk..", "..kkk...", ".kbbbk.k", "kbkbkbkb", "..k.k..k"]);
+const H_ICE = hS(["...kkkk...", "..kwwwwk..", ".kwwccwwk.", "kwwccccwwk", "kccccccccc"]);
+const H_CANOE = hS(["....kk....", "...krrk...", "k..kyyk..k", "kkkkkkkkkk", ".kbbbbbbk."]);
+const H_FLOWER = hS([".p.", "pyp", ".p.", ".g."]);
+const H_MUSH = hS([".kkk.", "krwrk", ".kmk.", ".kmk."]);
+const H_TERMITE = hS(["..k..", ".kbk.", ".kbk.", "kbbbk", "kbBbk", "kbbbk"]);
+// les paysages : le premier (de 0 à 20) est toujours la mer ; ensuite, un paysage tiré au sort tous les 20 (jamais deux fois le même de suite)
+const BIOMES = [
+  { nom: 'mer', eau: true, sol: ['#2C6CC8', '#1C4C9C', '#0C2C6C'], ciel: ['#5C94FC', '#7CB0FC', '#A8CCFC'],
+    items: [[.15, (x, y, k) => hput(SAILB, x + Math.sin(T * .4) * 6, y - 2, k * 1.6)], [.4, (x, y, k) => hput(BUOY, x, y - 1 + Math.sin(T * 2), k * 1.4)], [.65, (x, y, k) => hput(WHALE, x, y + 40 + Math.sin(T) * 3, k * .9)], [.85, (x, y, k) => hput(SAILB, x, y - 2, k * 1.2, true)]],
+    under: [[.1, FISH[0]], [.3, JELLY[0]], [.55, FISH[2]], [.75, OCTO[0]], [.9, FISH[1]]] },
+  { nom: 'forêt', sol: ['#4C8C3C', '#6C4C2C', '#4C3420'], ciel: ['#5C94FC', '#7CB0FC', '#A8CCFC'], far: '#3C7C3C',
+    items: [[.08, (x, y, k) => hput(H_PINE, x, y, k * 2)], [.2, (x, y, k) => hput(H_OAK, x, y, k * 2)], [.33, (x, y, k) => hput(H_DEER, x + Math.sin(T * .3) * 8, y, k * 1.6)], [.45, (x, y, k) => hput(H_PINE, x, y, k * 2.4)], [.58, (x, y, k) => hput(H_MUSH, x, y, k * 1.5)], [.7, (x, y, k) => hput(H_OAK, x, y, k * 2.2)], [.85, (x, y, k) => hput(H_PINE, x, y, k * 1.8)], [.95, (x, y, k) => hput(H_FLOWER, x, y, k * 1.5)]] },
+  { nom: 'savane', sol: ['#C8A048', '#9C7C3C', '#7C5C2C'], ciel: ['#7CA8E8', '#A8C8F0', '#F0D8A8'], far: '#B88C48',
+    items: [[.1, (x, y, k) => hput(H_ACACIA, x, y, k * 2.2)], [.28, (x, y, k) => hput(H_GIRAFFE, x + Math.sin(T * .2) * 5, y, k * 2)], [.45, (x, y, k) => hput(H_ELEPH, x, y, k * 1.8)], [.62, (x, y, k) => hput(H_ZEBRA, x + Math.sin(T * .3 + 1) * 6, y, k * 1.6)], [.78, (x, y, k) => hput(H_TERMITE, x, y, k * 1.8)], [.9, (x, y, k) => hput(H_ACACIA, x, y, k * 1.8)]] },
+  { nom: 'désert', sol: ['#E8C080', '#C89C5C', '#A87C40'], ciel: ['#F0B878', '#F4C890', '#F8DCA8'], far: '#D8A060',
+    items: [[.1, (x, y, k) => hput(D_CACTUS, x, y, k * 1.6)], [.3, (x, y, k) => hput(D_CAMEL[((T * 3) | 0) % 2], x + Math.sin(T * .2) * 10, y, k * 1.5)], [.5, (x, y, k) => hput(D_SKULL, x, y, k * 1.5)], [.68, (x, y, k) => hput(D_CACTUS, x, y, k * 1.3)], [.85, (x, y, k) => hput(D_TENT, x, y, k * 1.6)]] },
+  { nom: 'montagne', sol: ['#F0F4FC', '#8C8C9C', '#5C5C6C'], ciel: ['#7CA8E8', '#A8C8F0', '#D8E8FC'], far: '#9CA8C8', peaks: true,
+    items: [[.15, (x, y, k) => hput(H_CHALET, x, y, k * 1.8)], [.35, (x, y, k) => hput(H_PINE, x, y, k * 1.6)], [.55, (x, y, k) => hput(H_GOAT, x + Math.sin(T * .4) * 4, y, k * 1.6)], [.75, (x, y, k) => hput(H_PINE, x, y, k * 2)], [.9, (x, y, k) => hput(H_GOAT, x, y, k * 1.4, true)]] },
+  { nom: 'lac', eau: true, sol: ['#3C9CC8', '#2C7CA8', '#1C5C88'], ciel: ['#5C94FC', '#7CB0FC', '#C8E0FC'], far: '#4C8C3C',
+    items: [[.1, (x, y, k) => hput(H_REED, x, y, k * 2)], [.3, (x, y, k) => hput(H_DUCK, x + Math.sin(T * .5) * 8, y + 1, k * 1.5)], [.5, (x, y, k) => hput(H_CANOE, x + Math.sin(T * .3) * 10, y + 1, k * 1.6)], [.75, (x, y, k) => hput(H_DUCK, x, y + 1, k * 1.3, true)], [.92, (x, y, k) => hput(H_REED, x, y, k * 1.8)]],
+    under: [[.25, FISH[3]], [.6, FISH[0]]] },
+  { nom: 'village', sol: ['#5CA848', '#7C5C3C', '#5C4028'], ciel: ['#5C94FC', '#7CB0FC', '#A8CCFC'], far: '#6CA858',
+    items: [[.1, (x, y, k) => hput(H_HOUSE, x, y, k * 2)], [.28, (x, y, k) => hput(MILL[((T * 4) | 0) % 2], x, y, k * 2.4)], [.45, (x, y, k) => hput(H_COW, x + Math.sin(T * .2) * 4, y, k * 1.6)], [.62, (x, y, k) => hput(H_HOUSE, x, y, k * 1.8, true)], [.8, (x, y, k) => hput(H_COW, x, y, k * 1.5, true)], [.93, (x, y, k) => hput(H_FLOWER, x, y, k * 1.5)]] },
+  { nom: 'jungle', sol: ['#2C8C3C', '#4C3C1C', '#2C2410'], ciel: ['#6CA0E0', '#8CC0E8', '#B8E0D8'], far: '#1C6C2C',
+    items: [[.1, (x, y, k) => hput(PALM, x, y, k * 1.8)], [.25, (x, y, k) => hput(H_PARROT, x, y - 30 * k + Math.sin(T * 2) * 3, k * 1.6)], [.4, (x, y, k) => hput(H_OAK, x, y, k * 2.6)], [.55, (x, y, k) => hput(H_MONKEY, x, y - 36 * k + Math.sin(T * 1.5) * 6, k * 1.5)], [.7, (x, y, k) => hput(PALM, x, y, k * 2.2)], [.88, (x, y, k) => hput(H_OAK, x, y, k * 2.2)]] },
+  { nom: 'banquise', eau: true, sol: ['#5C9CD8', '#3C7CB8', '#1C4C88'], ciel: ['#8CB8E8', '#B8D8F8', '#E8F4FC'], far: '#E8F0F8',
+    items: [[.15, (x, y, k) => hput(H_ICE, x, y + 2, k * 2.4)], [.35, (x, y, k) => { hput(H_ICE, x, y + 2, k * 1.8); hput(PENGUIN[((T * 2) | 0) % 2], x, y - 6 * k, k * 1); }], [.6, (x, y, k) => hput(H_ICE, x, y + 2, k * 2.8)], [.82, (x, y, k) => { hput(H_ICE, x, y + 2, k * 2); hput(SEAL, x, y - 6 * k, k * 1.2); }]],
+    under: [[.3, FISH[1]], [.7, FISH[2]]] },
+  { nom: 'volcan', sol: ['#5C4C44', '#3C2C24', '#2C1C14'], ciel: ['#C88C6C', '#D8A888', '#E8C8A8'], far: '#7C5C4C', volc: true,
+    items: [[.2, (x, y, k) => hput(D_SKULL, x, y, k * 1.4)], [.7, (x, y, k) => hput(D_CACTUS2, x, y, k * 1.4)]] }];
+function hBiome(v) { const n = Math.floor(v / 20); if (n <= 0) return 0; let b = 1 + ((hsh(n * 7.13 + 3) * (BIOMES.length - 1)) | 0); const p = n > 1 ? 1 + ((hsh((n - 1) * 7.13 + 3) * (BIOMES.length - 1)) | 0) : 0; if (b === p) b = 1 + (b % (BIOMES.length - 1)); return b; }
+function hput(sp, x, yb, sc, flip) { if (!sp) return; const w = Math.max(1, Math.round(sp.w * sc)), h = Math.max(1, Math.round(sp.h * sc)); ctx.drawImage(flip ? sp.f : sp.c, Math.round(x - w / 2), Math.round(yb - h + 1), w, h); }
+const hWater = v => v >= 0 && !!BIOMES[hBiome(v)].eau;
+// le décor : ciel, reliefs du fond, sol ou eau, scènes ; à gauche de 0, une grande falaise (on ne peut pas aller plus loin)
+function hzWorld() {
+  const k = Math.min(1, U / 10), bc = BIOMES[hBiome(Math.max(0, cam))];
+  for (let i = 0; i < 6; i++) { const t = i / 6; px(0, Math.round(GY * t), W, Math.ceil(GY / 6) + 1, i < 2 ? bc.ciel[0] : i < 4 ? bc.ciel[1] : bc.ciel[2]); }
+  [[30, 22, 0, 3], [150, 40, 2, 2], [230, 14, 4, 1.4], [90, 60, 1, 2.4]].forEach(([x, y, i, sp]) => { const c = CLOUDS[i], xx = (((x - cam * U * .3 + T * sp) % (W + c.w)) + W + c.w) % (W + c.w) - c.w / 2; ctx.drawImage(c.c, Math.round(xx), y); });
+  for (let x = 0; x < W; x++) { const v = hvAt(x); if (v < 0) continue; const B = BIOMES[hBiome(v)], h = B.peaks ? 40 + 34 * Math.abs(((v * .35) % 2) - 1) : B.volc ? 20 : 14 + 8 * Math.sin(v * .3) + 5 * Math.sin(v * .9); if (!B.far || B.eau) continue; px(x, GY - h - 4, 1, h, B.far); if (B.peaks && h > 60) px(x, GY - h - 4, 1, 6, '#FCFCFC'); }      // reliefs du fond
+  { for (let n = Math.max(1, Math.floor(hvAt(0) / 20)); n <= Math.floor(hvAt(W) / 20); n++) if (BIOMES[hBiome(n * 20)].volc) { const cx = hzX(n * 20 + 10), r = 70 * k;      // le volcan, avec sa fumée
+      for (let j = 0; j < r; j++) { const ww = 14 * k + j * 1.3; px(cx - ww, GY - 4 - r + j, 2 * ww, 1, j < 6 ? '#F85800' : '#5C3C2C'); } for (let i = 0; i < 6; i++) { const q = (T * .3 + i / 6) % 1; ctx.globalAlpha = 1 - q; disc(Math.round(cx + Math.sin(q * 6 + i) * 6), Math.round(GY - 4 - r - q * 50), Math.round(3 + q * 6), '#8C8C8C'); ctx.globalAlpha = 1; } } }
+  // sol ou eau, colonne par colonne
+  for (let x = 0; x < W; x++) { const v = hvAt(x);
+    if (v < 0) { const h = GY - 70 + Math.round(Math.sin(x * .3) * 4 + hsh(Math.floor(x / 3)) * 6); px(x, h, 1, H - h, ((x >> 2) + (h >> 3)) % 3 ? '#8C4C2C' : '#A85C34'); px(x, h, 1, 2, '#4C8C3C'); continue; }      // la falaise de gauche : avant 0, il n'y a rien
+    const B = BIOMES[hBiome(v)], s = B.sol;
+    if (B.eau) { const near = Math.min(v - Math.floor(v / 20) * 20, Math.ceil(v / 20 + 1e-9) * 20 - v); for (let j = 0; j < 3; j++) px(x, GY - 3 + j * ((H - GY + 3) / 3), 1, Math.ceil((H - GY + 3) / 3) + 1, s[j]); px(x, H - 8, 1, 8, '#C8B080');
+      if (Math.sin((x + T * 22 + cam * U) / 6) > .6) px(x, GY - 4, 1, 1, WHITE); if (near < .6 && v > 1) px(x, GY - 4, 1, 4, '#E8D8A8'); }
+    else { px(x, GY - 3, 1, 3, s[0]); px(x, GY, 1, 26, s[1]); px(x, GY + 26, 1, H - GY - 26, s[2]); if ((x + Math.round(cam * U)) % 7 === 0) px(x, GY + 30 + ((x * 13) % 30), 2, 1, '#00000033'); } }
+  // les scènes de chaque tranche de 20
+  for (let n = Math.max(0, Math.floor(hvAt(-40) / 20)); n <= Math.floor(hvAt(W + 40) / 20); n++) { const B = BIOMES[hBiome(n * 20)];
+    for (const [f, fn] of B.items) { const x = hzX(n * 20 + f * 20 + (hsh(n + f) - .5) * 3); if (x > -60 && x < W + 60) fn(x, GY - 3, k); }
+    if (B.under) B.under.forEach(([f, sp], i) => { const x = ((hzX(n * 20 + f * 20) + T * (6 + i * 3)) % (W + 40)) - 20, x0 = hzX(n * 20), x1 = hzX(n * 20 + 20); if (x > x0 && x < x1) hput(sp, x, GY + 40 + i * 6 + Math.sin(T + i) * 2, k * 1.1, i % 2); }); }
+  px(hzX(0) - 1, 0, 1, 0, BLACK);
+}
+// la droite graduée, au sol
+function hzAxis() {
+  const AOX = axORG(), dp = cs.stack.length, LC = dp ? (cs.stack[dp - 1].imp ? cs.stack[dp - 1].cc || WHITE : lvCol(dp)) : WHITE, x0 = Math.max(0, hzX(AOX < 0 ? AOX : 0));
+  px(x0, GY - 1, W - x0, 4, BLACK); px(x0, GY, W - x0, 2, LC);
+  let step = 1; for (const kk of [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]) { step = kk; if (kk * U >= 14) break; }
+  const blinkR = ((T * 4) | 0) % 2 === 0, big = [{ v: 0, col: C1 }];
+  const shown = done && (drone.pinged || drone.doneT > 4);
+  if (shown && endPos() >= 0) { if (endPos() === 0) big.length = 0; big.push({ v: endPos(), col: blinkR ? CR : WHITE }); }
+  if (CEB.on && CEB.cur && CEB.view === 'level' && !CEB.pred) { if (shown && !CEB.judged && !CEB.backT && cs.phase === 'end' && cs.expr) cebJudge(endPos()); big.push({ v: CEB.cur[0], col: CEB.ok ? (blinkR ? '#F8D800' : CG) : CG }); }
+  for (let v = Math.max(0, Math.ceil(hvAt(0) / step) * step); v <= hvAt(W); v += step) { const x = hzX(v + AOX); px(x - 1, GY - 4, 3, 10, BLACK); px(x, GY - 3, 1, 8, LC); if (big.some(g => Math.abs(hzX(g.v + AOX) - x) < 14)) continue; const s = lab(v); text(s, x - (tw(s) >> 1) + 1, GY + 9, LC); }
+  for (const g of big) { const x = hzX(g.v + AOX), s = labR(g.v), w = tw(s); if (x < -20 || x > W + 20) continue; px(x - (w >> 1) - 4, GY + 6, w + 8, 12, BLACK); px(x - (w >> 1) - 3, GY + 7, w + 6, 10, g.col); glyphs(s, x - (w >> 1) + 1, GY + 9, BLACK, 1); disc(x, GY + 1, 3, BLACK); disc(x, GY + 1, 2, g.col); }
+}
+// une flèche horizontale, au-dessus du sol
+function harrow(y, x0, x1, col) { const len = Math.abs(x1 - x0); if (len < 1) return; const d = Math.sign(x1 - x0), h = Math.min(6, Math.floor(len)), tip = Math.round(x1), base = Math.round(x0), sh = tip - d * h, l = Math.min(base, sh), wd = Math.abs(sh - base);
+  const pass = (c, o) => { ctx.fillStyle = c; if (wd > 0) ctx.fillRect(l - o, y - 1 - o, wd + 2 * o, 3 + 2 * o); for (let i = 0; i < h; i++) ctx.fillRect(tip - d * i - (d > 0 ? 1 : 0) - o, y - i - o, 1 + 2 * o, 2 * i + 1 + 2 * o); };
+  pass(BLACK, 1); pass(col, 0); }
+let hzCols = 1;
+const colY = ci => Math.round(GY - 42 - ci * Math.min(12, (GY - 70) / Math.max(1, hzCols)));
+const hA = (ci, v0, v1, col, o = ORG) => harrow(colY(ci), hzX(v0 + o), hzX(v1 + o), col);
+function hyOf(x) {      // la place du drone : au-dessus du véhicule, à la hauteur des flèches, ou sous la droite près des nombres
+  const nmax = hzCols - 1, K = [[AX - 30, GY + 26], [AX, GY + 22], [AX + 13, colY(0)], [CX(nmax), colY(nmax)], [Math.max(CX(nmax) + 4, VX), GY - 36], [VX + 9, GY - 24], [VX + 40, GY - 34]];
+  if (x <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (x <= K[i][0]) { const [a, ya] = K[i - 1], [b, yb] = K[i]; return ya + (yb - ya) * (b > a ? (x - a) / (b - a) : 1); } return K[K.length - 1][1]; }
+function drawH() {
+  arrowHits = [];
+  hzCols = Math.max(1, traces.reduce((m, q) => Math.max(m, q.ci + 1), 0), ...segs.map(q => q.ci + 1), run && run.g ? run.g.ci + 1 : 0);
+  hzWorld(); hzAxis();
+  const dp = cs.stack.length, SC = dp ? lvCol(dp) : null, GA = impTop() ? .45 : 1, GC = run && run.g && run.g.fuseT > T && ((T * 12) | 0) % 2 ? WHITE : (run && run.gc) || SC || C2, AC = (q, base) => q.col === C2 || q.col === C1 ? (base || q.col) : q.col;
+  const ci2 = x => Math.round((x - AX - 13) / 11);
+  // les flèches déjà tracées
+  if (calc) for (let i = cs.stack.length - 1; i >= 0 && cs.stack[i].imp; i--) for (const q of cs.stack[i].traces) { ctx.globalAlpha = q.alpha || 1; hA(q.ci, q.from, q.to, AC(q, SC), cs.stack[i].ORG); ctx.globalAlpha = 1; }
+  for (const q of traces) { ctx.globalAlpha = q.alpha ? (GA < 1 ? .22 : q.alpha) : GA; hA(q.ci, q.from, q.to, AC(q, SC)); ctx.globalAlpha = 1;
+    if (q.cuts) for (let j = 1; j <= q.cuts; j++) { const x = hzX(q.from + q.p1 * j + ORG), y = colY(q.ci); px(x - 1, y - 6, 3, 13, BLACK); px(x, y - 5, 1, 11, WHITE); } }
+  if (cs.guide && cs.guide.org === ORG && cs.guide.lvl === cs.stack.length && calc && cs.phase !== 'edit') { ctx.globalAlpha = .5; hA(cs.guide.ci, cs.guide.from, cs.guide.to, shade(cs.guide.col)); ctx.globalAlpha = 1; }
+  // la flèche que le drone manipule (demi-tour, coupe en parts)
+  if (run && run.ghost && run.g) { const g = run.g, t = run.stage === 'flip' ? run.t : 1e9, f = gFrac(g, t) * g.parts.length, ang = gAng(g, t), ci = ci2(g.px), y = colY(ci);
+    if (g.kind === 'quot' && t < g.td1) { const kk = t < g.td0 ? 0 : Math.min(1, (t - g.td0) / (g.td1 - g.td0)); ctx.globalAlpha = .45 - .23 * kk; harrow(y, hzX(g.o + ORG), hzX(g.o + g.a * gFrac(g, t) + ORG), g.col || GC); ctx.globalAlpha = 1;
+      for (let j = 1; j <= g.cuts; j++) { const x = hzX(g.o + g.p1 * j + ORG); px(x - 1, y - 6, 3, 13, BLACK); px(x, y - 5, 1, 11, WHITE); }
+      if (t >= g.td0) { ctx.globalAlpha = .45; harrow(y, hzX(g.o + ORG), hzX(g.o + g.a + (g.p1 - g.a) * ease(kk) + ORG), GC); ctx.globalAlpha = 1; } }
+    else if (!(g.hide && t < g.hide)) { ctx.globalAlpha = .45;
+      if (ang > 0 && ang < Math.PI) { ctx.save(); ctx.translate(hzX(g.pv + ORG), y); ctx.rotate(-ang); for (const q of g.parts) harrow(0, (q.from - g.pv) * U, (q.to - g.pv) * U, q.col || GC); ctx.restore(); }
+      else g.parts.forEach((q, j) => { const kk = Math.max(0, Math.min(1, f - j)); if (kk <= 0) return; const v0 = q.from, v1 = q.from + (q.to - q.from) * kk; if (ang <= 0) harrow(y, hzX(v0 + ORG), hzX(v1 + ORG), q.col || GC); else harrow(y, hzX(2 * g.pv - v0 + ORG), hzX(2 * g.pv - v1 + ORG), q.col || GC); });
+      ctx.globalAlpha = 1; } }
+  // la flèche en train d'être tracée par le véhicule
+  segs.forEach((q, i) => { if (ends[i] !== null && ends[i] !== undefined && !q.noArrow && !(q.wait && !q.fused)) { ctx.globalAlpha = GA; hA(q.ci, q.afrom !== undefined ? q.afrom : q.from, ends[i], q.fuseT > T && ((T * 12) | 0) % 2 ? WHITE : AC(q, SC)); ctx.globalAlpha = 1; } });
+  // le véhicule : bateau sur l'eau, voiture sur la terre ; un pointillé le relie à la flèche en cours
+  const base = cs.stack.length ? cs.stack[0] : null, vv = base ? base.ORG + base.pos : pos + ORG, X = hzX(vv), boat = hWater(vv), mv = run && run.stage === 'move';
+  if (run && run.i < segs.length && !segs[run.i].noArrow) { const y = colY(segs[run.i].ci); ctx.fillStyle = WHITE; for (let y2 = y + 4; y2 < GY - 30; y2 += 4) ctx.fillRect(hzX(pos + ORG), y2, 1, 2); }
+  if (boat) { const s = BOAT; hput(s, X, GY + 4 + Math.round(Math.sin(T * 3)), 1); const q = (T * 2) % 1; px(X + 3 + ((q * 6) | 0), GY - 22 - ((q * 9) | 0), 3, 3, '#BCBCBC'); }
+  else { hput(D_CAR, X, GY + 1 + (mv ? ((T * 16) | 0) % 2 : 0), 1); if (mv) for (let i = 0; i < 4; i++) { const q = (T * 3 + i / 4) % 1, d = run && segs[run.i] && segs[run.i].to < segs[run.i].from ? 1 : -1; ctx.globalAlpha = 1 - q; px(X + d * (18 + q * 12), GY - 3 - q * 6 + i, 2 + q * 3, 2, '#C8B89C'); ctx.globalAlpha = 1; } }
+  if (base) { const xs = hzX(pos + ORG); disc(xs, GY - 14, 4, BLACK); disc(xs, GY - 14, 3, lvCol(cs.stack.length)); }      // dans un crochet : le petit scanner du calcul en cours
+  if (puff > 0) { const r = Math.round(4 + (.3 - puff) * 40); for (let i = 0; i < 6; i++) { const an = i * 1.047 + .4; disc(Math.round(X + Math.cos(an) * r), Math.round(GY - 10 + Math.sin(an) * r * .7), puff > .15 ? 3 : 2, WHITE); } }
+  if (run && run.stage !== 'flip' && run.i < segs.length) { const s = segs[run.i], d = Math.sign(s.to - s.from);
+    if (mode === 'prod') { const jn = s.jn === undefined ? run.i + 1 : s.jn, kk = run.stage === 'pre' ? jn - 1 : jn; if (kk > 0) text('x' + sgP(kk), X + 18, GY - 30, C2); }
+    else if (run.stage !== 'pre' && d && run.k > 0 && !s.quiet) text((d > 0 ? '+' : '-') + run.k, X + 18, GY - 30, s.col || C2); }
+  // le drone
+  if (drone.on) { const d = boat ? DRONE.sea : DRONE.car, dx = hzX(drone.v + ORG), dy = hyOf(drone.x); dimg(d.c, dx, dy);
+    if (run && run.stage === 'flip' && run.g && !run.g.kind && mode === 'prod' && !cs.comb && run.g.parts.length) { const gg = run.g, n = gg.parts.length, kk = Math.min(n, Math.ceil(gFrac(gg, run.t) * n - 1e-6)), str = kk > 0 ? 'x' + sgP(kk) : ''; if (str) text(str, dx + 11, dy - 3, WHITE); }
+    if (run && run.stage === 'flip' && run.g && run.g.kind === 'quot' && run.t >= run.g.td0) text('/' + sgP(run.g.nb), dx + 11, dy - 3, WHITE); }
+  if (hzE) { const s = 'ERREUR : NOMBRE NEGATIF', w = tw(s); px((W - w) / 2 - 6, 34, w + 12, 16, BLACK); px((W - w) / 2 - 5, 35, w + 10, 14, ((T * 3) | 0) % 2 ? '#F83800' : '#A81000'); text(s, (W - w) / 2, 39, WHITE); }
+  drawHUD();
+}
+function hzErr() {      // une étape donnerait un nombre négatif : le calcul s'arrête
+  hzE = { t: T }; run = null; segs = []; ends = []; drone.on = false; cs.wait = 0; done = false; beep(330, .15, .05); beep(220, .25, .05, .15);
+  if (calc) cs.phase = 'end'; }
+function hzCheck() { if (!HZON() || hzE || !run) return; if (segs.some(q => q.to + ORG < -1e-9 || q.from + ORG < -1e-9) || (run.g && run.g.parts && run.g.noRot && run.g.parts.some(q => q.to + ORG < -1e-9))) hzErr(); }
+function setHZ(on) { HZ = on; try { localStorage.setItem('opdivers.hz', on ? '1' : '0'); } catch (e) {} document.body.classList.toggle('hz', on); $('m-hz').textContent = on ? 'Affichage : horizontal ⇄' : 'Affichage : vertical ⇅'; hzE = null; a = clampA(a); b = clampB(b); if (typeof refresh === 'function') refresh(); reset(); }
+const HZON = () => HZ && !CEB.on;
 /* ---------- interface ---------- */
 const $ = id => document.getElementById(id);
 const sgn = n => n > 0 ? '(+' + n + ')' : n < 0 ? '(−' + (-n) + ')' : '0';
 function refresh() { $('v1').textContent = sgn(a); $('v2').textContent = sgn(b);
   const sw = mode === 'prod' && a < 0 && b > 0; const pq = mode === 'prod' || mode === 'quot'; $("v1").style.color = C2; $("v2").style.color = C2; }   // mêmes couleurs que sur l'écran : jaune = longueur d'un saut, rouge = nombre de sauts
 const lim = first => mode === 'prod' ? MAXP : mode === 'quot' ? (first ? MAXP * MAXP : MAXP) : MAXT;      // produit : ±12 ; quotient : ±144 divisé par ±12
-const clampA = n => Math.max(-lim(true), Math.min(lim(true), n)), clampB = n => Math.max(-lim(false), Math.min(lim(false), n));
+const clampA = n => Math.max(HZ && !CEB.on ? 0 : -lim(true), Math.min(lim(true), n)), clampB = n => Math.max(HZ && !CEB.on ? 0 : -lim(false), Math.min(lim(false), n));
 function setAB(na, nb) { a = clampA(na); b = clampB(nb); reset(); refresh(); }
 function hold(id, fn) {
   const el = $(id); let t1, t2;
@@ -2678,10 +2825,12 @@ const DUND = [
   (x, y, s) => { px(x - 40, y + 4, 80, 2, '#5C5C6C'); for (let i = -40; i < 40; i += 6) px(x + i, y + 6, 3, 1, '#8C5C2C'); dput(D_CART2, x + Math.sin(T * .4) * 30, y + 4, s * 1.2); },      // une galerie de mine
 ];
 // placement des scènes : chaque disposition a son ordre et ses places
-function desLayout(p) { const L = { sky: [], space: [], und: [] }, perm = (n, sd) => { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = (hsh(i * 3.7 + sd) * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  perm(DSKY.length, p * 1.9).forEach((id, n) => L.sky.push([id, 3.5 + n * 2.2 + hsh(p + n) * .8, 170 + hsh(p * 5 + n) * 90]));
-  perm(DSPACE.length, p * 2.3 + 1).concat(perm(DSPACE.length, p * 4.1 + 3)).forEach((id, n) => { L.space.push([id, 23 + n * 4.7 + hsh(p * 3 + n) * 1.5, (n + p) % 3 === 2 ? 26 : 175 + hsh(p * 7 + n) * 85]); });
-  perm(DUND.length, p * 3.1 + 2).forEach((id, n) => L.und.push([id, -4 - n * 5 - hsh(p * 2 + n) * 1.5, (n + p) % 4 === 3 ? 24 : 180 + hsh(p * 9 + n) * 70]));
+function desLayout(p) {      // les scènes sont espacées régulièrement (tous les 15), du noyau jusqu'au Soleil ; chaque disposition a son ordre et ses places
+  const L = { sky: [], space: [], und: [] }, perm = (n, sd) => { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = (hsh(i * 3.7 + sd) * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const pu = perm(DUND.length, p * 3.1 + 2), pd = [7, 0, 2, 5], ps = perm(DSPACE.length, p * 2.3 + 1).concat(perm(DSPACE.length, p * 4.1 + 3)), pk = perm(DSKY.length, p * 1.9);
+  let nu = 0, nd = 0, ns = 0, nk = 0;
+  for (let i = 0; i < 23; i++) { const v = -142 + 15 * i + (hsh(p * 5 + i) - .5) * 3, x = i % 3 === (p % 3) ? 26 : 178 + hsh(p * 7 + i) * 80; if (Math.abs(v) < 6) continue;
+    if (v < -58) L.und.push([pd[(nd++ + p) % pd.length], v, x]); else if (v < 0) L.und.push([pu[nu++ % pu.length], v, x]); else if (v < 20) L.sky.push([pk[nk++ % pk.length], v, x]); else L.space.push([ps[ns++ % ps.length], v, x]); }
   return L; }
 const DLAY = []; for (let p = 0; p < 10; p++) DLAY.push(desLayout(p));
 function desScenes(k) { const L = DLAY[DP], s = k * 1.5;
@@ -2695,12 +2844,9 @@ function desStrata(k) { const y0 = sy(0); if (y0 > H) return;
   if (y0 > HUD && y0 < H) { for (let i = 0; i < 4; i++) { const x = 160 + i * 34 + DP * 3 % 20; for (let j = 0; j < 14; j++) px(x + Math.sin(j * .7 + i) * 3, y0 + 2 + j, 1, 1, '#5C3418'); } } }      // des racines
 // le soleil de Sablia, tout en haut (vers +100) ; et deux lunes
 function desSpace(k) { orb(W - 30, 30, 8, '#C8B8A0', '#E8DCC8', '#8C7C68'); orb(46, 52, 5, '#D87848', '#F8A878', '#984828');
-  const yb = sy(100); if (yb < HUD - 10) { } if (yb > H + 400) return; const R = Math.round(60 * Math.min(1.6, U / 10)), cy = yb - R; if (cy - R > H || cy + R < HUD) return;
-  for (const [r, c] of [[R + 1 + 8 * k, 'rgba(248,184,0,.25)'], [R + 1, '#A81000'], [R, '#F87800'], [R - 3, '#F8B800'], [R - 8, '#F8E070']]) disc(W - 70, cy, Math.round(r), c);
-  for (let i = 0; i < 16; i++) { const a = i / 16 * 6.28 + T * .2, l = R + 6 + Math.sin(T * 3 + i) * 3; px(W - 70 + Math.cos(a) * l, cy + Math.sin(a) * l, 2, 2, '#F8D800'); }
-  for (let i = 0; i < 5; i++) dput(D_PANEL, 130 + i * 26, yb - 40 - (i % 2) * 14, k * 1.5); }      // des panneaux solaires géants, près du soleil
+  }      // le Soleil est le même que celui de la Terre
 function desBack() { if (!DES()) return; const k = Math.min(1, U / 10); if (k < .3) return; desSpace(k); }
-function desFront() { if (!DES()) return; const k = Math.min(1, U / 10); if (k < .3) return; DP = Math.max(0, (CEB.node ? Object.keys(cebG(CEB.w).N).indexOf(CEB.node) - 1 : 0)) % 10; desStrata(k); desSurface(k); desScenes(k); }
+function desFront() { if (!(SKIN && SKIN.desert)) return; const k = Math.min(1, U / 10); if (k < .3) return; DP = Math.max(0, (CEB.node ? Object.keys(cebG(CEB.w).N).indexOf(CEB.node) - 1 : 0)) % 10; desStrata(k); desSurface(k); desScenes(k); }
 // les zones spéciales de Sablia, à la surface du sable
 function desZone() { const kind = CEB.zk || cebG(CEB.w).N[CEB.node][2], k = Math.min(1, U / 10), yb = sy(0), s = k * 1.5; if (k < .4 || yb < HUD - 60 || yb > H + 60) return;
   if (kind === 'pred') {      // l'oasis aux cœurs : un bassin en forme de cœur, des cactus en fleurs roses
@@ -2726,6 +2872,7 @@ function desZone() { const kind = CEB.zk || cebG(CEB.w).N[CEB.node][2], k = Math
     const on = (Math.sin(T * 2.5) + 1) / 2; px(cx - 6, yb - 18 * k, 12, 18 * k, '#1C1008'); ctx.globalAlpha = .4 + .6 * on; px(cx - 5, yb - 17 * k, 10, 1, '#D8A8F8'); glyphs('*', cx - 2, yb - 12 * k, '#D8A8F8', 1); ctx.globalAlpha = 1; } }
 const DESSK = { desert: true, wall: null, waves: '#C08848', noVeins: true, noMagma: true, under: [],
   bands: ['#000008', '#3C1C2C', '#9C4C3C', '#F0B878', '#D8A458', '#C88C44', '#B07438', '#98602C', '#7C4C24'],
+  bands2: ['#000008', '#0C0C2C', '#1C1C48', '#2C2C58', '#9C7448', '#8C643C', '#7C5430', '#6C4428', '#5C3820'],      // de l'autre côté de la planète, c'est la nuit, mais c'est toujours le désert
   rock: [[-1e9, '#8C5C34', '#7C4C24']], floor: ['#7C4C24', '#6C3C1C'],
   land() {}, deco() {}, space() {} };
 DESSK.pat = [[-33, mkPat('#7C4C24', ['#7C4C24', '#000000', '#7C4C24', '#C88C44'], 90)], PAT[1], PAT[2]];
@@ -3448,6 +3595,8 @@ function calcDone() {            // l'étape est finie : le calcul partiel est r
 function resetView() { pos = 0; ORG = 0; form = 'boat'; puff = 0; colKeep = 0; scanK = 0; scanF = 0; sdX = null; cs.ret = null; cs.bret = null; run = null; segs = []; ends = []; done = false; offEnd = null; drone.on = false; pan = 0; cs.closing = null; cs.comb = null; zi = 0; UT = 10; autoZ = false; }
 function calcKey(k) {
   if (!calc || (CEB.on && (CEB.view !== 'level' || CEB.backT || (CEB.pred && !CEB.predGo)))) return;
+  if (HZON() && k === 's') { beep(220, .12, .05); return; }      // affichage horizontal : pas de nombres négatifs
+  hzE = null;
   beep(k === '=' ? 880 : 620, .04, .03);
   if (k === 'c') { cs.expr = null; return calcClear(); }
   // « = » une seconde fois (pendant ou après le déroulement) : le calcul reste, le raisonnement et l'animation recommencent depuis le début
@@ -3553,7 +3702,7 @@ $('mb').onclick = () => $('menu').classList.toggle('open');
 for (const k of ['sum', 'diff', 'prod', 'quot']) $('m-' + k).onclick = () => { calc = false; setMode(k); };
 cv.addEventListener('pointerdown', () => $('menu').classList.remove('open'));
 // on fait glisser l'image du hublot, au doigt ou à la souris, pour regarder plus haut ou plus bas ; la vue se recentre au prochain calcul
-{ const py = e => { const r = cv.getBoundingClientRect(), t = matchMedia('(orientation: portrait) and (max-width: 700px)').matches; return (t ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height) * H; };
+{ const py = e => { const r = cv.getBoundingClientRect(), t = matchMedia('(orientation: portrait) and (max-width: 700px)').matches; if (HZON()) return -(t ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width) * W; return (t ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height) * H; };
   cv.addEventListener('pointerdown', e => { drag = { y: py(e), pan, moved: false }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
   cv.addEventListener('pointermove', e => { if (!drag) return; const d = py(e) - drag.y; if (Math.abs(d) > 3) drag.moved = true; if (drag.moved) pan = drag.pan + d / U; });
   const end = () => { if (drag && drag.moved) dragT = performance.now(); drag = null; };
@@ -3571,7 +3720,7 @@ cv.addEventListener('click', e => { if (CEB.on && CEB.view !== 'level') return c
   cs.flash = { list: rel.list, us: rel.us, row: src.row, src, t: Infinity, scroll: true }; /* elle clignote jusqu'à ce qu'on la retouche */ beep(1400, .05, .04, 0, 'triangle'); beep(1800, .06, .04, .06, 'triangle'); });
 // image de sous-programme montrée dans le hublot : celle de la dernière fenêtre ouverte, ou celle où l'on a touché une flèche (on y reste)
 function snapSid() { return !calc || !cs.view.length || cs.noSnap ? null : cs.snapKeep && cs.view.includes(cs.snapKeep) ? cs.snapKeep : cs.view[cs.view.length - 1]; }
-function pickArrow(e) { if (!calc || !arrowHits.length) return null;
+function pickArrow(e) { if (!calc || !arrowHits.length || HZON()) return null;
   const r = cv.getBoundingClientRect(), t = matchMedia('(orientation: portrait) and (max-width: 700px)').matches;
   const x = (t ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width) * W, y = (t ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height) * H;
   let best = null, bd = 9; for (const h of arrowHits) { const lo = Math.min(h.y0, h.y1), hi = Math.max(h.y0, h.y1), d = Math.hypot(x - h.x, Math.max(lo - y, 0, y - hi)); if (d < bd || (best && d === bd && Math.abs(h.y1 - h.y0) < Math.abs(best.y1 - best.y0))) { bd = d; best = h; } }      /* deux flèches superposées : la plus courte, posée par-dessus, l'emporte */
@@ -3651,7 +3800,8 @@ $('snd').onclick = () => { mute = !mute; $('snd').style.opacity = mute ? .4 : 1;
 addEventListener('keydown', e => {
   if (calc) { const k = /^[0-9]$/.test(e.key) ? e.key : { '+': '+', '-': '-', '*': 'x', 'x': 'x', '/': '/', ':': '/', '(': '(', '[': '(', ')': ')', ']': ')', 'Enter': '=', '=': '=', 'Backspace': 'b', 'Escape': 'c' }[e.key]; if (k) { e.preventDefault(); calcKey(k); } return; }
   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(); } });
-setMode('sum'); refresh(); requestAnimationFrame(frame);
+$('m-hz').onclick = () => { setHZ(!HZ); $('menu').classList.remove('open'); beep(880, .05, .04); };
+setMode('sum'); refresh(); setHZ(HZ); requestAnimationFrame(frame);
 // accès pour les tests
 window.__op = { get state() { return { a, b, pos, done, form, U, running: !!run }; }, setAB, play, zoom, setMode, calcKey };
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));      /* installable comme une appli, et utilisable hors ligne */
