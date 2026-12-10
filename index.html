@@ -186,7 +186,7 @@
   <button class="wide" id="m-ceb">OpDivers</button>
   <div class="mopt"><button id="m-hz">Horizontal ⇄</button><button id="m-dl">Télécharger ⤓</button></div>
   <div id="m-dlmsg" style="display:none;font-size:11px;line-height:1.35;padding:4px 6px;text-align:center"></div>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 16 h 35<span id="devtag"></span></div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 17 h 00<span id="devtag"></span></div>
 </div>
 <script>
 "use strict";
@@ -680,7 +680,7 @@ const FONT = {
  '6':".###.#....#....####.#...##...#.###.", '7':"#####....#...#...#....#....#....#..",
  '8':".###.#...##...#.###.#...##...#.###.", '9':".###.#...##...#.####....#....#.###.",
  '+':".......#....#..#####..#....#.......", '-':"...............#####...............",
- '=':"..........#####.....#####..........", '(':"...#...#...#....#....#.....#.....#.",
+ '=':"..........#####.....#####..........", '≠':"....#...#.#####..#..#####.#...#....", '(':"...#...#...#....#....#.....#.....#.",
  ')':".#.....#.....#....#....#...#...#...", 'x':".....#...#.#.#...#...#.#.#...#.....", '_':"..............................#####", '\\':"....#....#...#...#...#...#....#....", '~':"......#...#.#.#...#..#...#.#.#...#.", '[':".###..#....#....#....#....#....###.", ']':".###....#....#....#....#....#..###.",
  ',':"..........................#...#....", '.':"................................#..",
  'A':".###.#...##...#######...##...##...#", 'B':"####.#...##...#####.#...##...#####.", 'C':".###.#...##....#....#....#...#.###.", 'D':"####.#...##...##...##...##...#####.", 'E':"######....#....####.#....#....#####", 'F':"######....#....####.#....#....#....", 'G':".###.#...##....#.####...##...#.####", 'H':"#...##...##...#######...##...##...#", 'I':".###...#....#....#....#....#...###.", 'J':"..###...#....#....#....#.#..#..##..", 'K':"#...##..#.#.#..##...#.#..#..#.#...#", 'L':"#....#....#....#....#....#....#####", 'M':"#...###.###.#.##.#.##...##...##...#", 'N':"#...##...###..##.#.##..###...##...#", 'O':".###.#...##...##...##...##...#.###.", 'P':"####.#...##...#####.#....#....#....", 'Q':".###.#...##...##...##.#.##..#..##.#", 'R':"####.#...##...#####.#.#..#..#.#...#", 'S':".#####....#.....###.....#....#####.", 'T':"#####..#....#....#....#....#....#..", 'U':"#...##...##...##...##...##...#.###.", 'V':"#...##...##...##...##...#.#.#...#..", 'W':"#...##...##...##.#.##.#.##.#.#.#.#.", 'X':"#...##...#.#.#...#...#.#.#...##...#", 'Y':"#...##...#.#.#...#....#....#....#..", 'Z':"#####....#...#...#...#...#....#####", '!':"..#....#....#....#....#.........#..", ':':".......#..............#............", '*':"..#..#.#.#.###.#####.###.#.#.#..#..",
@@ -1409,7 +1409,7 @@ function drawAxis() {
   let cOff = null;
   if (CEB.on && CEB.cur && !dp) { if (shown && !CEB.judged && !CEB.backT && cs.phase === 'end' && cs.expr) cebJudge(endPos());
     if (CEB.coin) for (const c of CEB.coin.c) big.push({ v: c.v - AOX, col: c.st === 3 ? '#A8A8A8' : '#F8D800' });
-    if (CEB.pred) { if (CEB.pred.guess != null) big.push({ v: CEB.pred.guess - AOX, col: blinkR ? '#F8D800' : '#F8B800' }); } else if (!CEB.coin) {
+    if (CEB.pred) { if (CEB.pred.guess != null) big.push({ v: CEB.pred.guess - AOX, col: CEB.judged && !CEB.ok ? (blinkR ? '#F83800' : '#A81000') : CEB.judged ? CG : blinkR ? '#F8D800' : '#F8B800' }); else if (CEB.pred.sel != null) big.push({ v: CEB.pred.sel - AOX, col: blinkR ? WHITE : '#A8A8A8' }); } else if (!CEB.coin) {
     const tv = CEB.cur[0] - AOX, yt = syR(tv), col = CEB.ok ? (blinkR ? '#F8D800' : CG) : CG;      /* le nombre visé, en vert ; il clignote en or quand le compte est bon */
     if (yt >= HUD + 10 && yt <= H - 10) { for (let k = big.length - 1; k >= 0; k--) if (big[k].v === tv && CEB.ok) big.splice(k, 1); big.push({ v: tv, col }); } else cOff = { s: lab(tv), up: yt < HUD + 10, col }; } }
   const near = y => big.some(g => Math.abs(syR(g.v) - y) < (HZT ? labW(g.v) / 2 + 11 : sc === 2 ? 14 : Number.isInteger(g.v) ? 1 : frac(g.v) ? 0 : 9));
@@ -1667,13 +1667,14 @@ function drawHUD() {
     const rows = cs.phase === 'edit' ? [{ K: cs.toks, lvl: 0 }] : cs.winMode ? cs.hist.filter(r => !r.lvl && !rowHidden(r)) : inlineRows(); liveTok = []; const lines = mk(rows);
     if (cs.phase === 'edit') lines[0].push([cur, SCRW]);
     else if (cs.phase === 'end' && rows.length) { const R = rows[rows.length - 1]; if (R.K.length === 1 && R.K[0].t === 'n' && frac(R.K[0].v)) lines[lines.length - 1].push([approxTxt(R.K[0].v), GREY]); }      // à la fin : la fraction, puis sa valeur décimale (exacte ou arrondie)      // un peu de place au bout pour la barre d'écriture
-    const k0 = Math.max(1, Math.min(big, fit(lines, Wp))), lu0 = lineU(lines), Hp = Math.max(1, lines.length * Math.ceil(lu0 * k0) + 6 + (lu0 > 12 ? Math.ceil(6 * k0) : 0));      // l'écriture ne rapetisse plus en dessous d'une taille lisible : une ligne trop longue dépasse à droite, et on fait glisser l'écran de gauche à droite
+    const k0 = Math.max(1, Math.min(big, fit(lines, Wp))), lu0 = lineU(lines), verd = CEB.on && CEB.pred && CEB.judged && CEB.pred.guess != null ? (CEB.ok ? ['=', 'VRAI', CG] : ['≠', 'FAUX', '#F83800']) : null, Hp = Math.max(1, (lines.length + (verd ? 1 : 0)) * Math.ceil(lu0 * k0) + 6 + (lu0 > 12 ? Math.ceil(6 * k0) : 0));      /* zone du cœur : une fois la prédiction vérifiée, une ligne de plus dit si elle était juste (= … VRAI) ou non (≠ … FAUX, en rouge) */      // l'écriture ne rapetisse plus en dessous d'une taille lisible : une ligne trop longue dépasse à droite, et on fait glisser l'écran de gauche à droite
     const Wc = Math.max(Wp, Math.ceil(lines.reduce((m, l) => Math.max(m, ((l.reduce((n, q) => n + q[0].length, 0) + 2) * 6 + 4) * k0), 0)));
     if (cc.width !== Wc || cc.height !== Hp) { const grow = cc.height !== Hp; cc.width = Wc; cc.height = Hp; cc.style.width = Wc + 'px'; cc.style.height = Hp + 'px'; if (grow) stick = true; }
     if (stick && cs.phase !== 'edit' && sc.scrollTop < sc.scrollHeight - sc.clientHeight - 1) sc.scrollTop = sc.scrollHeight;   // on suit la dernière ligne
     if (cs.phase === 'edit') sc.scrollTop = 0;
     cx.clearRect(0, 0, cc.width, cc.height);      /* tout l'écran, même la partie cachée à droite : sinon d'anciennes barres d'écriture y restaient */
     hits = paint(cx, rows, lines, k0, 0, 3);
+    if (verd) { const d = Math.ceil(k0), y = Hp - Math.ceil(lu0 * k0) + Math.ceil(2 * k0), wr = (str, x) => { for (const ch of str) { const f = FONT[ch]; if (f) for (let i = 0; i < 35; i++) if (f[i] === '#') cx.fillRect(Math.round(x + (i % 5) * k0), Math.round(y + ((i / 5) | 0) * k0), d, d); x += 6 * k0; } return x; }; cx.fillStyle = verd[2]; const x1 = wr(lab(CEB.pred.guess), wr(verd[0], 2 * k0) + 6 * k0); wr(verd[1], x1 + 12 * k0); }
     if (cs.phase === 'edit' && edX.length) {      // barre d'écriture verticale, une seule, à l'endroit où l'on écrit (on la déplace en touchant le calcul)
       const c = cs.caret == null ? cs.toks.length : Math.min(cs.caret, cs.toks.length), tk = cs.toks[c - 1]; let bx = edX[Math.min(c, edX.length - 1)];
       if (tk && tk.t === 'n' && tk.edit && tk.s === '') bx -= (tk.neg ? 12 : 6) * k0;
@@ -3031,7 +3032,9 @@ function cebPredPz(w, id) { const key = 'P' + w + id, st = CEB.st; st.pz = st.pz
   const pz = (CEB.hz ? cebPredGenH : cebPredGen)(dif, (st.seed || 4242) * 71 + w * 613 + id.charCodeAt(0) * 17 + id.length); st.pz[key] = pz; cebSave(); return pz; }
 function cebGuess(e) {      // le joueur a touché la droite graduée : sa prédiction, puis le calcul se joue
   const r = cv.getBoundingClientRect(), t = matchMedia('(orientation: portrait) and (max-width: 700px)').matches, y = (t ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height) * H;
-  if (CEB.hz) { const x = (t ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width) * W; CEB.pred.guess = Math.max(0, Math.round(hvAt(x))); } else { if (y < HUD) return; CEB.pred.guess = Math.round(vAt(y)); } beep(988, .06, .04, 0, 'triangle'); cebMsg('Ta prédiction : ' + lab(CEB.pred.guess), true); CEB.msgT = 0;
+  let g; if (CEB.hz) { const x = (t ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width) * W; g = Math.max(0, Math.round(hvAt(x))); } else { if (y < HUD) return; g = Math.round(vAt(y)); }
+  if (CEB.pred.sel !== g) { CEB.pred.sel = g; beep(784, .05, .04, 0, 'triangle'); cebMsg('Tu choisis ' + lab(g) + ' : touche-le encore pour valider', true); CEB.msgT = 0; return; }      // premier toucher : le nombre est choisi (on peut encore en changer) ; second toucher sur le même : il est validé
+  CEB.pred.guess = g; beep(988, .06, .04, 0, 'triangle'); cebMsg('Ta prédiction : ' + lab(CEB.pred.guess), true); CEB.msgT = 0;
   CEB.predGo = true; calcKey('='); CEB.predGo = false; }
 // ---- sur la Terre (Lagonia), dix profils de niveau, tous différents : la côte est à gauche, à droite ou absente (pleine mer), avec volcan, dunes, falaise, terrasses, piton… ; en mer, des îlots, des aiguilles, une arche, un ponton, des bouées, un voilier ; au fond, une épave, des ruines, des algues, des coraux
 const wBase = v => v >= -2.4 ? 58 + 26 * (-v / 2.4) : v >= -5 ? 84 - (-2.4 - v) / 2.6 * 10 : v >= -10 ? 74 - (-5 - v) / 5 * 24 : 50 + (-10 - v) / 10 * 60;
