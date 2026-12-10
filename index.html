@@ -182,7 +182,7 @@
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
   <button class="wide" id="m-hz">Affichage : vertical ⇅</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 22 h 20</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 22 h 30</div>
 </div>
 <script>
 "use strict";
@@ -2837,27 +2837,27 @@ function desSurface(k) {
   far(0, W, 7 * k, '#D8A060');
   const P = DP, s = k * 1.5;
   if (P === 0) { dduneLine(150, 290, yb, 26 * k, 1, '#F0C888', '#D09850'); dduneLine(200, 330, yb, 16 * k, 3, '#E8BC78', '#C88C48'); dduneLine(-30, 50, yb, 22 * k, 2, '#F0C888', '#D09850');
-    for (let i = 0; i < 4; i++) { const x = ((T * 6 + i * 20) % (W + 80)) - 40; if (x > 150) dput(D_CAMEL[((T * 3 + i) | 0) % 2], x, yb - 1, s * .9, true); } dput(D_SKULL, 222, yb, s); }
+    { const x = 160 + ((T * 6) % (W - 150)); dput(D_CAMEL[((T * 3) | 0) % 2], x, yb - 1, s * .9, true); } }
   else if (P === 1) { const cx = 226, hh = Math.round(62 * k); for (let j = 0; j < hh; j++) { const ww = Math.round((hh - j) * 1.05); px(cx - ww - 1, yb - j, 2 * ww + 2, 1, '#1C1008'); px(cx - ww, yb - j, ww, 1, '#F0C888'); px(cx, yb - j, ww, 1, '#C08848'); if (j % 5 === 0) px(cx - ww, yb - j, 2 * ww, 1, '#A87038'); }
-    px(cx - 4, yb - 8, 8, 8, '#3C2414'); dduneLine(-20, 46, yb, 14 * k, 2, '#F0C888', '#D09850'); dput(D_CACTUS, 170, yb, s); dput(D_CAMEL[0], 280, yb, s * .8, true); }
+    px(cx - 4, yb - 8, 8, 8, '#3C2414'); dduneLine(-20, 46, yb, 14 * k, 2, '#F0C888', '#D09850'); dput(D_CACTUS, 170, yb, s); }
   else if (P === 2) { const cx = 222; for (let i = -40; i <= 40; i++) { const h = Math.round(4 * Math.sqrt(1 - (i / 41) ** 2)); px(cx + i, yb - 1, 1, h + 1, i % 9 === 0 ? '#9CE8F8' : '#3CB8E0'); }
-    dput(PALM, 180, yb - 1, s); dput(PALM, 268, yb - 1, s * 1.1, true); dput(PALM, 205, yb - 1, s * .8); dput(D_TENT, 250, yb, s); dput(D_CAMEL[0], 168, yb, s * .8); dduneLine(-20, 46, yb, 18 * k, 2, '#F0C888', '#D09850'); }
+    dput(PALM, 196, yb - 1, s * 1.1); dput(D_WELL, 256, yb, s); dduneLine(-20, 46, yb, 18 * k, 2, '#F0C888', '#D09850'); }
   else if (P === 3) { const mesa = (x0, x1, h) => { for (let x = x0; x < x1; x++) { const e = Math.min(x - x0, x1 - x) < 6 ? Math.min(x - x0, x1 - x) * h / 6 : h; px(x, yb - e - 1, 1, 1, '#1C1008'); for (let j = 0; j < e; j++) px(x, yb - e + j, 1, 1, ((j / 4) | 0) % 3 === 0 ? '#A84C28' : ((j / 4) | 0) % 3 === 1 ? '#C86838' : '#D88848'); } };
     mesa(168, 214, Math.round(44 * k)); mesa(246, 300, Math.round(58 * k)); mesa(-10, 40, Math.round(36 * k)); for (let x = 214; x < 246; x++) px(x, yb - 2, 1, 2, '#8C5C2C');
     dput(D_VULT[((T * 4) | 0) % 2], 230, yb - 70 * k, s * .8); }
-  else if (P === 4) { dput(D_COLUMN, 176, yb, s * 1.6); dput(D_COLUMN, 196, yb, s * 1.2); dput(D_STHEAD, 244, yb + 4, s * 1.4); for (let i = 0; i < 4; i++) px(210 + i * 22, yb - 3, 10, 3, '#B8A890'); dput(D_COLUMN, 282, yb, s); dput(D_LIZARD[((T * 4) | 0) % 2], 222, yb, s); dduneLine(-20, 46, yb, 14 * k, 2, '#F0C888', '#D09850'); }
-  else if (P === 5) { dput(D_TENT, 186, yb, s * 1.4); dput(D_TENT, 266, yb, s * 1.2, true); dput(D_FIRE[((T * 6) | 0) % 2], 226, yb, s * 1.2); dput(D_CAMEL[0], 166, yb, s * .8); dput(D_CAMEL[1], 290, yb, s * .8, true);
+  else if (P === 4) { dput(D_COLUMN, 182, yb, s * 1.6); dput(D_STHEAD, 244, yb + 4, s * 1.4); px(206, yb - 3, 14, 3, '#B8A890'); dduneLine(-20, 46, yb, 14 * k, 2, '#F0C888', '#D09850'); }
+  else if (P === 5) { dput(D_TENT, 190, yb, s * 1.4); dput(D_FIRE[((T * 6) | 0) % 2], 226, yb, s * 1.2); dput(D_CAMEL[0], 266, yb, s * .9, true);
     for (let i = 0; i < 5; i++) { const q = (T * .5 + i / 5) % 1; ctx.globalAlpha = 1 - q; px(226 + Math.sin(q * 9 + i) * 2, yb - 8 - q * 30, 2, 2, '#BCBCBC'); ctx.globalAlpha = 1; } dduneLine(-20, 46, yb, 18 * k, 2, '#F0C888', '#D09850'); }
   else if (P === 6) { px(150, yb - 2, W - 150, 3, '#F0ECE0'); for (let i = 0; i < 18; i++) { const x = 156 + i * 7; px(x, yb - 2, 1, 2, '#C8C0B0'); px(x + 3, yb - 1, 3, 1, '#C8C0B0'); }
     for (let j = 0; j < 6; j++) { const a = .35 * (.5 + .5 * Math.sin(T * 2 + j)); ctx.globalAlpha = a; px(160, yb - 10 - j * 3 + Math.sin(T * 3 + j) * 1, W - 160, 1, '#FCFCFC'); } ctx.globalAlpha = 1;      // le mirage
-    ctx.globalAlpha = .45; dput(PALM, 250, yb - 16 * k, s * .9); ctx.globalAlpha = 1; dput(D_SALTX, 180, yb - 2, s); dput(D_SALTX, 270, yb - 2, s); dput(D_SKULL, 210, yb - 1, s); }
+    ctx.globalAlpha = .45; dput(PALM, 250, yb - 16 * k, s * .9); ctx.globalAlpha = 1; dput(D_SALTX, 200, yb - 2, s * 1.3); }
   else if (P === 7) { ctx.save(); ctx.translate(232, yb + 2); ctx.rotate(-.12); const w = Math.round(D_CRASH.w * s * 1.3), h = Math.round(D_CRASH.h * s * 1.3); ctx.drawImage(D_CRASH.c, -(w >> 1), -h, w, h); ctx.restore();
     for (let i = 0; i < 5; i++) { const q = (T * .4 + i / 5) % 1; ctx.globalAlpha = (1 - q) * .8; px(250 + Math.sin(q * 7 + i) * 3, yb - 14 - q * 40, 3, 3, '#5C5C6C'); ctx.globalAlpha = 1; }
     if (((T * 2) | 0) % 2) px(208, yb - 14, 2, 2, '#F83800'); dduneLine(150, 210, yb, 10 * k, 2, '#F0C888', '#D09850'); dduneLine(-20, 46, yb, 14 * k, 2, '#F0C888', '#D09850'); }
-  else if (P === 8) { D_HOODOO(172, yb, Math.round(34 * k), k); D_HOODOO(206, yb, Math.round(48 * k), k); D_HOODOO(246, yb, Math.round(30 * k), k); D_HOODOO(276, yb, Math.round(42 * k), k); D_HOODOO(20, yb, Math.round(28 * k), k); dput(D_FENNEC, 226, yb, s); }
+  else if (P === 8) { D_HOODOO(186, yb, Math.round(34 * k), k); D_HOODOO(262, yb, Math.round(52 * k), k); dput(D_FENNEC, 226, yb, s); }
   else { dput(D_DERRICK, 192, yb, s * 1.5); dput(D_WINDP[((T * 5) | 0) % 2], 262, yb, s * 1.4); for (let x = 150; x < W; x += 6) { px(x, yb - 1, 4, 1, '#5C5C6C'); } px(150, yb - 2, W - 150, 1, '#3C3C3C'); const cx = 160 + ((T * 10) % (W - 160)); dput(D_CART2, cx, yb - 2, s); dput(D_WELL, 232, yb, s); }
   // près de l'axe, à gauche : un petit élément différent
-  [() => dput(D_CACTUS2, 20, yb, s), () => dput(D_SKULL, 26, yb, s), () => dput(D_TUMBLE, 18 + ((T * 12) % 30), yb, s), () => dput(D_LIZARD[((T * 4) | 0) % 2], 24, yb, s), () => dput(D_FENNEC, 22, yb, s)][P % 5]();
+  [() => dput(D_SKULL, 26, yb, s), () => dput(D_TUMBLE, 18 + ((T * 12) % 30), yb, s), () => dput(D_LIZARD[((T * 4) | 0) % 2], 24, yb, s), () => dput(D_CACTUS2, 20, yb, s), () => dput(D_FENNEC, 22, yb, s), () => dput(D_CACTUS2, 20, yb, s), () => dput(D_LIZARD[((T * 4) | 0) % 2], 24, yb, s), () => dput(D_SKULL, 26, yb, s), () => dput(D_TUMBLE, 18 + ((T * 12) % 30), yb, s), () => dput(D_FENNEC, 22, yb, s)][P]();
   // la ligne du sol
   for (let x = 0; x < W; x++) { px(x, yb, 1, 1, '#8C5C2C'); if ((x * 7 + P) % 11 === 0) px(x, yb + 1, 1, 1, '#FCE0A8'); }
 }
@@ -2896,12 +2896,12 @@ const DUND = [
   (x, y, s) => { px(x - 40, y + 4, 80, 2, '#5C5C6C'); for (let i = -40; i < 40; i += 6) px(x + i, y + 6, 3, 1, '#8C5C2C'); dput(D_CART2, x + Math.sin(T * .4) * 30, y + 4, s * 1.2); },      // une galerie de mine
 ];
 // placement des scènes : chaque disposition a son ordre et ses places
-function desLayout(p) {      // les scènes sont espacées régulièrement (tous les 15), du noyau jusqu'au Soleil ; chaque disposition a son ordre et ses places
+function desLayout(p) {      // les scènes sont espacées régulièrement, du noyau jusqu'au Soleil ; dans un niveau, aucune scène n'apparaît deux fois
   const L = { sky: [], space: [], und: [] }, perm = (n, sd) => { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = (hsh(i * 3.7 + sd) * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const pu = perm(DUND.length, p * 3.1 + 2), pd = [7, 0, 2, 5], ps = perm(DSPACE.length, p * 2.3 + 1).concat(perm(DSPACE.length, p * 4.1 + 3)), pk = perm(DSKY.length, p * 1.9);
-  let nu = 0, nd = 0, ns = 0, nk = 0;
-  for (let i = 0; i < 23; i++) { const v = -142 + 15 * i + (hsh(p * 5 + i) - .5) * 3, x = i % 3 === (p % 3) ? 26 : 178 + hsh(p * 7 + i) * 80; if (Math.abs(v) < 6) continue;
-    if (v < -58) L.und.push([pd[(nd++ + p) % pd.length], v, x]); else if (v < 0) L.und.push([pu[nu++ % pu.length], v, x]); else if (v < 20) L.sky.push([pk[nk++ % pk.length], v, x]); else L.space.push([ps[ns++ % ps.length], v, x]); }
+  const slots = { und: [], sky: [], space: [] };
+  for (let i = 0; i < 23; i++) { const v = -142 + 15 * i + (hsh(p * 5 + i) - .5) * 3, x = i % 3 === (p % 3) ? 26 : 178 + hsh(p * 7 + i) * 80; if (Math.abs(v) < 6) continue; slots[v < 0 ? 'und' : v < 20 ? 'sky' : 'space'].push([v, x]); }
+  for (const [z, pool] of [['und', perm(DUND.length, p * 3.1 + 2)], ['sky', perm(DSKY.length, p * 1.9)], ['space', perm(DSPACE.length, p * 2.3 + 1)]]) { const S0 = slots[z], n = Math.min(S0.length, pool.length);
+    for (let q = 0; q < n; q++) { const [v, x] = S0[n === S0.length ? q : Math.round(q * (S0.length - 1) / Math.max(1, n - 1))]; L[z].push([pool[q], v, x]); } }
   return L; }
 const DLAY = []; for (let p = 0; p < 10; p++) DLAY.push(desLayout(p));
 function desScenes(k) { const L = DLAY[DP], s = k * 1.5;
@@ -2912,7 +2912,7 @@ function desScenes(k) { const L = DLAY[DP], s = k * 1.5;
 function desStrata(k) { const y0 = sy(0); if (y0 > H) return;
   for (let n = 0; n < 24; n++) { const v = -1 - n * .85, y = sy(v); if (y < HUD || y > H) continue; for (let x = 0; x < W; x += 2) { const dy = Math.round(Math.sin(x * .04 + n * 1.7 + DP) * 2); if ((x + n * 5) % 9 < 6) px(x, y + dy, 2, 1, n % 2 ? 'rgba(60,30,10,.18)' : 'rgba(255,230,180,.2)'); } }
   for (let i = 0; i < 40; i++) { const v = -.6 - hsh(i * 1.3 + DP) * 19, x = hsh(i * 2.9 + DP) * W, y = sy(v); if (y > HUD && y < H) px(x, y, 2 + (i % 3), 1 + (i % 2), i % 4 ? '#8C5C2C' : '#E8D0A0'); }
-  if (y0 > HUD && y0 < H) { for (let i = 0; i < 4; i++) { const x = 160 + i * 34 + DP * 3 % 20; for (let j = 0; j < 14; j++) px(x + Math.sin(j * .7 + i) * 3, y0 + 2 + j, 1, 1, '#5C3418'); } } }      // des racines
+  if (y0 > HUD && y0 < H) { for (let i = 0; i < 1; i++) { const x = 190 + DP * 7 % 60; for (let j = 0; j < 14; j++) px(x + Math.sin(j * .7 + i) * 3, y0 + 2 + j, 1, 1, '#5C3418'); } } }      // des racines
 // le soleil de Sablia, tout en haut (vers +100) ; et deux lunes
 function desSpace(k) { orb(W - 30, 30, 8, '#C8B8A0', '#E8DCC8', '#8C7C68'); orb(46, 52, 5, '#D87848', '#F8A878', '#984828');
   }      // le Soleil est le même que celui de la Terre
