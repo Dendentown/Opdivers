@@ -180,7 +180,7 @@
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 19 h 20</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 19 h 50</div>
 </div>
 <script>
 "use strict";
@@ -800,7 +800,7 @@ const hsh = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.f
 const LEDGES = [];      // corniches qui portent les cheminées
 function wallL(v) {            // bord droit de la roche de gauche (rien au-dessus de l'eau, tout est roche sous le fond)
   if (v > 0) return -1; if (v <= GROUND) return W;
-  if (PROF && PROF.wall && !MIR) { const k = Math.max(0, Math.min(1, (-14 - v) / 3)), j = v < -1 ? (hsh(Math.floor(v * 1.5) + PS) - .5) * 5 : 0; return Math.round(Math.max(6, (PROF.wall(v) * (1 - k) + wBase(v) * k + j)) * LS); }
+  if (profOn()) return PROF.side === 'L' ? Math.round(profWall(v)) : -1;
   if (SKIN && SKIN.wall && !MIR) { const w0 = CEB.w * 7.3, j = 5 * Math.sin(v * 2.1 + w0) + 3 * Math.sin(v * 5.3 + w0 * 2) + (hsh(Math.floor(v * 3) + w0) - .5) * 9 + (hsh(Math.floor(v * .8) + w0 * 3) < .25 ? 10 : 0);      // chaque planète a son tombant, biscornu
     return Math.round(Math.max(6, Math.min(86, SKIN.wall(v) + (v > -1 ? j * (-v) : j))) * LS); }      // chaque planète a son tombant
   // la plage se prolonge sous l'eau en pente douce jusqu'à -2,4, puis c'est le tombant
@@ -809,7 +809,7 @@ function wallL(v) {            // bord droit de la roche de gauche (rien au-dess
   for (const l of LEDGES) if (l.L && v <= l.v && v > l.v - .9) x += l.w;
   return Math.round(x * LS);
 }
-function wallR(v) { return v > GROUND ? W + 1 : 0; }      // plus de terre à droite : la mer est ouverte jusqu'au fond
+function wallR(v) { return v <= GROUND ? 0 : PROF && PROF.side === 'R' && v <= 0 && profOn() ? W - Math.round(profWall(v)) : W + 1; }      // plus de terre à droite : la mer est ouverte jusqu'au fond
 // fond marin cabossé (devant) et collines sous-marines (derrière, plus sombres) qui portent de petites cheminées
 const floorTop = x => GROUND + (x > 96 - (104 - AX0) && x < 200 - (104 - AX0) ? .18 : .5) * Math.max(0, .55 + .5 * Math.sin(x * .11 + 1 + PS) + .35 * Math.sin(x * .29 + PS * 2));
 const HILLS = [[214, 3.4, 20], [262, 5.2, 26], [238, 1.8, 14]];
@@ -846,9 +846,9 @@ function drawRock() {
   const k = Math.min(1, U / 10); if (k < .5) return;
   const put = (sp, x, yb) => { const w = Math.round(sp.w * k), h = Math.round(sp.h * k); ctx.drawImage(sp.c, Math.round(x), yb - h, w, h); };
   // petits coraux sur la plage immergée
-  if (!SKIN || CEB.w === 1) [[-.8, 0], [-1.5, 1], [-2.15, 2]].forEach(([v, i]) => { const y = sy(v); if (y > HUD && y < H + 10) put(CORAL[i], wallL(v) - 7, y + 2); });      // les coraux du bord : sur la Terre et sur Coralis seulement
+  if ((!SKIN || CEB.w === 1) && !(profOn() && PROF.side !== 'L')) [[-.8, 0], [-1.5, 1], [-2.15, 2]].forEach(([v, i]) => { const y = sy(v); if (y > HUD && y < H + 10) put(CORAL[i], wallL(v) - 7, y + 2); });      // les coraux du bord : sur la Terre et sur Coralis seulement
   // petites cheminées accrochées aux collines
-  if (yg > HUD && sy(GROUND + 6) < H) for (const x of HVENTS) { const yb = sy(hillTop(x + 3)); put(VENT, x, yb + 2);
+  if (yg > HUD && sy(GROUND + 6) < H) for (const x of (profOn() && PROF.side === 'R' ? [] : HVENTS)) { const yb = sy(hillTop(x + 3)); put(VENT, x, yb + 2);
     if (Math.random() < .2) smoke.push({ x: x + 3 + Math.random() * 2, v: hillTop(x + 3) + 9 / U, life: 2.4, ph: Math.random() * 6 }); }
   // cheminées d'eau chaude et crustacés sur les corniches
   for (const l of LEDGES) { const yl = sy(l.v); if (yl < HUD - 5 || yl > H + 12) continue;
@@ -936,7 +936,7 @@ function magX(v) {
 }
 const fire = [];
 function drawMagma() {
-  if (MIR || (SKIN && SKIN.noMagma)) return;
+  if (MIR || (SKIN && SKIN.noMagma) || profOn()) return;
   const k = Math.min(1, U / 10), ell = (x, y, rx, ry, c) => { ctx.fillStyle = c; for (let d = -ry; d <= ry; d++) { const w = Math.round(rx * Math.sqrt(1 - d * d / (ry * ry + .01))); ctx.fillRect(x - w, y + d, 2 * w + 1, 1); } };
   const glow = .5 + .5 * Math.sin(T * .7);                         // respiration lente de la lumière
   // le volcan sur le continent (vu en coupe, comme le reste)
@@ -1096,10 +1096,10 @@ function drawGround() {
   }
   if (k >= .4 && !MIR && SKIN) drawUnder(k);      // le sous-sol de chaque planète
   if (k >= .4 && !MIR && !SKIN) {
-    if (PROF) for (const [sp, x, v] of PROF.under) { const w = Math.round(sp.w * k * 1.5), h = Math.round(sp.h * k * 1.5), y = sy(v); if (y > HUD - 14 && y < H + 14) ctx.drawImage(sp.c, Math.round(x - w / 2), y - (h >> 1), w, h); }
-    for (const [sp, x, v, fl] of (PROF && PROF.bones) || BONES) { const w = Math.round(sp.w * k), h = Math.round(sp.h * k), y = sy(v); if (y < HUD - 12 || y > H + 12) continue;
+    if (profOn()) for (const [sp, x, v] of PROF.under) { const w = Math.round(sp.w * k * 1.5), h = Math.round(sp.h * k * 1.5), y = sy(v); if (y > HUD - 14 && y < H + 14) ctx.drawImage(sp.c, Math.round(x - w / 2), y - (h >> 1), w, h); }
+    for (const [sp, x, v, fl] of (profOn() && PROF.bones) || BONES) { const w = Math.round(sp.w * k), h = Math.round(sp.h * k), y = sy(v); if (y < HUD - 12 || y > H + 12) continue;
       ctx.drawImage(fl ? sp.f : sp.c, Math.round(x - w / 2), y - (h >> 1), w, h); }
-    if (!PROF || PROF.trex) { const w = Math.round(66 * k), h = Math.round(34 * k), y = sy(TREX_V); if (y > HUD - 20 && y < H + 20) ctx.drawImage(TREX, Math.round(TREX_X - w / 2), y - (h >> 1), w, h); }
+    if (!profOn() || PROF.trex) { const w = Math.round(66 * k), h = Math.round(34 * k), y = sy(TREX_V); if (y > HUD - 20 && y < H + 20) ctx.drawImage(TREX, Math.round(TREX_X - w / 2), y - (h >> 1), w, h); }
     const w = Math.round(96 * k), h = Math.round(46 * k), y = sy(CAVE_V);
     if (y > HUD - 30 && y < H + 30) ctx.drawImage(CAVE[((T * 1.5) | 0) % 2], Math.round(CAVE_X - w / 2), y - (h >> 1), w, h);
     { const w = Math.round(100 * k), h = Math.round(50 * k), y = sy(CULT_V); if (y > HUD - 30 && y < H + 30) ctx.drawImage(CULT[((T * 1.6) | 0) % 2], Math.round(CAVE_X - 3 * k - w / 2), y - (h >> 1), w, h); }
@@ -1114,8 +1114,9 @@ function drawGround() {
         ctx.globalAlpha = 1; } } }
 }
 // le continent : une plage au bord de l'eau, puis la terre qui monte vers la gauche
-function landH(x) { x /= LS; const b = x >= 58 ? 0 : x >= 34 ? (58 - x) / 24 * .6 : .6 + (34 - x) / 34 * 2.2 + Math.sin(x * .35) * .25; return PROF && !MIR ? b * PROF.lh(x) : b; }
+function landH(x) { x /= LS; const b = x >= 58 ? 0 : x >= 34 ? (58 - x) / 24 * .6 : .6 + (34 - x) / 34 * 2.2 + Math.sin(x * .35) * .25; return profOn() ? (PROF.side === 'L' ? PROF.lh(x) : 0) : b; }
 function drawLand() {
+  if (profOn()) { drawCoast(); return drawSea(); }
   if (SKIN && !MIR) { SKIN.land(); return cebLighthouse(); }
   const yb = sy(0) + 1; if (yb < HUD || sy(3.2) > H) return;
   for (let x = 0; x < Math.ceil(58 * LS); x++) { const yt = sy(landH(x)); if (yt >= yb) continue;
@@ -1127,7 +1128,7 @@ function drawLand() {
   if (MIR) { const put = (sp, x) => { const w = Math.round(sp.w * k), h = Math.round(sp.h * k); ctx.drawImage(sp.c, Math.round(x - w / 2), sy(landH(x)) - h + 1, w, h); };
     put(IGLOO, Math.round(16 * LS)); put(PENGUIN[((T * 2) | 0) % 2], Math.round(36 * LS) + Math.round(Math.sin(T * .5) * 2)); put(PENGUIN[((T * 2 + 1) | 0) % 2], Math.round(50 * LS)); return; }
   for (const x of [Math.round(31 * LS), Math.round(47 * LS)]) { const w = Math.round(PALM.w * k), h = Math.round(PALM.h * k); ctx.drawImage(PALM.c, Math.round(x - w / 2), sy(landH(x)) - h + 1, w, h); }
-  cebLighthouse(); drawIslet();
+  cebLighthouse();
 }
 function E(frames, v, sp, o = {}) {
   frames = [].concat(frames);
@@ -1279,7 +1280,7 @@ function drawFarSky() {           // de l'autre côté il fait nuit : étoiles, 
 }
 function drawMoonPlanet() {
   const k = Math.min(2, U / 10); if (k < .15) return;
-  const R = r => Math.max(1, Math.round(r * k)), [mx, mv] = PROF ? PROF.moon : [W - 28, 25.5], [qx, qv] = PROF ? PROF.pla : [52, 32];
+  const R = r => Math.max(1, Math.round(r * k)), [mx, mv] = profOn() ? PROF.moon : [W - 28, 25.5], [qx, qv] = profOn() ? PROF.pla : [52, 32];
   let y = sy(mv); if (y > HUD - 20 && y < H + 20) { disc(mx, y, R(9), '#BCBCBC'); if (k >= 1) { disc(mx - 3, y - 3, 2, '#7C7C7C'); disc(mx + 4, y + 2, 3, '#7C7C7C'); disc(mx - 2, y + 5, 1, '#7C7C7C'); } }
   y = sy(qv); if (y > HUD - 20 && y < H + 20) { disc(qx, y, R(8), '#3CBCFC'); if (k >= 1) { ctx.fillStyle = '#0058F8'; ctx.fillRect(qx - 6, y - 3, 13, 1); ctx.fillRect(qx - 7, y + 2, 15, 1);
     ctx.fillStyle = '#D4ECFC'; ctx.fillRect(qx - 14, y, 29, 1); ctx.fillStyle = '#3CBCFC'; ctx.fillRect(qx - 6, y, 13, 1); } }      // petite planète bleue à anneau
@@ -2529,34 +2530,72 @@ function cebGuess(e) {      // le joueur a touché la droite graduée : sa préd
   const r = cv.getBoundingClientRect(), t = matchMedia('(orientation: portrait) and (max-width: 700px)').matches, y = (t ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height) * H;
   if (y < HUD) return; CEB.pred.guess = Math.round(vAt(y)); beep(988, .06, .04, 0, 'triangle'); cebMsg('Ta prédiction : ' + lab(CEB.pred.guess), true); CEB.msgT = 0;
   CEB.predGo = true; calcKey('='); CEB.predGo = false; }
-// ---- sur la Terre (Lagonia), dix profils de niveau : mêmes animaux et mêmes objets, mais la côte, le tombant, le fond, le sous-sol, l'espace et les places de chacun changent d'une case à l'autre
+// ---- sur la Terre (Lagonia), dix profils de niveau, tous différents : la côte est à gauche, à droite ou absente (pleine mer), avec volcan, dunes, falaise, terrasses, piton… ; en mer, des îlots, des aiguilles, une arche, un ponton, des bouées, un voilier ; au fond, une épave, des ruines, des algues, des coraux
 const wBase = v => v >= -2.4 ? 58 + 26 * (-v / 2.4) : v >= -5 ? 84 - (-2.4 - v) / 2.6 * 10 : v >= -10 ? 74 - (-5 - v) / 5 * 24 : 50 + (-10 - v) / 10 * 60;
-const tri = t => Math.abs(((t % 2) + 2) % 2 - 1);
+const tri = t => Math.abs(((t % 2) + 2) % 2 - 1), sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const SAILB = mkSpr(["....k.....", "....kw....", "....kww...", "....kwww..", "....kwwww.", "....k.....", "kbbbbbbbbk", ".kbbbbbbk."], { k: '#1C1008', w: '#FCFCFC', b: '#C84C0C' });
 const PROFS = [
-  { nom: 'la côte d\'origine', lh: x => 1, wall: null, hills: null, isl: null, moon: [W - 28, 25.5], pla: [52, 32], bones: null, trex: true, under: [] },
-  { nom: 'la falaise', lh: x => 1.3, wall: v => v > -1.2 ? 58 + 6 * (-v / 1.2) : 64 + 2 * Math.sin(v * 1.7), hills: [[200, 4.5, 16], [250, 2.5, 22]], isl: null, moon: [60, 27], pla: [W - 40, 33], bones: [[SKULL, W - 70, -24, 1], [RIBS, 40, -28, 0], [BONE, 60, -32, 1]], trex: true, under: [[CHEST, 30, -23.5]] },
-  { nom: 'le grand plateau', lh: x => .55, wall: v => v > -3.5 ? 58 + 32 * Math.min(1, -v / 2) : v > -6 ? 90 - (-3.5 - v) / 2.5 * 34 : 56 + (-6 - v) * .8, hills: [[230, 6, 30]], isl: { x: W - 46, w: 34, h: .7, palm: true }, moon: [W - 60, 23], pla: [40, 30], bones: [[BONE, 30, -22.5, 0], [SKULL, W - 50, -30, 0]], trex: false, under: [[AMMON, W - 90, -24], [AMMON, 50, -29], [ANCHOR, W - 40, -23]] },
-  { nom: 'les marches', lh: x => .9 + .5 * Math.exp(-Math.pow((x - 44) / 5, 2)), wall: v => 58 + 7 * Math.min(4, Math.floor(-v / 2.2) + (-v > .3 ? 1 : 0)), hills: [[190, 2, 12], [226, 3.6, 14], [266, 5.6, 16]], isl: null, moon: [W - 28, 31], pla: [52, 24], bones: [[RIBS, W - 80, -23, 1], [BONE, 44, -26, 0], [BONE, W - 40, -31, 1]], trex: true, under: [[CRYS[0], 36, -30], [CRYS[1], 60, -23]] },
-  { nom: 'la grotte', lh: x => 1.1, wall: v => wBase(v) - (v < -5.5 && v > -9.5 ? 34 * Math.sin(Math.PI * (-5.5 - v) / 4) : 0), hills: [[250, 4, 34]], isl: null, moon: [90, 26], pla: [W - 30, 29], bones: [[SKULL, 50, -22, 0], [RIBS, W - 60, -31, 0]], trex: true, under: [[CHEST, 44, -27.5], [CRYS[2], W - 96, -24]] },
-  { nom: 'le surplomb', lh: x => .7, wall: v => v > -1 ? 58 + 30 * (-v) : v > -2.6 ? 88 : v > -5 ? 88 - (-2.6 - v) / 2.4 * 44 : 44 + 3 * Math.sin(v), hills: [[204, 5.5, 14], [240, 1.5, 10], [270, 4, 12]], isl: { x: W - 60, w: 26, h: .45, palm: false }, moon: [W - 80, 33], pla: [70, 26], bones: [[BONE, 56, -24, 0], [BONE, W - 70, -27, 1], [SKULL, W - 36, -22.5, 1]], trex: false, under: [[ANCHOR, 34, -22.5], [AMMON, W - 100, -31]] },
-  { nom: 'la longue pente', lh: x => .8 + .6 * Math.exp(-Math.pow((x - 16) / 7, 2)), wall: v => 58 + Math.min(30, -v * 2.6), hills: [[196, 3, 30], [270, 3, 20]], isl: null, moon: [44, 24], pla: [W - 50, 31], bones: [[RIBS, 36, -24, 0], [SKULL, 62, -30, 1], [BONE, W - 56, -23, 0]], trex: true, under: [[AMMON, W - 30, -32]] },
-  { nom: 'les dents', lh: x => 1, wall: v => 62 + 16 * tri(-v * .55) - (v < -10 ? 0 : 0), hills: [[214, 2.5, 10], [236, 4.8, 10], [258, 2.5, 10], [280, 5, 10]], isl: { x: W - 34, w: 30, h: .9, palm: true }, moon: [W - 44, 28], pla: [80, 33], bones: [[SKULL, 30, -31, 0], [BONE, W - 96, -25, 0]], trex: true, under: [[CRYS[1], W - 30, -30], [CHEST, 56, -23]] },
-  { nom: 'le piton', lh: x => 1.45, wall: v => v > -3 ? 58 - 16 * (-v / 3) : v > -12 ? 42 + 2 * Math.sin(v * 2) : 42, hills: [[188, 6.5, 12], [262, 3, 26]], isl: null, moon: [W - 28, 22], pla: [52, 28], bones: [[RIBS, W - 44, -24, 0], [BONE, 28, -27, 0], [BONE, 52, -22, 1], [SKULL, W - 90, -32, 0]], trex: false, under: [[ANCHOR, W - 70, -22.5]] },
-  { nom: 'les deux corniches', lh: x => .85, wall: v => wBase(v) * .9 + (v < -3.6 && v > -4.6 ? 16 : 0) + (v < -8.6 && v > -9.6 ? 18 : 0), hills: [[222, 5, 18], [274, 5, 14]], isl: { x: W - 80, w: 22, h: .5, palm: false }, moon: [70, 31], pla: [W - 36, 25], bones: [[BONE, 40, -31.5, 0], [SKULL, W - 60, -26, 0], [RIBS, 60, -23, 1]], trex: true, under: [[CRYS[0], W - 34, -23], [AMMON, 30, -24]] }];
+  { nom: 'l\'île au volcan' },
+  { nom: 'les dunes', side: 'L', type: 'sable', lh: u => u < 58 ? (.35 + .45 * Math.pow(Math.sin(u * .13), 2)) * sm(58, 46, u) + .15 * sm(58, 40, u) : 0, wall: v => 58 + Math.min(34, -v * 5.5) - (v < -7 ? Math.min(30, (-7 - v) * 6) : 0),
+    props: [[HUT, 14], [PALM, 26], [PALM, 40]], sea: [['pier', 22], ['buoy', W - 40], ['reef', [200, 236, 262]], ['boat', W - 90]], hills: [[240, 3, 40]], moon: [60, 27], pla: [W - 40, 33], bones: [[SKULL, W - 70, -24, 1], [RIBS, 40, -28, 0]], trex: true, under: [[CHEST, 30, -23.5]] },
+  { nom: 'la falaise au phare', side: 'R', type: 'herbe', lh: u => u < 34 ? 2.7 + .15 * Math.sin(u * .5) : u < 38 ? 2.7 * sm(38, 34, u) + .3 : u < 52 ? .3 * sm(52, 40, u) + .05 : 0, wall: v => v > -1 ? 52 - 8 * (-v) : 44 + 3 * Math.sin(v * 1.3),
+    props: [[LIGHTH, 10], [PALM, 26]], sea: [['stack', 34, 7, 1.6], ['stack', 16, 5, .9], ['kelp', [20, 30, 44, 200]]], hills: [], moon: [W - 60, 23], pla: [40, 30], bones: [[BONE, 30, -22.5, 0], [SKULL, 60, -30, 0]], trex: false, under: [[AMMON, 50, -29], [ANCHOR, 36, -23]] },
+  { nom: 'la pleine mer', side: null, sea: [['isl', W - 60, 40, .9, 'palm', 'hut'], ['isl', 26, 20, .4], ['buoy', 128], ['wreck', W - 70], ['kelp', [18, 30, 250]]], hills: [[230, 6, 30]], moon: [W - 28, 31], pla: [52, 24], bones: [[RIBS, W - 80, -23, 1], [BONE, 44, -26, 0]], trex: true, under: [[CRYS[0], 36, -30]] },
+  { nom: 'le plateau à la grotte', side: 'L', type: 'roche', lh: u => u < 44 ? 1.25 + .1 * Math.sin(u * .8) : 1.25 * sm(56, 44, u), wall: v => (v > -4 ? 56 + 6 * Math.sin(v * 1.5) : wBase(v)) - (v < -6 && v > -10.5 ? 36 * Math.sin(Math.PI * (-6 - v) / 4.5) : 0),
+    props: [[MILL, 16], [HUT, 34]], sea: [['arch', W - 60, 1.7], ['ruin', W - 110], ['buoy', W - 24]], hills: [[262, 4, 20]], moon: [90, 26], pla: [W - 30, 29], bones: [[SKULL, 50, -22, 0], [RIBS, W - 60, -31, 0]], trex: true, under: [[CHEST, 44, -27.5], [CRYS[2], W - 96, -24]] },
+  { nom: 'la plage de l\'est', side: 'R', type: 'sable', lh: u => u < 58 ? .25 + .9 * sm(40, 6, u) * (.8 + .2 * Math.sin(u * .4)) - .25 * sm(44, 58, u) : 0, wall: v => 58 + Math.min(30, -v * 3) + (v < -3.5 && v > -4.5 ? 8 : 0),
+    props: [[PALM, 8], [HUT, 20], [PALM, 32], [PALM, 46]], sea: [['boat', 30], ['isl', 30, 22, .5, 'palm'], ['reef', [16, 40]], ['pier', 14]], hills: [], moon: [W - 80, 33], pla: [70, 26], bones: [[BONE, 56, -24, 0], [SKULL, 36, -22.5, 1]], trex: false, under: [[ANCHOR, 34, -27], [AMMON, 60, -31]] },
+  { nom: 'les terrasses', side: 'L', type: 'herbe', lh: u => u < 18 ? 2.4 : u < 22 ? 2.4 - .9 * sm(18, 22, u) : u < 36 ? 1.5 : u < 40 ? 1.5 - .9 * sm(36, 40, u) : u < 52 ? .6 : .6 * sm(58, 52, u), wall: v => 58 + 8 * Math.min(4, Math.floor(-v / 2.4) + (-v > .3 ? 1 : 0)),
+    props: [[PALM, 8], [HUT, 28], [PALM, 46]], sea: [['stack', W - 40, 8, 2], ['stack', W - 84, 5, 1], ['kelp', [200, 214, 270]], ['buoy', W - 120]], hills: [[196, 3, 16], [270, 4.5, 16]], moon: [44, 24], pla: [W - 50, 31], bones: [[RIBS, 36, -24, 0], [BONE, W - 56, -23, 0]], trex: true, under: [[AMMON, W - 30, -32]] },
+  { nom: 'les aiguilles', side: null, sea: [['stack', 28, 9, 2.4], ['arch', W - 70, 2.1], ['stack', W - 20, 6, 1.2], ['boat', 140], ['ruin', W - 60], ['wreck', 34], ['buoy', W - 120]], hills: [[214, 2.5, 10], [236, 4.8, 10], [280, 5, 10]], moon: [W - 44, 28], pla: [80, 33], bones: [[SKULL, 30, -31, 0], [BONE, W - 96, -25, 0]], trex: true, under: [[CRYS[1], W - 30, -30], [CHEST, 56, -23]] },
+  { nom: 'le piton', side: 'R', type: 'roche', lh: u => u < 30 ? 3.2 * Math.pow(sm(30, 8, u), .7) + .5 : u < 54 ? .5 * sm(54, 34, u) : 0, wall: v => v > -3 ? 54 - 14 * (-v / 3) : v > -12 ? 40 + 2 * Math.sin(v * 2) : 40,
+    props: [[LIGHTH, 6], [HUT, 40]], sea: [['pier', 18], ['wreck', 40], ['isl', 22, 16, .35], ['kelp', [50, 60, 16]]], hills: [], moon: [W - 28, 22], pla: [52, 28], bones: [[RIBS, 44, -24, 0], [BONE, 28, -27, 0], [SKULL, 60, -32, 0]], trex: false, under: [[ANCHOR, 70, -22.5]] },
+  { nom: 'les collines au moulin', side: 'L', type: 'herbe', lh: u => u < 58 ? (.5 + .9 * Math.pow(Math.sin(u * .085 + .4), 2)) * sm(58, 44, u) : 0, wall: v => wBase(v) * .9 + (v < -3.6 && v > -4.6 ? 16 : 0) + (v < -8.6 && v > -9.6 ? 18 : 0),
+    props: [[MILL, 14], [PALM, 30], [PALM, 44]], sea: [['isl', W - 50, 30, .7, 'palm'], ['buoy', W - 100], ['reef', [210, 250]], ['ruin', W - 40]], hills: [[222, 5, 18]], moon: [70, 31], pla: [W - 36, 25], bones: [[BONE, 40, -31.5, 0], [SKULL, W - 60, -26, 0]], trex: true, under: [[CRYS[0], W - 34, -23], [AMMON, 30, -24]] }];
+PROFS.forEach((p, i) => { p.volc = i === 0; });
+const profOn = () => PROF && PROF !== PROFS[0] && !MIR;
+const profWall = v => { const k = Math.max(0, Math.min(1, (-14 - v) / 3)), j = v < -1 ? (hsh(Math.floor(v * 1.5) + PS) - .5) * 5 : 0; return Math.max(6, PROF.wall(v) * (1 - k) + wBase(v) * k + j) * LS; };
 function setProf(i) {      // le profil du niveau (ou aucun : le décor habituel)
   PROF = i >= 0 ? PROFS[i % 10] : null; PS = PROF ? (i % 10) * 13.7 : 0;
   let s = 99 + (i % 10) * 7919; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
   for (const e of ents) { if (e.v0 === undefined) { e.v0 = e.v; e.lo0 = e.lo; e.hi0 = e.hi; } const a = r(), b = r(); if (e.tile) continue;
     if (!PROF || i % 10 === 0) { e.v = e.v0; e.lo = e.lo0; e.hi = e.hi0; continue; }
-    const v0 = e.v0; e.v = v0 < -16.8 ? v0 + (a - .5) : v0 < 0 ? Math.max(-16.3, Math.min(-1.3, v0 + (a - .5) * 5)) : v0 < 19 ? Math.max(1.6, Math.min(17.5, v0 + (a - .5) * 5)) : Math.max(21, Math.min(36, v0 + (a - .5) * 8));
-    if (v0 > 1.5 && b < .5) { const hw = e.frames[0].w / 2, L = e.lo0 >= 0; e.lo = L ? -30 : ZR + hw; e.hi = L ? ZL - hw : W + 30; } else { e.lo = e.lo0; e.hi = e.hi0; }      // dans le ciel et l'espace, certains changent de côté
+    const v0 = e.v0, hw = e.frames[0].w / 2; e.v = v0 < -16.8 ? v0 + (a - .5) : v0 < 0 ? Math.max(-16.3, Math.min(-1.3, v0 + (a - .5) * 5)) : v0 < 19 ? Math.max(1.6, Math.min(17.5, v0 + (a - .5) * 5)) : Math.max(21, Math.min(36, v0 + (a - .5) * 8));
+    const left = v0 < 0 ? (PROF.side === 'R' || (PROF.side === null && b < .5)) : (e.lo0 >= 0) === (b < .5);      // en mer : du côté sans côte ; dans le ciel, certains changent de côté
+    e.lo = left ? -30 : ZR + hw; e.hi = left ? ZL - hw : W + 30;
     if (e.x < e.lo || e.x > e.hi) e.x = Math.max(e.lo, 0) + r() * (Math.min(e.hi, W) - Math.max(e.lo, 0)); } }
-function drawIslet() {      // un îlot à droite, posé sur un petit récif
-  const I = PROF && PROF.isl; if (!I || MIR) return; const y0 = sy(0), k = Math.min(1, U / 10); if (y0 < HUD - 20 || y0 > H + 40) return;
-  for (let dx = -I.w; dx <= I.w; dx++) { const t = dx / I.w, x = I.x + dx, top = I.h * Math.max(0, 1 - t * t * 1.6), bot = -2.6 * Math.sqrt(Math.max(0, 1 - t * t)) + (hsh(x * 3.1) - .5) * .25, yt = sy(top), yb = sy(bot); if (x < 0 || x >= W) continue;
-    ctx.fillStyle = BLACK; ctx.fillRect(x, yt - 1, 1, yb - yt + 2); ctx.fillStyle = '#C84C0C'; ctx.fillRect(x, y0 + 1, 1, Math.max(0, yb - y0 - 1)); if (((sy(bot / 2)) >> 1) % 2) { ctx.fillStyle = '#A83800'; ctx.fillRect(x, sy(bot * .5), 1, Math.max(0, yb - sy(bot * .5))); }
-    if (top > 0) { ctx.fillStyle = '#FCE0A8'; ctx.fillRect(x, yt, 1, y0 - yt + 1); if (Math.abs(t) < .45) { ctx.fillStyle = '#00A800'; ctx.fillRect(x, yt, 1, 2); ctx.fillStyle = '#B8F818'; ctx.fillRect(x, yt, 1, 1); } } }
-  if (k >= .4 && I.palm) { const w = Math.round(PALM.w * k), h = Math.round(PALM.h * k); ctx.drawImage(PALM.f, I.x - (w >> 1), sy(I.h) - h + 2, w, h); } }
+const RK1 = '#C84C0C', RK2 = '#A83800', SAND = '#FCE0A8';
+function rockCol(x, yt, yb, grass) { if (yb <= yt) return; ctx.fillStyle = RK1; ctx.fillRect(x, yt, 1, yb - yt); ctx.fillStyle = RK2; for (let y = yt + 3 + ((x * 7) % 5); y < yb; y += 9) ctx.fillRect(x, y, 1, 2);
+  if (grass) { ctx.fillStyle = '#00A800'; ctx.fillRect(x, yt, 1, Math.min(3, yb - yt)); ctx.fillStyle = '#B8F818'; ctx.fillRect(x, yt, 1, 1); } ctx.fillStyle = BLACK; ctx.fillRect(x, yt - 1, 1, 1); }
+function drawCoast() {
+  const P = PROF, yb = sy(0) + 1, k = Math.min(1, U / 10); if (!P.side || yb < HUD || sy(4) > H) return; const X = u => P.side === 'L' ? u : W - 1 - u;
+  for (let u = 0; u < Math.ceil(58 * LS); u++) { const h = P.lh(u / LS); if (h <= 0) continue; const x = X(u), yt = sy(h); if (yt >= yb) continue;
+    if (P.type === 'sable' || h < .32) { ctx.fillStyle = SAND; ctx.fillRect(x, yt, 1, yb - yt); if (P.type === 'sable' && h > .7) { ctx.fillStyle = '#00A800'; ctx.fillRect(x, yt, 1, 2); ctx.fillStyle = '#B8F818'; ctx.fillRect(x, yt, 1, 1); } ctx.fillStyle = BLACK; ctx.fillRect(x, yt - 1, 1, 1); }
+    else rockCol(x, yt, yb, P.type === 'herbe'); }
+  if (k < .4) return;
+  for (const [sp, u] of P.props) { const s = Array.isArray(sp) ? sp[((T * 3) | 0) % sp.length] : sp, sc = sp === PALM ? k : k * 1.4, w = Math.round(s.w * sc), h = Math.round(s.h * sc), x = X(Math.round(u * LS)); ctx.drawImage(P.side === 'R' && s.f ? s.f : s.c, x - (w >> 1), sy(P.lh(u)) - h + 2, w, h); } }
+function drawSea() {      // ce qu'il y a en mer et au fond, selon le profil
+  const P = PROF, y0 = sy(0), k = Math.min(1, U / 10), yf = x => sy(floorTop(x));
+  for (const [kind, a, b, c, d, e] of P.sea) {
+    if (kind === 'isl') { if (y0 < HUD - 20 || y0 > H + 60) continue;
+      for (let dx = -b; dx <= b; dx++) { const t = dx / b, x = a + dx, top = c * Math.max(0, 1 - t * t * 1.6), bot = -2.6 * Math.sqrt(Math.max(0, 1 - t * t)) + (hsh(x * 3.1) - .5) * .25; if (x < 0 || x >= W) continue;
+        rockCol(x, y0, sy(bot), false); ctx.fillStyle = BLACK; ctx.fillRect(x, sy(bot), 1, 1); if (top > 0) { const yt = sy(top); ctx.fillStyle = SAND; ctx.fillRect(x, yt, 1, y0 - yt + 1); if (Math.abs(t) < .45) { ctx.fillStyle = '#00A800'; ctx.fillRect(x, yt, 1, 2); ctx.fillStyle = '#B8F818'; ctx.fillRect(x, yt, 1, 1); } ctx.fillStyle = BLACK; ctx.fillRect(x, yt - 1, 1, 1); } }
+      if (k >= .4 && d) { const w = Math.round(PALM.w * k), h = Math.round(PALM.h * k); ctx.drawImage(PALM.f, a - (w >> 1) - (e ? 8 : 0), sy(c * (e ? .85 : 1)) - h + 2, w, h); }
+      if (k >= .4 && e) { const w = Math.round(HUT.w * k * 1.3), h = Math.round(HUT.h * k * 1.3); ctx.drawImage(HUT.c, a + 4, sy(c * .8) - h + 2, w, h); } }
+    else if (kind === 'stack') { const yt = sy(c), yb = sy(GROUND); if (yb < HUD || yt > H) continue;      // une aiguille de roche, qui monte du fond
+      for (let dx = -b - 14; dx <= b + 14; dx++) { const x = a + dx, ad = Math.abs(dx); if (x < 0 || x >= W) continue; const top = ad <= b ? c * (1 - Math.pow(ad / (b + 1), 1.6)) - hsh(x * 1.7) * .2 : -Math.pow(ad - b, 1.25) * .85 - hsh(x * 1.7) * .4; if (top <= GROUND) continue; rockCol(x, sy(top), yb, ad < b * .5); } }
+    else if (kind === 'arch') { if (sy(GROUND) < HUD || sy(b) > H) continue;      // une arche de roche, sur deux piliers
+      for (let dx = -18; dx <= 18; dx++) { const x = a + dx; if (x < 0 || x >= W) continue; const top = b * (1 - Math.pow(dx / 22, 2) * .5) - hsh(x * 2.3) * .15, hole = Math.abs(dx) < 9 ? (b - .8) * Math.sqrt(1 - Math.pow(dx / 9, 2)) : -9;
+        if (hole > -9) { rockCol(x, sy(top), sy(hole), true); ctx.fillStyle = BLACK; ctx.fillRect(x, sy(hole), 1, 1); } else { rockCol(x, sy(top), sy(GROUND), true); } } }
+    else if (kind === 'pier') { if (k < .3 || y0 < HUD || y0 > H) continue; const u0 = Math.round(52 * LS), len = Math.round(a * LS * 1.6), yp = sy(.3);      // un ponton
+      for (let i = 0; i < len; i++) { const x = P.side === 'L' ? u0 + i : W - 1 - u0 - i; ctx.fillStyle = BLACK; ctx.fillRect(x, yp - 1, 1, 4); ctx.fillStyle = i % 4 ? '#C89858' : '#8C5C30'; ctx.fillRect(x, yp, 1, 2); if (i % 9 === 4) { ctx.fillStyle = '#5C3C1C'; ctx.fillRect(x, yp + 2, 2, sy(-.9) - yp); } } }
+    else if (kind === 'buoy' || kind === 'boat') { if (k < .4 || y0 < HUD || y0 > H + 10) continue; const s = kind === 'buoy' ? BUOY : SAILB, sc = k * (kind === 'buoy' ? 1.2 : 1.6), w = Math.round(s.w * sc), h = Math.round(s.h * sc); ctx.drawImage(s.c, Math.round(a + Math.sin(T * .4 + a) * (kind === 'boat' ? 6 : 1)) - (w >> 1), y0 - h + 3 + Math.round(Math.sin(T * 2 + a)), w, h); }
+    else if (kind === 'wreck') { const y = yf(a); if (k < .3 || y < HUD || y > H + 30) continue; const w = Math.round(WRECK2.w * k * 2.2), h = Math.round(WRECK2.h * k * 2.2); ctx.save(); ctx.translate(a, y + 2); ctx.rotate(-.18); ctx.drawImage(WRECK2.c, -(w >> 1), -h, w, h); ctx.restore(); }
+    else if (kind === 'kelp') { if (k < .3) continue; for (const x of a) { const yb = yf(x), n = Math.round((4 + hsh(x) * 3) * U); if (yb < HUD || yb - n > H) continue; for (let i = 0; i < n; i++) { ctx.fillStyle = i % 6 < 3 ? '#00A800' : '#B8F818'; ctx.fillRect(x + Math.round(Math.sin(T * 1.2 + i * .12 + x) * (1 + i / n * 2)), yb - i, 2, 1); } } }      // des algues qui ondulent
+    else if (kind === 'ruin') { const yb = yf(a); if (k < .3 || yb < HUD || yb - 40 > H) continue; const hh = Math.round(2.6 * U);      // des colonnes englouties
+      [[-12, 1], [0, .55], [12, 1]].forEach(([dx, f]) => { const h = Math.round(hh * f); ctx.fillStyle = BLACK; ctx.fillRect(a + dx - 3, yb - h - 1, 7, h + 2); ctx.fillStyle = SAND; ctx.fillRect(a + dx - 2, yb - h, 5, h); ctx.fillStyle = '#C8A070'; ctx.fillRect(a + dx + 1, yb - h, 2, h); });
+      ctx.fillStyle = BLACK; ctx.fillRect(a + 8, yb - hh - 4, 10, 4); ctx.fillStyle = SAND; ctx.fillRect(a + 9, yb - hh - 3, 8, 2); ctx.fillRect(a - 8, yb - 2, 6, 2); }
+    else if (kind === 'reef') { if (k < .3) continue; a.forEach((x, i) => { const s = CORAL[i % 3], yb = yf(x), w = Math.round(s.w * k * 1.5), h = Math.round(s.h * k * 1.5); if (yb > HUD && yb - h < H) ctx.drawImage(s.c, x - (w >> 1), yb - h + 2, w, h); }); } } }
 function cebView(v) { CEB.view = v; document.body.classList.toggle('cebmap', v !== 'level'); cebLabel(); }
 function cebLabel() { $('clv').textContent = CEB.view === 'world' ? 'Carte' : CEBW[CEB.w].name[0] + CEBW[CEB.w].name.slice(1).toLowerCase(); $('cmap').style.visibility = CEB.view === 'world' ? 'hidden' : ''; }
 function cebMsg(txt, ok) { const m = $('cebmsg'); m.textContent = txt; m.classList.toggle('on', !!txt); m.classList.toggle('ko', !ok); }
