@@ -186,7 +186,7 @@
   <button class="wide" id="m-ceb">OpDivers</button>
   <div class="mopt"><button id="m-hz">Horizontal ⇄</button><button id="m-dl">Télécharger ⤓</button></div>
   <div id="m-dlmsg" style="display:none;font-size:11px;line-height:1.35;padding:4px 6px;text-align:center"></div>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 17 h 00<span id="devtag"></span></div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 17 h 30<span id="devtag"></span></div>
 </div>
 <script>
 "use strict";
@@ -715,7 +715,8 @@ function initAmb() {
   const tone = (f, rate, depth) => { const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.start(); return out(o, rate, depth); };
   ambA = { master, waves: noise('lowpass', 480, .4, .17, .45), wind: noise('bandpass', 620, .8, .11, .4), water: noise('lowpass', 200, .6, .07, .2), hum: tone(58, 1.7, .3),
     sp1: tone(98, .07, .35), sp2: tone(146.8, .11, .35), sp3: tone(1568, .23, .5),
-    soft: noise('bandpass', 380, .5, .08, .35), snow: noise('highpass', 5200, .3, .05, .25), city: noise('lowpass', 170, .5, .09, .3), crowd: noise('bandpass', 950, .6, .31, .35) };      // affichage horizontal : vent doux, neige, rumeur de la ville
+    soft: noise('bandpass', 380, .5, .08, .35), snow: noise('highpass', 5200, .3, .05, .25), city: noise('lowpass', 170, .5, .09, .3), crowd: noise('bandpass', 950, .6, .31, .35),
+    rumble: noise('lowpass', 90, .7, .13, .5), fire: noise('bandpass', 2400, .7, 6.5, .45), storm: noise('bandpass', 300, .5, .55, .6), ice: tone(2637, .37, .85), metal: tone(110, .5, .4), metal2: tone(164.8, .31, .4) };      // pour les planètes : grondement, feu qui crépite, tempête, tintement de glace, bourdon de métal      // affichage horizontal : vent doux, neige, rumeur de la ville
 }
 function ambSound(dt) {
   if (!ac) return; if (!ambA) { try { initAmb(); } catch (e) { ambA = {}; } } if (!ambA.master) return;
@@ -724,13 +725,16 @@ function ambSound(dt) {
   if (HZON() && !(CEB.on && CEB.view !== 'level')) {      // affichage horizontal : le fond sonore du paysage où l'on est, fondu avec le suivant près de la limite
     const L = { waves: 0, soft: 0, snow: 0, city: 0, crowd: 0, wind: 0 }, [A, B, tt] = hMix(Math.max(0, cs.stack.length ? cs.stack[0].ORG + cs.stack[0].pos : pos + ORG));
     for (const [P, w] of [[A, 1 - tt], [B, tt]]) { const n = P.nom; if (n === 'mer') L.waves += .05 * w; else if (n === 'plage') { L.waves += .035 * w; L.soft += .008 * w; } else if (n === 'plaine') L.soft += .03 * w; else if (n === 'forêt' || n === 'collines') L.soft += .01 * w; else if (n === 'montagne') { L.snow += .012 * w; L.soft += .012 * w; } else if (n === 'ville') { L.city += .08 * w; L.crowd += .012 * w; } }
-    for (const kk in L) if (ambA[kk]) set(ambA[kk], L[kk]); for (const kk of ['water', 'hum', 'sp1', 'sp2', 'sp3']) set(ambA[kk], 0); return; }
-  for (const kk of ['soft', 'snow', 'city', 'crowd']) if (ambA[kk]) set(ambA[kk], 0);
-  if (SKIN && SKIN.gas) { set(ambA.waves, 0); set(ambA.wind, v < SPACE ? .045 : 0); set(ambA.water, 0); set(ambA.hum, 0); const sp0 = v >= SPACE - .5 ? cl((v - SPACE + .5) / 3) : 0; set(ambA.sp1, .028 * sp0); set(ambA.sp2, .018 * sp0); set(ambA.sp3, .003 * sp0); return; }      // Zephyria : le vent partout
-  set(ambA.waves, v > -.6 && v < 8 ? .05 * cl(1 - Math.max(0, v) / 8) : 0);                // vagues : sur l'eau et juste au-dessus
-  set(ambA.wind, v > 9 && v < SPACE ? .035 * cl((v - 9) / 4) * cl((SPACE - v) / 2) : 0);    // vent léger : plus haut dans le ciel
-  const w = v < -.6 && v > GROUND ? cl((-v - .6) / 2) : 0; set(ambA.water, .06 * w); set(ambA.hum, .022 * w);      // sous l'eau : fond sourd et ronron du sous-marin
-  const sp = v >= SPACE - .5 ? cl((v - SPACE + .5) / 3) : 0; set(ambA.sp1, .028 * sp); set(ambA.sp2, .018 * sp); set(ambA.sp3, .003 * sp);   // espace : nappe douce
+    for (const kk in L) if (ambA[kk]) set(ambA[kk], L[kk]); for (const kk of ['water', 'hum', 'sp1', 'sp2', 'sp3', 'rumble', 'fire', 'storm', 'ice', 'metal', 'metal2']) if (ambA[kk]) set(ambA[kk], 0); return; }
+  const L = {}; for (const kk in ambA) if (kk !== 'master') L[kk] = 0;      // chaque monde a son fond sonore, qui change selon l'endroit : en l'air, à la surface, dessous, tout au fond, dans l'espace
+  const sp = v >= SPACE - .5 ? cl((v - SPACE + .5) / 3) : 0; L.sp1 = .028 * sp; L.sp2 = .018 * sp; L.sp3 = .003 * sp;   // espace : nappe douce
+  const Q = { v, sp, air: v > 0 && v < SPACE ? cl(v / 3) * cl((SPACE - v) / 2) : 0, surf: cl(1 - Math.abs(v) / 6), und: v < -.6 ? cl((-v - .6) / 2) : 0, deep: cl((-v - 50) / 40) };
+  if (SKIN && SKIN.amb) SKIN.amb(L, Q);
+  else if (SKIN && SKIN.gas) L.wind = v < SPACE ? .045 : 0;
+  else { L.waves = v > -.6 && v < 8 ? .05 * cl(1 - Math.max(0, v) / 8) : 0;                // la Terre : vagues sur l'eau et juste au-dessus
+    L.wind = v > 9 && v < SPACE ? .035 * cl((v - 9) / 4) * cl((SPACE - v) / 2) : 0;    // vent léger, plus haut dans le ciel
+    const w = v < -.6 && v > GROUND ? cl((-v - .6) / 2) : 0; L.water = .06 * w; L.hum = .022 * w; }      // sous l'eau : fond sourd et ronron du sous-marin
+  for (const kk in L) if (ambA[kk]) set(ambA[kk], L[kk]);
 }
 function chirp(f0, f1, d, vol, when = 0) {      // un petit cri d'oiseau : une note pure qui glisse
   if (mute) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + when; o.type = 'sine';
@@ -3876,6 +3880,21 @@ PLP[12] = [['#FCEC78', '#E8C838', '#A87818'], ['#F87800', '#C84818', '#782808'],
   CEBEND[2] = [0, 1].map(f => E(["....kyk....", "...k" + (f ? "yoy" : "oyo") + "k...", "...kkkkk...", "..knnnnnk..", ".knnnnnnnk.", "knnnnnnnnnk", "kkkkkkkkkkk"], { n: '#4C3C38', y: '#F8B800', o: '#F83800' }));      /* un volcan */
   CEBEND[7] = E(["krrk.krrk", "krrk.krrk", "krrk.krrk", "krrkkkrrk", "krrrrrrrk", ".krrrrrk.", "..kkkkk..", "kllk.kllk"].reverse(), { r: '#E84848', l: '#D8D8E0' });      /* un aimant */
   CEBEND[5] = CORE; CEBEND[6] = PINKX; CEBEND[9] = BIGX; CEBEND[11] = L_HUY; CEBEND[12] = CEBEND[2]; CEBEND[13] = E(["kkkk", "kddk", "kddk", "kddk", "kddk", "kddk", "kddk", "kkkk"], { d: '#5C5048' }); CEBEND[14] = L_LEM; }
+// le fond sonore de chaque monde (L : les niveaux à régler ; q.air, q.surf, q.und, q.deep, q.sp : où l'on est)
+NEPSK.amb = (L, q) => { L.waves = .04 * q.surf * (q.v > -1 ? 1 : 0); L.wind = .02 * q.air; L.water = .06 * q.und; L.hum = .02 * q.und; L.ice = .004 * q.und * (q.v > -22 ? 1 : 0); L.rumble = .02 * q.deep; };      // Neptune : la houle, le vent froid, le fond sourd de l'océan, la glace qui tinte près des tombants
+URASK.amb = (L, q) => { const out = Math.max(q.air, q.v > -1 ? q.surf : 0); L.wind = .05 * out; L.storm = .03 * out; L.snow = .014 * out; L.ice = .006 * q.und; L.rumble = .022 * q.und; };      // Uranus : le blizzard dehors ; dessous, la glace qui craque et qui tinte
+GASSK.amb = (L, q) => { const inn = q.v < .5 ? 1 : 0; L.wind = .035 * inn; L.soft = .02 * inn; L.rumble = .03 * q.deep; };      // Saturne : un grand vent calme, de plus en plus grave en descendant
+JUPSK.amb = (L, q) => { const atm = q.v < .5 && q.v > JMET - GSH ? 1 : 0, met = q.v <= JMET - GSH ? 1 : 0; L.storm = .06 * atm; L.wind = .03 * atm; L.rumble = .025 * atm + .02 * met; L.water = .05 * met; L.metal = .01 * met; L.metal2 = .007 * met; };      // Jupiter : la tempête, le tonnerre qui roule ; dans le métal liquide, un fond sourd et un bourdon
+MARSSK.amb = (L, q) => { const out = Math.max(q.air, q.v > -1 ? q.surf : 0), cav = q.v < -30 ? cl01((-q.v - 30) / 15) : 0; L.wind = .03 * out; L.soft = .02 * out; L.rumble = .012 * q.und; L.city = .04 * cav; L.crowd = .012 * cav; };      // Mars : un vent mince ; au fond, la rumeur des salles des extraterrestres
+VENSK.amb = (L, q) => { const out = Math.max(q.air, q.v > -1 ? q.surf : 0); L.storm = .035 * out; L.rumble = .04 * out + .03 * q.und; L.fire = .008 * out + .014 * q.deep; };      // Vénus : un air lourd qui gronde, les volcans, le tonnerre
+MERSK.amb = (L, q) => { L.fire = .01 * (q.v > -1 && q.v < 8 ? q.surf : 0); L.metal = .01 * q.und; L.metal2 = .006 * q.und; L.rumble = .02 * q.und; L.sp1 += .01 * (q.v > -1 ? 1 : 0); };      // Mercure : pas d'air, le sol qui grésille de chaleur ; dessous, le fer qui bourdonne
+SUNSK.amb = (L, q) => { const inn = q.v < 1 ? 1 : cl01(1 - q.v / 12); L.fire = .05 * inn; L.rumble = .06 * inn; L.storm = .02 * inn; };      // le Soleil : un brasier qui gronde et crépite
+TRISK.amb = (L, q) => { L.snow = .008 * (q.v > -1 ? q.surf : 0); L.ice = .007 * q.und; L.sp1 += .008 * (q.v > -1 ? 1 : 0); };      // Triton : presque le silence ; le sifflement des geysers, la glace
+MIRSK.amb = (L, q) => { L.ice = .005 * Math.max(q.und, q.v > -1 ? q.surf : 0); L.rumble = .012 * q.und; L.sp1 += .008 * (q.v > -1 ? 1 : 0); };      // Miranda : le silence, et la glace qui travaille
+TITSK.amb = (L, q) => { const out = Math.max(q.air, q.v > -1 ? q.surf : 0), lake = q.v < -.6 && q.v > -9 ? 1 : 0; L.soft = .03 * out; L.waves = .018 * (q.v > -1 ? q.surf : 0); L.snow = .006 * out; L.water = .05 * lake; L.hum = .015 * lake; L.rumble = .012 * (q.v <= -9 ? 1 : 0); };      // Titan : un air épais et feutré, le lac qui clapote à peine, la pluie lente
+IOSK.amb = (L, q) => { const out = q.v > -1 ? q.surf : 0; L.sp1 += .008 * (q.v > -1 ? 1 : 0); L.rumble = .05 * out + .04 * q.und; L.fire = .014 * out + .02 * q.und; };      // Io : les volcans grondent sans arrêt
+PHOSK.amb = (L, q) => { L.sp1 += .012 * (q.v > -1 ? 1 : 0); L.sp2 += .006 * (q.v > -1 ? 1 : 0); L.rumble = .008 * q.und; };      // Phobos : le silence de l'espace, jusque sur le sol
+LUNSK.amb = (L, q) => { L.sp1 += .012 * (q.v > -1 ? 1 : 0); L.sp3 += .0015 * (q.v > -1 ? q.surf : 0); L.rumble = .008 * q.und; };      // la Lune : le silence, et un petit bip de radio près de la surface
 solApply(); for (const kk in CEBGC) delete CEBGC[kk]; for (const kk in TOPC) delete TOPC[kk]; for (const kk in PLC) delete PLC[kk];
 PLP[1] = [['#E89868', '#C85C34', '#80301C'], ['#983C20', '#80301C', '#5C2014'], .55, 3];
 // ---- l'ambiance des zones spéciales (pour l'instant sur la Terre) : le même monde, avec des éléments qui annoncent le genre de la zone
