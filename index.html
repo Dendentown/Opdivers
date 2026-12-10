@@ -182,7 +182,7 @@
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
   <button class="wide" id="m-hz">Affichage : vertical ⇅</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 21 h 00</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 21 h 25</div>
 </div>
 <script>
 "use strict";
@@ -1968,7 +1968,7 @@ function update(dt) {
   if (calc && cs.demo && cs.demo.fit && !run) { const g = cs.demo.g, vs = []; for (const q of g.parts) { vs.push(q.from, q.to); if (!g.noRot) vs.push(2 * g.pv - q.from, 2 * g.pv - q.to); } if (g.kind === 'quot') vs.push(g.o + g.a);      /* le tracé revu doit être visible : la vue se déplace s'il le faut */
     const lo = Math.min(...vs), hi = Math.max(...vs), hh = (H / 2 - 26) / U; cs.demo.fit = false; if (lo < tgt - hh || hi > tgt + hh) pan = (lo + hi) / 2 - tgt; }
   if (drag) cam = tgt + ORG + pan; else cam += (tgt + ORG + pan - cam) * Math.min(1, dt * 4);
-  if (HZON()) { hzCheck(); const m0 = (W / 2 - 56) / U; if (cam < m0) { cam = m0; if (pan < m0 - tgt - ORG) pan = m0 - tgt - ORG; } }      // affichage horizontal : 0 reste près du bord gauche
+  hzSound(dt); if (HZON()) { hzCheck(); const m0 = (W / 2 - 56) / U; if (cam < m0) { cam = m0; if (pan < m0 - tgt - ORG) pan = m0 - tgt - ORG; } }      // affichage horizontal : 0 reste près du bord gauche
   for (const e of ents) {
     let lo = e.lo, hi = e.hi;
     if (e.v < 0) { const v = entV(e), hw = e.frames[0].w / 2; lo = Math.max(lo, wallL(v) + hw + 2); hi = Math.min(hi, wallR(v) - hw - 2); e.hid = hi < lo; }   // les animaux marins restent dans l'eau, pas dans la roche
@@ -2200,18 +2200,32 @@ const BIOMES = [
   { nom: 'volcan', sol: ['#5C4C44', '#3C2C24', '#2C1C14'], ciel: ['#C88C6C', '#D8A888', '#E8C8A8'], far: '#7C5C4C', volc: true,
     items: [[.2, (x, y, k) => hput(D_SKULL, x, y, k * 1.4)], [.7, (x, y, k) => hput(D_CACTUS2, x, y, k * 1.4)]] }];
 function hBiome(v) { const n = Math.floor(v / 20); if (CEB.on && CEB.hz && EARTHW[CEB.w]) { const P = EARTHW[CEB.w].bio, k = CEB.node ? Math.max(0, Object.keys(cebG(CEB.w).N).indexOf(CEB.node)) : 0; if (n <= 0) return P[k % P.length]; const a = P[(hsh(n * 7.13 + k * 3.3) * P.length) | 0], b = n > 1 ? P[(hsh((n - 1) * 7.13 + k * 3.3) * P.length) | 0] : P[k % P.length]; return a === b ? P[(P.indexOf(a) + 1) % P.length] : a; }
-  if (n <= 0) return 0; let b = 1 + ((hsh(n * 7.13 + 3) * (BIOMES.length - 1)) | 0); const p = n > 1 ? 1 + ((hsh((n - 1) * 7.13 + 3) * (BIOMES.length - 1)) | 0) : 0; if (b === p) b = 1 + (b % (BIOMES.length - 1)); return b; }
+  if (n <= 0) return 0; return hSeq(n); }
+const HSEQ = {};
+function hSeq(n) { const blk = Math.floor((n - 1) / 9); if (!HSEQ[blk]) { const a = [1, 2, 3, 4, 5, 6, 7, 8, 9]; for (let i = 8; i > 0; i--) { const j = (hsh(i * 3.7 + blk * 11.3 + 5) * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } if (blk > 0 && a[0] === hSeq(blk * 9)) [a[0], a[4]] = [a[4], a[0]]; if (blk === 0 && a[0] !== 1) { const k = a.indexOf(1); [a[0], a[k]] = [a[k], a[0]]; } HSEQ[blk] = a; } return HSEQ[blk][(n - 1) % 9]; }
 function hput(sp, x, yb, sc, flip) { if (!sp) return; const w = Math.max(1, Math.round(sp.w * sc)), h = Math.max(1, Math.round(sp.h * sc)); ctx.drawImage(flip ? sp.f : sp.c, Math.round(x - w / 2), Math.round(yb - h + 1), w, h); }
 const hWater = v => v >= 0 && !!BIOMES[hBiome(v)].eau;
 function hzWorld() {      // la même direction artistique que l'affichage vertical, couchée : l'espace tout en haut (étoiles, Lune, planète), le ciel, la mer en bandes, le fond, puis le sous-sol de roche avec ses ossements ; à gauche de 0, l'île au volcan et sa plage
   const k = Math.min(1, U / 10), o = Math.round(cam * U), SEA = [BANDS0[4], BANDS0[5], BANDS0[6], BANDS0[7]], dB = Math.max(6, Math.round(11 * k)), FL = GY + 4 * dB + 2;
-  px(0, 0, W, 26, BANDS0[0]); px(0, 26, W, 7, BANDS0[1]); px(0, 33, W, 7, BANDS0[2]); px(0, 40, W, GY - 40, BANDS0[3]);
-  for (let i = 0; i < 26; i++) { const x = (((hsh(i * 3.3) * W - o * .05) % W) + W) % W, y = 1 + hsh(i * 7.1) * 23; if ((i + ((T * 1.5) | 0)) % 9) px(x, y, 1, 1, WHITE); }
-  { const mx = (((W - 28 - o * .05) % (W + 40)) + W + 40) % (W + 40) - 20, qx = (((52 - o * .05) % (W + 40)) + W + 40) % (W + 40) - 20; disc(Math.round(mx), 13, 8, '#BCBCBC'); disc(Math.round(mx) - 3, 10, 2, '#7C7C7C'); disc(Math.round(mx) + 3, 15, 2, '#7C7C7C');
-    disc(Math.round(qx), 13, 6, '#3CBCFC'); px(qx - 11, 13, 23, 1, '#D4ECFC'); px(qx - 5, 13, 11, 1, '#3CBCFC'); px(qx - 4, 10, 9, 1, '#0058F8'); }
+  px(0, 0, W, GY, BANDS0[3]);      // seulement le ciel, avec un soleil qui reste à sa place
+  { const sx = W - 38, sy0 = 30, r = 11; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832 + T * .25, l = r + 5 + Math.round(Math.sin(T * 2 + i) * 1.5); px(sx + Math.cos(a) * l - 1, sy0 + Math.sin(a) * l - 1, 3, 3, BLACK); px(sx + Math.cos(a) * l, sy0 + Math.sin(a) * l, 1, 1, '#F8D800'); }
+    disc(sx, sy0, r + 1, BLACK); disc(sx, sy0, r, '#F8B800'); disc(sx, sy0, r - 3, '#F8D800'); disc(sx - 3, sy0 - 3, 3, '#FCE0A8'); }
   [[4, 130, 3.2], [2, 104, 1.6], [0, 80, 2.6], [3, 56, 1.3], [1, 34, 2.2], [0, 14, 3]].forEach(([i, y, sp], n) => { const c = CLOUDS[i], span = W + c.w + 60, xx = (((n * 97 - o * .4 + T * sp) % span) + span) % span - c.w - 20; if (k >= .3) ctx.drawImage(c.c, Math.round(xx), Math.round(GY - 30 - y * .8), Math.round(c.w * k), Math.round(c.h * k)); });
   for (let i = 0; i < 2; i++) { const b = BIRD[((T * 6 + i) | 0) % BIRD.length], span = W + 80, xx = (((i * 170 - o * .7 + T * (16 + i * 5)) % span) + span) % span - 40; if (k >= .4) ctx.drawImage(b.f, Math.round(xx), Math.round(GY - 62 - i * 40 + Math.sin(T * 2 + i) * 3)); }
-  { const span = W * 3, xx = (((T * 36 - o) % span) + span) % span - 60, p = PLANE[((T * 14) | 0) % 2]; if (k >= .4) ctx.drawImage(p.f, Math.round(xx), 50); }
+  { const span = W * 3, xx = (((T * 36 - o) % span) + span) % span - 60, p = PLANE[((T * 14) | 0) % 2]; if (k >= .4) ctx.drawImage(p.f, Math.round(xx), 14); }
+  // les reliefs du fond, propres à chaque paysage : collines, dunes, pics enneigés, canopée, cône du volcan, icebergs
+  if (k >= .3) for (let x = 0; x < W; x++) { const v = hvAt(x); if (v < 0) continue; const n = Math.floor(v / 20), B = BIOMES[hBiome(v)], f = (v - n * 20) / 20, env = Math.min(1, Math.sin(f * Math.PI) * 2.2), nm = B.nom; let h = 0, c = B.far, cap = null;
+    if (nm === 'forêt' || nm === 'village' || nm === 'lac') h = 12 + 7 * Math.sin(v * .45 + n) + 4 * Math.sin(v * 1.3);
+    else if (nm === 'savane') h = 9 + 5 * (Math.sin(v * .5 + n) > .2 ? 1 : 0) + 2 * Math.sin(v * 2);
+    else if (nm === 'désert') h = 10 + 9 * Math.abs(Math.sin(v * .33 + n));
+    else if (nm === 'montagne') { h = 26 + 44 * Math.abs(((v * .21 + n * .37) % 1) * 2 - 1) + 3 * Math.sin(v * 3); cap = '#FCFCFC'; }
+    else if (nm === 'jungle') h = 22 + 6 * Math.abs(Math.sin(v * 1.9)) + 5 * Math.sin(v * .4 + n);
+    else if (nm === 'volcan') { const d = Math.abs(f - .5) * 20; h = Math.max(8 + 3 * Math.sin(v * 2), 62 - d * 9); cap = d < 1.2 ? '#F85800' : null; }
+    else if (nm === 'banquise') { h = (Math.sin(v * .9 + n) > .5 ? 14 + 6 * Math.sin(v * 3) : 0); c = '#D8E8F8'; }
+    else continue;
+    h = Math.round(h * env * k); if (h <= 0 || !c) continue; const y0 = GY - 4 - h; px(x, y0, 1, h, c); px(x, y0 - 1, 1, 1, BLACK); if ((x + (y0 >> 1)) % 3 === 0 && h > 6) px(x, y0 + 2, 1, Math.min(h - 3, 4), 'rgba(255,255,255,.18)');
+    if (cap && h > 44 * k) px(x, y0, 1, Math.min(7, h - Math.round(44 * k)), cap); }
+  for (let n = Math.max(1, Math.floor(hvAt(0) / 20)); n <= Math.floor(hvAt(W) / 20); n++) if (BIOMES[hBiome(n * 20)].volc && k >= .3) { const cx = hzX(n * 20 + 10); for (let i = 0; i < 6; i++) { const q = (T * .3 + i / 6) % 1; ctx.globalAlpha = (1 - q) * .8; disc(Math.round(cx + Math.sin(q * 6 + i) * 6), Math.round(GY - 4 - 64 * k - q * 44), Math.round(2 + q * 5), '#8C8C8C'); ctx.globalAlpha = 1; } }      // la fumée du volcan
   // le sous-sol : la même roche que sous le fond de la mer, à la verticale
   ctx.save(); ctx.translate(-o, 0); ctx.fillStyle = PAT[0][1]; ctx.fillRect(o, FL, W, H - FL); ctx.restore();
   const strat = d => { const r = d < 28 * k ? ROCK0[0] : d < 49 * k ? ROCK0[1] : d < 70 * k ? ROCK0[2] : ROCK0[3]; return ((d / Math.max(3, Math.round(7 * k))) | 0) % 2 ? r[1] : r[2]; };
@@ -2223,7 +2237,7 @@ function hzWorld() {      // la même direction artistique que l'affichage verti
       for (let j = 0; j < 4; j++) { const y0 = GY + j * dB, y1 = j === 3 ? bed : Math.min(bed, y0 + dB); if (y1 > y0) px(x, y0, 1, y1 - y0, SEA[j]); }
       px(x, bed, 1, FL - bed, shore ? '#FCE0A8' : '#4A3020'); px(x, bed, 1, 1, shore ? '#FCFCFC' : '#5C4030'); px(x, bed - 1, 1, 1, BLACK);
       px(x, GY - 1, 1, 1, '#3CBCFC'); const s = Math.sin((xo + T * 22) / 6); if (s > .55) px(x, GY - 2, 1, 1, WHITE); else if (s < -.6) px(x, GY + 2, 1, 1, WHITE); }
-    else { px(x, GY - 3, 1, 3, shore ? '#FCE0A8' : B.sol[0]); px(x, GY - 4, 1, 1, BLACK); for (let y = GY; y < FL; y++) { ctx.fillStyle = shore && y - GY < 10 ? '#FCE0A8' : strat(y - GY); ctx.fillRect(x, y, 1, 1); } px(x, FL - 1, 1, 1, BLACK);
+    else { px(x, GY - 3, 1, 3, shore ? '#FCE0A8' : B.sol[0]); px(x, GY - 4, 1, 1, BLACK); const tl = Math.round(12 * k); for (let y = GY; y < FL; y++) { const d = y - GY; ctx.fillStyle = shore && d < 10 ? '#FCE0A8' : d < tl ? (((d / Math.max(2, Math.round(4 * k))) | 0) % 2 ? B.sol[2] : B.sol[1]) : strat(d - tl); ctx.fillRect(x, y, 1, 1); }      // une couche de terre de la couleur du paysage, puis les strates px(x, FL - 1, 1, 1, BLACK);
       if (!shore && (xo * 7) % 13 === 0) px(x, GY - 5, 1, 2, B.sol[0]); } }
   { const xp = hzX(-2.4), xh = hzX(-4.2); if (xp > -20) hput(PALM, xp, GY - Math.round(15 * k), k * 1.3); if (xh > -20) hput(HUT, xh, GY - Math.round(32 * k), k * 1.4); }      // le cocotier et la case de l'île
   for (let n = Math.max(0, Math.floor(hvAt(-40) / 20)); n <= Math.floor(hvAt(W + 40) / 20); n++) { const B = BIOMES[hBiome(n * 20)];
@@ -2244,6 +2258,18 @@ function hzBrackets() {      // les mêmes crochets qu'à la verticale, couchés
   for (let i = 1; i < zs.length; i++) { ctx.globalAlpha = .38; ctx.fillStyle = '#000'; around(zs[i], zs[i - 1], F); }
   zs.forEach((z, i) => { ctx.globalAlpha = i === zs.length - 1 ? .13 : .05; ctx.fillStyle = z.c; ctx.fillRect(z.x0, z.y0, z.x1 - z.x0, z.y1 - z.y0); ctx.globalAlpha = 1; brPair(z); }); }
 function hzClosing() { const q = cs.closing, t = (T - q.t0) / .45; if (t >= 1) { cs.closing = null; return; } const e = t * t, xr = hzX(q.O + q.v), x0 = hzX(q.O + q.lo - 2.4), x1 = hzX(q.O + q.hi + 2.4); brPair({ x0: Math.round(x0 + (xr - 7 - x0) * e), x1: Math.round(x1 + (xr + 7 - x1) * e), y0: Math.round(6 + (GY - 40 - 6) * e), y1: Math.round(H - 6 + (GY + 8 - H + 6) * e), c: q.c }); }
+let hzSnd = { t: 0, wat: null, amb: 3 };
+function hzSound(dt) { if (!HZON() || (CEB.on && CEB.view !== 'level')) return; const wat = hWater(Math.max(0, pos + ORG)), mv = run && run.stage === 'move' && form !== 'scan';
+  if (hzSnd.wat !== null && wat !== hzSnd.wat && run) { puff = .3; if (wat) { [520, 390, 290, 210].forEach((f, i) => beep(f, .07, .05, i * .04, 'sine')); beep(1400, .04, .02, .05, 'triangle'); }      // plouf : la voiture devient bateau
+    else { beep(90, .12, .05, 0, 'sawtooth'); beep(130, .1, .05, .1, 'sawtooth'); beep(180, .12, .05, .2, 'sawtooth'); } }      // le moteur démarre : le bateau devient voiture
+  hzSnd.wat = wat;
+  if (mv) { hzSnd.t -= dt; if (hzSnd.t <= 0) { if (wat) { hzSnd.t = .16; beep(70 + (((T * 6) | 0) % 2) * 12, .09, .035, 0, 'triangle'); } else { hzSnd.t = .07; beep(105 + 18 * Math.sin(T * 9), .06, .022, 0, 'sawtooth'); } } }      // teuf-teuf du bateau, ronron de la voiture
+  hzSnd.amb -= dt; if (hzSnd.amb <= 0 && !run) { hzSnd.amb = 5 + Math.random() * 6; const B = BIOMES[hBiome(Math.max(0, cam))];
+    if (B.eau) { if (Math.random() < .5) { beep(1500, .09, .02, 0, 'triangle'); beep(1250, .14, .02, .1, 'triangle'); } else [0, 1, 2, 3].forEach(i => beep(180 - i * 25, .18, .012, i * .12, 'sine')); }      // une mouette, ou une vague
+    else if (B.nom === 'jungle' || B.nom === 'forêt') { beep(2100, .05, .015, 0, 'sine'); beep(2500, .05, .015, .08, 'sine'); beep(2100, .07, .015, .16, 'sine'); }      // un oiseau
+    else if (B.nom === 'village') { beep(330, .2, .02, 0, 'triangle'); beep(262, .3, .02, .22, 'triangle'); }      // une cloche
+    else if (B.nom === 'volcan') [0, 1, 2].forEach(i => beep(55 + i * 6, .3, .04, i * .2, 'sawtooth'));      // le volcan gronde
+    else [0, 1, 2, 3].forEach(i => beep(3200, .03, .01, i * .07, 'square')); } }      // des grillons
 function hzErr() {      // une étape donnerait un nombre négatif : le calcul s'arrête
   hzE = { t: T }; run = null; segs = []; ends = []; drone.on = false; cs.wait = 0; done = false; beep(330, .15, .05); beep(220, .25, .05, .15);
   if (calc) cs.phase = 'end'; }
@@ -2264,13 +2290,17 @@ const cebName = w => CEB.hz ? EARTHW[w].name : CEBW[w].name, cebVehOf = w => CEB
 const cebKey = () => CEB.hz ? 'opdivers.cem' : CEBK;
 function cebLoad() { let st = null; try { st = JSON.parse(localStorage.getItem(cebKey()) || 'null'); } catch (e) {} if (!st || !st.unl) st = { unl: [0], done: {}, w: {} }; st.unl = st.unl.filter(i => ![8, 10].includes(i)); CEB.st = st; if (!CEB.st.unl.includes(CEB.w)) CEB.w = 0; }
 let EMAPC = null;
-function cemMapImg() { if (EMAPC) return EMAPC; const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), land = (cx, cy) => (EMASK[cy] || '')[cx] === '#';
-  for (let y = 0; y < H; y += 3) for (let x = 0; x < W; x += 3) { const d = ((x + y) / 3) & 1; g.fillStyle = (y < 40 || y > 230) ? (d ? '#1C4CA8' : '#18409C') : d ? '#2C5CC8' : '#285ABF'; g.fillRect(x, y, 3, 3); }
-  for (let cy = 0; cy < 22; cy++) for (let cx = 0; cx < 48; cx++) { if (!land(cx, cy)) { if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => land(cx + a, cy + b))) { g.fillStyle = '#3C8CF0'; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) if ((i + j + cx) % 2) g.fillRect(cx * 6 + i * 3, EY0 + cy * 6 + j * 3, 3, 3); } continue; }
-    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { const n = hsh(cx * 3.1 + cy * 7.7 + i + j * 2), ice = cy <= 1 || cy >= 20, dry = (cy >= 7 && cy <= 9 && cx >= 22 && cx <= 33) || (cy >= 13 && cy <= 14 && cx >= 40 && cx <= 43);
-      g.fillStyle = ice ? (n > .5 ? '#FCFCFC' : '#D8E8F0') : dry ? (n > .5 ? '#E8C880' : '#D8B060') : cy <= 4 ? (n > .5 ? '#3C8C4C' : '#5CA060') : n > .6 ? '#58B040' : n > .25 ? '#3C9434' : '#4CA83C'; g.fillRect(cx * 6 + i * 3, EY0 + cy * 6 + j * 3, 3, 3); }
-    if (!land(cx, cy + 1)) { g.fillStyle = '#F0DCA0'; g.fillRect(cx * 6, EY0 + cy * 6 + 5, 6, 1); } if (!land(cx, cy - 1)) { g.fillStyle = '#1C1008'; g.fillRect(cx * 6, EY0 + cy * 6 - 1, 6, 1); } }
-  for (const [x, y] of [[279, 149], [276, 151], [270, 160], [262, 140], [30, 120], [40, 150], [128, 150]]) { g.fillStyle = '#F0DCA0'; g.fillRect(x - 2, y, 5, 2); g.fillStyle = '#4CB040'; g.fillRect(x - 1, y - 1, 3, 2); }      // des îlots, dont la Nouvelle-Calédonie
+function cemMapImg() { if (EMAPC) return EMAPC; const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), m = (cx, cy) => (EMASK[cy] || '')[cx] === '#' ? 1 : 0;
+  const lv = (x, y) => { const fx = x / 6 - .5, fy = (y - EY0) / 6 - .5, x0 = Math.floor(fx), y0 = Math.floor(fy), a = fx - x0, b = fy - y0; return m(x0, y0) * (1 - a) * (1 - b) + m(x0 + 1, y0) * a * (1 - b) + m(x0, y0 + 1) * (1 - a) * b + m(x0 + 1, y0 + 1) * a * b + (fbm(x * .11, y * .11) - .5) * .5; };
+  const P = 2; for (let y = 22; y < H; y += P) for (let x = 0; x < W; x += P) { const v = lv(x + 1, y + 1), d = ((x + y) / P) & 1, lat = (y - EY0) / 6, lon = x / 6, t = fbm(x * .07 + 9, y * .07);
+    let col; if (v > .5) { const ice = lat < 1.6 || lat > 19.6, dry = (lat > 6.4 && lat < 9.6 && lon > 21.5 && lon < 34) || (lat > 12.6 && lat < 15 && lon > 39.6 && lon < 44), cold = lat < 4.6;
+      col = v < .56 && !ice ? '#F0DCA0' : ice ? (t > .5 ? '#FCFCFC' : '#DCE8F4') : dry ? (t > .55 ? '#E8C880' : t > .4 ? '#D8B060' : '#C89848') : cold ? (t > .55 ? '#4C8C5C' : '#3C7848') : t > .62 ? '#2C8C34' : t > .45 ? '#4CA83C' : '#58B848';
+      if (!ice && !dry && v > .8 && t > .66) col = '#8C8478'; }      // quelques montagnes
+    else col = v > .4 ? (d ? '#58A8F0' : '#3C8CF0') : v > .3 && d ? '#3C8CF0' : (lat < -2 || lat > 24) ? '#1C4CA8' : d ? '#2C5CC8' : '#285ABF';
+    g.fillStyle = col; g.fillRect(x, y, P, P); }
+  for (let y = 23; y < H - 1; y++) for (let x = 1; x < W - 1; x += 1) { if (lv(x, y) > .5 && lv(x, y + 1.5) <= .5) { g.fillStyle = '#1C3C7C'; g.fillRect(x, y + 1, 1, 1); } }      // une ombre sous les côtes
+  for (const [x, y] of [[279, 149], [274, 153], [268, 162], [262, 140], [30, 120], [40, 150], [128, 152], [200, 160], [70, 96]]) { g.fillStyle = '#1C3C7C'; g.fillRect(x - 3, y + 2, 7, 1); g.fillStyle = '#F0DCA0'; g.fillRect(x - 3, y, 7, 2); g.fillStyle = '#4CA83C'; g.fillRect(x - 2, y - 1, 5, 2); g.fillStyle = '#2C8C34'; g.fillRect(x - 1, y - 2, 2, 1); }      // des îles, dont la Nouvelle-Calédonie
+  for (let i = 0; i < 40; i++) { const x = 6 + ((hsh(i * 3.3) * (W - 12)) | 0), y = 30 + ((hsh(i * 5.9) * (H - 40)) | 0); if (lv(x, y) < .25) { g.fillStyle = '#5C94F0'; g.fillRect(x, y, 3, 1); g.fillRect(x + 1, y - 1, 1, 1); } }      // des vagues
   return EMAPC = c; }
 function cemWorldMap() {      // la carte de la Terre : on choisit où aller
   const blink = ((T * 3) | 0) % 2, U2 = i => CEB.st.unl.includes(i); ctx.drawImage(cemMapImg(), 0, 0);
@@ -2283,7 +2313,7 @@ function cemWorldMap() {      // la carte de la Terre : on choisit où aller
     if (un && i === CEB.w && blink) disc(x, y, 10, '#FCFCFC'); disc(x, y, 8, BLACK); disc(x, y, 7, !un ? '#7C7C7C' : dn ? CG : sp ? '#F8B8F8' : '#F8B800');
     if (dn) { px(x - 4, y, 2, 2, BLACK); px(x - 2, y + 2, 2, 2, BLACK); px(x, y, 2, 2, BLACK); px(x + 2, y - 2, 2, 2, BLACK); } else glyphs(sp ? '*' : String(i + 1), x - 2, y - 3, BLACK, 1);
     if (un && i === CEB.w) { const s = EARTHW[i].name, w = tw(s), tx = Math.max(4, Math.min(W - w - 4, x - (w >> 1))); px(tx - 3, y - 24, w + 6, 11, BLACK); text(s, tx, y - 22, WHITE, 1, false); } });
-  cebVeh(cebVehOf(CEB.w), EPOS[CEB.w][0] + 12, EPOS[CEB.w][1] - 14 + Math.round(Math.sin(T * 3)), 14);
+  cebVeh(cebVehOf(CEB.w), EPOS[CEB.w][0] + (EPOS[CEB.w][0] > 250 ? -14 : 12), EPOS[CEB.w][1] - 14 + Math.round(Math.sin(T * 3)), 14);
   px(0, 0, W, 22, '#000'); text('CAP SUR LE MONDE', 6, 8, WHITE); cebHud(cebWS(CEB.w).lives);
   if (cebAll()) { px(W - 124, H - 38, 118, 30, BLACK); px(W - 123, H - 37, 116, 28, blink ? '#F8D800' : '#F8B800'); text('NOUVEAU VOYAGE', W - 116, H - 27, BLACK, 1, false); } }
 // calculs à prédire et zones aux pièces sans nombres négatifs
