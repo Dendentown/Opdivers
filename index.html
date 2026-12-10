@@ -103,6 +103,8 @@
   #menu { display: none; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5;
           flex-direction: column; gap: 12px; padding: 16px; background: #C8C4B4; border: 4px solid #000; border-radius: 8px; }
   #menu.open { display: flex; }
+  #menu .mopt { display: flex; gap: 6px; margin-top: 6px; padding-top: 8px; border-top: 2px solid rgba(0,0,0,.25); }
+  #menu .mopt button { flex: 1; font-size: 11px; padding: 5px 4px; min-height: 0; border-radius: 12px; background: #5C6470; color: #F0F0F4; border: 2px solid #20242C; box-shadow: none; white-space: nowrap; }
   button.wide { width: 270px; font-size: 20px; white-space: pre; }
   button.sel { background: #F8B800; box-shadow: inset 0 -8px 0 #C84C0C; }
   #go { background: #00A800; color: #FCFCFC; box-shadow: inset 0 -8px 0 #006800; width: 128px; }
@@ -182,10 +184,9 @@
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">OpDivers</button>
-  <button class="wide" id="m-hz">Affichage : vertical ⇅</button>
-  <button class="wide" id="m-dl">Télécharger</button>
+  <div class="mopt"><button id="m-hz">Horizontal ⇄</button><button id="m-dl">Télécharger ⤓</button></div>
   <div id="m-dlmsg" style="display:none;font-size:11px;line-height:1.35;padding:4px 6px;text-align:center"></div>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 15 h 05<span id="devtag"></span></div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 15 h 20<span id="devtag"></span></div>
 </div>
 <script>
 "use strict";
@@ -2311,7 +2312,7 @@ function hzErr() {      // une étape donnerait un nombre négatif : le calcul s
   hzE = { t: T }; run = null; segs = []; ends = []; drone.on = false; cs.wait = 0; done = false; beep(330, .15, .05); beep(220, .25, .05, .15);
   if (calc) cs.phase = 'end'; }
 function hzCheck() { if (!HZON() || hzE || !run) return; if (segs.some(q => q.to + ORG < -1e-9 || q.from + ORG < -1e-9) || (run.g && run.g.parts && run.g.noRot && run.g.parts.some(q => q.to + ORG < -1e-9))) hzErr(); }
-function setHZ(on) { HZ = on; try { localStorage.setItem('opdivers.hz', on ? '1' : '0'); } catch (e) {} document.body.classList.toggle('hz', on); $('m-hz').textContent = on ? 'Affichage : horizontal ⇄' : 'Affichage : vertical ⇅'; $('m-ceb').textContent = 'OpDivers'; if (CEB.on) { CEB.hz = on; cebLoad(); cs.expr = null; calcClear(); resetView(); cebMsg(''); CEB.mv = null; CEB.coin = null; CEB.pred = null; cebPadMode(false); document.body.classList.remove('cebpred'); cebView('world'); setSkin(CEB.w); } hzE = null; a = clampA(a); b = clampB(b); if (typeof refresh === 'function') refresh(); reset(); }
+function setHZ(on) { HZ = on; try { localStorage.setItem('opdivers.hz', on ? '1' : '0'); } catch (e) {} document.body.classList.toggle('hz', on); $('m-hz').textContent = on ? 'Vertical ⇅' : 'Horizontal ⇄'; $('m-ceb').textContent = 'OpDivers'; if (CEB.on) { CEB.hz = on; cebLoad(); cs.expr = null; calcClear(); resetView(); cebMsg(''); CEB.mv = null; CEB.coin = null; CEB.pred = null; cebPadMode(false); document.body.classList.remove('cebpred'); cebView('world'); setSkin(CEB.w); } hzE = null; a = clampA(a); b = clampB(b); if (typeof refresh === 'function') refresh(); reset(); }
 // ---- « Cap sur le monde » : la même aventure à l'horizontale, sur une carte de la Terre à plat ; les mondes sont des terres et des îles, de la Nouvelle-Calédonie à l'Europe
 // (mêmes réseaux de cases, mêmes zones spéciales, vies et pièces ; une sauvegarde à part)
 const EARTHW = [{ name: 'NOUVELLE-CALEDONIE', veh: 'boat', bio: [BIO.mer, BIO.plage, BIO.foret, BIO.collines] }, { name: 'AUSTRALIE', veh: 'car', bio: [BIO.plage, BIO.plaine, BIO.ville, BIO.mer] }, { name: 'INDONESIE', veh: 'boat', bio: [BIO.mer, BIO.plage, BIO.foret] },
