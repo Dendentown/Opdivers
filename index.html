@@ -83,6 +83,7 @@
   #clv { display: flex; align-items: center; justify-content: center; font: bold 14px "Courier New", monospace; color: #202020; white-space: nowrap; }
   body.calc.ceb #crnd, body.calc.ceb #sv { display: none; } body.cebmap #cpad button[data-k], body.cebpred #cpad button[data-k] { opacity: .3; pointer-events: none; } body.cebpred .kpl { visibility: hidden; } body.cebmap #scr, body.cebmap #gauge, body.cebmap #gaugeH { visibility: hidden; }
   #port { position: relative; } #cebmsg { display: none; position: absolute; right: 30px; bottom: 30px; padding: 4px 8px; background: rgba(0,0,0,.75); border: 2px solid #58F898; color: #58F898; font: bold 13px "Courier New", monospace; text-align: center; white-space: nowrap; pointer-events: none; z-index: 2; }
+  body.ceb.cebcoin #pad { display: grid; } body.ceb.cebcoin #cpad { display: none; } body.cebcoin #pad [data-k="("] { display: none; } body.cebcoin #pad [data-k=")"], body.cebcoin #pad [data-k="x"], body.cebcoin #pad [data-k="/"] { opacity: .3; pointer-events: none; }      /* zone aux pièces : chiffres libres, seulement + et − */
   #cebmsg.ko { border-color: #F8B800; color: #F8B800; } #cebmsg.on { display: block; }
   .kop { background: #F8B800; box-shadow: inset 0 -8px 0 #C84C0C; } .kop:active { box-shadow: inset 0 -2px 0 #C84C0C; }
   .keq { background: #00A800; color: #FCFCFC; box-shadow: inset 0 -8px 0 #006800; } .keq:active { box-shadow: inset 0 -2px 0 #006800; }
@@ -180,7 +181,7 @@
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 20 h 10</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 19 h 45</div>
 </div>
 <script>
 "use strict";
@@ -1370,6 +1371,7 @@ function drawAxis() {
   if (shown && !(dO !== 0 && impTop())) { if (endPos() + dO === 0) big.length = 0; big.push({ v: endPos() + dO, col: blinkR ? CR : WHITE }); }      /* suite de × et ÷ qui ne part pas de 0 : on n'encadre pas le nombre où le drone arrive, il ne correspond à rien dans le calcul */
   let cOff = null;
   if (CEB.on && CEB.cur && !dp) { if (shown && !CEB.judged && !CEB.backT && cs.phase === 'end' && cs.expr) cebJudge(endPos());
+    if (CEB.coin) for (const c of CEB.coin.c) big.push({ v: c.v - AOX, col: c.st === 3 ? '#A8A8A8' : '#F8D800' });
     if (CEB.pred) { if (CEB.pred.guess != null) big.push({ v: CEB.pred.guess - AOX, col: blinkR ? '#F8D800' : '#F8B800' }); } else {
     const tv = CEB.cur[0] - AOX, yt = syR(tv), col = CEB.ok ? (blinkR ? '#F8D800' : CG) : CG;      /* le nombre visé, en vert ; il clignote en or quand le compte est bon */
     if (yt >= HUD + 10 && yt <= H - 10) { for (let k = big.length - 1; k >= 0; k--) if (big[k].v === tv && CEB.ok) big.splice(k, 1); big.push({ v: tv, col }); } else cOff = { s: lab(tv), up: yt < HUD + 10, col }; } }
@@ -1874,7 +1876,7 @@ function update(dt) {
         pos = run.q >= n ? s.to : s.from + d * Math.min(n, fq + ease(u));
         ends[run.i] = pos;
         if (run.q >= n) { run.stage = 'post'; run.t = 0; run.q = 0; if (prod && !impTop()) { beep(880, .07, .05); beep(1175, .09, .05, .07); } }
-      } else if (run.t >= (prod ? .45 * run.ps : .5) / ac * (impTop() ? .4 : 1)) {
+      } else if (run.t >= (prod ? .45 * run.ps : .5) / ac * (impTop() ? .4 : 1) && !cebHold()) {
         run.i++; run.t = 0; run.stage = 'pre'; run.k = 0;
         if (run.i === 1 && mode === 'diff' && calc && negB) { if (!run.oppL) { run.oppL = true; oppLine(); } }      /* la suite a déjà retourné sa flèche : la soustraction s'écrit tout de suite comme l'addition de l'opposé, sans second demi-tour */
         else if (run.i === 1 && mode === 'diff') { run.stage = 'flip'; run.ghost = true; run.g = mkGhost([{ from: a, to: a + b }], a, segs[1].ci, 1); beep(440, .08); }
@@ -1883,7 +1885,7 @@ function update(dt) {
       }
     }
   }
-  if (calc && cs.wait > 0 && !(cs.pend && rowHidden(cs.pend.row))) { cs.wait -= dt * SPEEDS[spd]; if (cs.wait <= 0) { cs.wait = 0; calcStep(); sizeCalc(true); } }   // étape suivante du calcul
+  if (calc && cs.wait > 0 && !(cs.pend && rowHidden(cs.pend.row)) && !(CEB.coin && CEB.coin.c.some(c => c.st === 1 || c.st === 2) && done)) { cs.wait -= dt * SPEEDS[spd]; if (cs.wait <= 0) { cs.wait = 0; calcStep(); sizeCalc(true); } }   // étape suivante du calcul
   // place pour les flèches : le véhicule se décale à droite, et en dernier recours la droite graduée part vers la gauche
   { let cols = traces.reduce((m, q) => Math.max(m, q.ci + 1), 0);            // colonnes de flèches actuellement visibles
     segs.forEach((q, i) => { if (!q.noArrow && (done || (run && i <= run.i))) cols = Math.max(cols, q.ci + 1); });
@@ -1912,11 +1914,19 @@ function update(dt) {
     const tr = run.t >= g.t0 && run.t < g.t1, ro = run.t >= g.tr && run.t < g.te;
     if ((tr || ro) && T - drone.snd > .07) { drone.snd = T;
       beep(tr ? 1500 + 700 * gFrac(g, run.t) + (((T * 14) | 0) % 2) * 120 : 1300 + 900 * Math.sin(gAng(g, run.t)), .06, .03, 0, tr ? 'triangle' : 'sine'); }
+  } else if (!done && CEB.coin && CEB.coin.c.some(c => c.st === 1)) {      // le véhicule s'est arrêté pile sur une pièce, en pleine suite : le drone sort la chercher
+    if (!drone.on) { drone.on = true; drone.home = false; drone.x = hx; drone.v = hv; drone.dir = 0; beep(1300, .05, .04, 0, 'triangle'); beep(1750, .07, .04, .06, 'triangle'); }
+    const c = CEB.coin.c.find(c => c.st === 1); tx = CX(c.ci); tv = c.v + 9 / U;
+    if (Math.abs(drone.x - tx) < 2.5 && Math.abs(drone.v - tv) * U < 2.5) { c.st = 2; beep(2093, .06, .04, 0, 'square'); beep(2637, .1, .04, .06, 'square'); }
   } else if (done) {                     // à l'arrivée, il ressort et va montrer le résultat sur la droite graduée
     drone.doneT = (drone.doneT || 0) + dt;
     if (!drone.on && drone.doneT >= .13) { drone.on = true; drone.home = false; drone.x = hx; drone.v = hv; drone.dir = 0;
       beep(1300, .05, .04, 0, 'triangle'); beep(1750, .07, .04, .06, 'triangle'); }
     if (drone.doneT < .3) tx = wx;
+    else if (CEB.heart && CEB.heart.st === 1) { const h = CEB.heart; tx = cebHeartX(h.v); tv = h.v + 13 / U;      // le drone va chercher le cœur
+      if (Math.abs(drone.x - tx) < 2.5 && Math.abs(drone.v - tv) * U < 2.5) { h.st = 2; h.t2 = T; beep(1568, .06, .04, 0, 'square'); beep(2093, .1, .04, .06, 'square'); } }
+    else if (CEB.coin && CEB.coin.c.some(c => c.st === 1)) { const c = CEB.coin.c.find(c => c.st === 1); tx = CX(c.ci); tv = c.v + 9 / U;      // pièce pile atteinte : le drone va d'abord la chercher
+      if (Math.abs(drone.x - tx) < 2.5 && Math.abs(drone.v - tv) * U < 2.5) { c.st = 2; beep(2093, .06, .04, 0, 'square'); beep(2637, .1, .04, .06, 'square'); } }
     else { const sc = 1; tx = AX - 9 - labW(endPos()) - 3 - sc - 15; tv = endPos() + Math.sin(T * 5) * 1.5 / U;
       if (!drone.pinged && Math.abs(drone.x - tx) < 3) { drone.pinged = true; beep(1760, .08, .04, 0, 'triangle'); beep(2093, .08, .04, .1, 'triangle'); beep(2637, .14, .04, .2, 'triangle'); } }
   } else if (drone.on && !drone.home) {                     // retour : il se présente à droite, puis rentre
@@ -2066,6 +2076,7 @@ function draw() {
     if (q.cuts) for (let j = 1; j <= q.cuts; j++) { const x = CX(q.ci), y = Math.round(CY - (q.from + q.p1 * j + ORG - cam) * U); ctx.fillStyle = BLACK; ctx.fillRect(x - 6, y - 1, 13, 3); ctx.fillStyle = WHITE; ctx.fillRect(x - 5, y, 11, 1); } ctx.globalAlpha = 1; }      /* flèche coupée en parts égales */                  // traces des étapes précédentes
   if (run && run.stage !== 'flip' && run.i < segs.length && segs[run.i].guide && !segs[run.i].noArrow) { const q = segs[run.i]; ctx.globalAlpha = .5; arrow(CX(q.ci), q.afrom !== undefined ? q.afrom : q.from, q.to, shade(AC(q, SC))); ctx.globalAlpha = 1; }      /* flèche venue d'une suite de × et ÷ : son repère sombre apparaît au moment où le véhicule commence à la tracer, juste là où il la trace */
   segs.forEach((q, i) => { if (ends[i] !== null && ends[i] !== undefined && !q.noArrow && !(q.wait && !q.fused)) { hitA({ ci: q.ci, from: q.afrom !== undefined ? q.afrom : q.from, src: q.src }, ORG, ends[i]); ctx.globalAlpha = GA; arrow(CX(q.ci), q.afrom !== undefined ? q.afrom : q.from, ends[i], q.fuseT > T && ((T * 12) | 0) % 2 ? WHITE : AC(q, SC)); ctx.globalAlpha = 1; } });
+  cebCoins(); cebHeartFx();
   for (const h of arrowHits) {      // la flèche touchée clignote (avec ses répétitions) ; la flèche survolée s'illumine
     if (cs.flash && T < cs.flash.t && sameMove(h.src, cs.flash.src)) { if (((T * 5) | 0) % 2) arrow(h.x, h.from, h.to, WHITE, h.o); }
     else if (h.src === hovA) { ctx.globalAlpha = .55; arrow(h.x, h.from, h.to, WHITE, h.o); ctx.globalAlpha = 1; } }
@@ -2197,28 +2208,28 @@ const CEBNAME = 'CAP SUR LE NOMBRE', CEBPOS = [[40, 214], [104, 232], [168, 212]
 // chaque monde a son propre réseau de cases, avec plusieurs routes vers l'arrivée : des routes plus sûres mais plus longues, des raccourcis plus durs, des pièges à éviter ou non, des bonus dans des impasses, un passage secret
 // [colonne, rangée, genre] sur une grille de 6 × 5 ; les routes relient des cases voisines, dans le sens du voyage
 const CEBT = [
-  { n: { S: [0, 4, 'start'], a: [1, 4, 'n'], b: [2, 4, 'n'], c: [2, 3, 'pred'], d: [2, 2, 'trapR'], e: [3, 2, 'n'], f: [4, 2, 'n'], g: [3, 4, 'trapT'], h: [4, 4, 'pred'], i: [4, 3, 'n'], k: [5, 2, 'n'], E: [5, 1, 'end'], bo: [1, 3, 'bonus'], z: [3, 1, 'secret'] },
-    e: 'S-a a-b a-bo b-c c-d d-e e-f b-g g-h h-i i-f f-k k-E e-z' },      // Lagonia : deux routes, chacune avec son piège
-  { n: { S: [0, 0, 'start'], a: [1, 0, 'n'], b: [1, 1, 'n'], bo: [0, 1, 'bonus'], c: [2, 1, 'n'], d: [2, 2, 'pred'], e: [3, 2, 'trapT'], f: [3, 3, 'trapR'], g: [4, 3, 'n'], h: [4, 4, 'n'], E: [5, 4, 'end'], s1: [3, 1, 'short'], s2: [4, 1, 'short'], s3: [4, 2, 'pred'], z: [3, 4, 'secret'] },
-    e: 'S-a a-b b-bo b-c c-d d-e e-f f-g g-h h-E c-s1 s1-s2 s2-s3 s3-g h-z' },      // Coralis : un zigzag piégé, ou une route sans piège mais plus dure
-  { n: { S: [0, 2, 'start'], a: [1, 2, 'n'], b: [2, 2, 'n'], c: [2, 1, 'trapR'], d: [3, 1, 'pred'], e: [4, 1, 'n'], f: [2, 3, 'pred'], g: [3, 3, 'trapT'], h: [4, 3, 'n'], i: [4, 2, 'n'], j: [5, 2, 'n'], E: [5, 1, 'end'], bo: [3, 0, 'bonus'], bo2: [1, 3, 'bonus'], z: [5, 3, 'secret'] },
-    e: 'S-a a-b b-c c-d d-e e-i b-f f-g g-h h-i i-j j-E d-bo a-bo2 j-z' },      // Cavernia : deux galeries autour d'un pilier
-  { n: { S: [0, 4, 'start'], a: [0, 3, 'n'], b: [0, 2, 'n'], c: [0, 1, 'n'], d: [1, 1, 'trapT'], e: [2, 1, 'n'], f: [2, 2, 'n'], g: [2, 3, 'pred'], h: [3, 3, 'n'], i: [4, 3, 'trapR'], j: [4, 2, 'pred'], k: [4, 1, 'n'], E: [5, 1, 'end'], s: [1, 2, 'short'], t: [3, 2, 'short'], bo: [3, 4, 'bonus'], z: [4, 0, 'secret'] },
-    e: 'S-a a-b b-c c-d d-e e-f f-g g-h h-i i-j j-k k-E b-s s-f f-t t-j h-bo k-z' },      // Nimbia : un long serpent, avec deux sauts possibles
-  { n: { S: [2, 4, 'start'], a: [2, 3, 'n'], b: [1, 3, 'pred'], c: [0, 3, 'n'], d: [0, 2, 'trapT'], e: [0, 1, 'n'], f: [1, 1, 'n'], n1: [1, 0, 'n'], g: [2, 2, 'short'], h: [2, 1, 'short'], i: [3, 3, 'n'], j: [4, 3, 'pred'], k: [4, 2, 'trapR'], l: [4, 1, 'n'], m: [3, 1, 'n'], o: [3, 0, 'n'], E: [2, 0, 'end'], bo: [0, 4, 'bonus'], bo2: [5, 3, 'bonus'], z: [5, 1, 'secret'] },
-    e: 'S-a a-b b-c c-d d-e e-f f-n1 n1-E a-g g-h h-E a-i i-j j-k k-l l-m m-o o-E c-bo j-bo2 l-z' },      // Astralis : trois routes vers le sommet
-  { n: { S: [0, 2, 'start'], a: [1, 2, 'n'], b: [1, 1, 'n'], c: [2, 1, 'trapT'], d: [3, 1, 'pred'], e: [4, 1, 'n'], f: [1, 3, 'pred'], g: [2, 3, 'n'], h: [3, 3, 'trapR'], i: [4, 3, 'n'], j: [4, 2, 'n'], E: [5, 2, 'end'], bo: [2, 2, 'bonus'], z: [2, 4, 'secret'] },
-    e: 'S-a a-b b-c c-d d-e e-j a-f f-g g-h h-i i-j j-E c-bo g-z' },      // Magmara : un anneau autour du cœur de l'étoile
-  { n: { S: [0, 0, 'start'], a: [1, 0, 'n'], b: [2, 0, 'n'], c: [2, 1, 'pred'], d: [2, 2, 'trapT'], e: [2, 3, 'trapR'], f: [3, 3, 'n'], g: [4, 3, 'n'], h: [4, 4, 'n'], E: [5, 4, 'end'], p: [3, 0, 'short'], q: [4, 0, 'n'], r: [4, 1, 'pred'], u: [4, 2, 'n'], bo: [1, 1, 'bonus'] },
-    e: 'S-a a-b b-c c-d d-e e-f f-g g-h h-E b-p p-q q-r r-u u-g a-bo' },      // Abyssa : la fosse, ou le long détour
-  { n: { S: [0, 2, 'start'], p: [1, 2, 'n'], q: [1, 1, 'pred'], r: [1, 3, 'n'], s: [2, 1, 'trapT'], t: [2, 2, 'short'], u: [2, 3, 'trapR'], v: [3, 1, 'n'], x: [3, 2, 'n'], y: [3, 3, 'pred'], E: [4, 2, 'end'], bo: [2, 0, 'bonus'], bo2: [2, 4, 'bonus'] },
-    e: 'S-p p-q p-r p-t q-s r-u s-t u-t s-v t-x u-y v-x y-x x-E s-bo u-bo2' },
-  { n: { S: [0, 2, 'start'], a: [1, 2, 'n'], b: [2, 2, 'n'], c: [2, 1, 'trapT'], d: [3, 1, 'n'], g: [3, 2, 'n'], e: [2, 3, 'trapR'], f: [3, 3, 'n'], E: [4, 2, 'end'], bo: [1, 1, 'bonus'] },
-    e: 'S-a a-b b-c c-d d-g b-e e-f f-g g-E a-bo' },      // Ecumia : une petite boucle, deux pièges à choisir
-  { n: { S: [0, 0, 'start'], a: [1, 0, 'n'], b: [2, 0, 'n'], c: [3, 0, 'trapT'], d: [4, 0, 'n'], e: [1, 1, 'pred'], f: [2, 1, 'trapR'], g: [3, 1, 'short'], h: [4, 1, 'n'], E: [5, 1, 'end'], bo: [2, 2, 'bonus'] },
-    e: 'S-a a-b b-c c-d d-h a-e e-f f-g g-h h-E b-f c-g f-bo' },      // Brumia : une échelle, on change de rang quand on veut
-  { n: { S: [0, 4, 'start'], a: [1, 4, 'n'], b: [2, 4, 'n'], c: [3, 4, 'n'], d: [3, 3, 'trapT'], e: [3, 2, 'n'], f: [2, 2, 'n'], g: [1, 2, 'trapR'], E: [1, 1, 'end'], s: [2, 3, 'short'], bo: [4, 3, 'bonus'] },
-    e: 'S-a a-b b-c c-d d-e e-f f-g g-E b-s s-f d-bo' }];      // Givria : une spirale, ou un saut par le milieu      // Prismia : un réseau de cristal, à toi de choisir
+  { n: { S: [0, 4, 'start'], a: [1, 4, 'n'], b: [2, 4, 'n'], c: [2, 3, 'n'], d: [2, 2, 'trapR'], e: [3, 2, 'n'], f: [4, 2, 'n'], g: [3, 4, 'trapT'], h: [4, 4, 'n'], i: [4, 3, 'n'], k: [5, 2, 'n'], E: [5, 1, 'end'], bo: [1, 3, 'pred'], z: [3, 1, 'secret'] , pc: [5, 3, 'coin'] },
+    e: 'S-a a-b a-bo b-c c-d d-e e-f b-g g-h h-i i-f f-k k-E e-z i-pc' },      // Lagonia : deux routes, chacune avec son piège
+  { n: { S: [0, 0, 'start'], a: [1, 0, 'n'], b: [1, 1, 'n'], bo: [0, 1, 'pred'], c: [2, 1, 'n'], d: [2, 2, 'n'], e: [3, 2, 'trapT'], f: [3, 3, 'trapR'], g: [4, 3, 'n'], h: [4, 4, 'n'], E: [5, 4, 'end'], s1: [3, 1, 'short'], s2: [4, 1, 'short'], s3: [4, 2, 'n'], z: [3, 4, 'secret'] , pc: [2, 0, 'coin'] },
+    e: 'S-a a-b b-bo b-c c-d d-e e-f f-g g-h h-E c-s1 s1-s2 s2-s3 s3-g h-z c-pc' },      // Coralis : un zigzag piégé, ou une route sans piège mais plus dure
+  { n: { S: [0, 2, 'start'], a: [1, 2, 'n'], b: [2, 2, 'n'], c: [2, 1, 'trapR'], d: [3, 1, 'n'], e: [4, 1, 'n'], f: [2, 3, 'n'], g: [3, 3, 'trapT'], h: [4, 3, 'n'], i: [4, 2, 'n'], j: [5, 2, 'n'], E: [5, 1, 'end'], bo: [3, 0, 'pred'], bo2: [1, 3, 'pred'], z: [5, 3, 'secret'] , pc: [4, 4, 'coin'] },
+    e: 'S-a a-b b-c c-d d-e e-i b-f f-g g-h h-i i-j j-E d-bo a-bo2 j-z h-pc' },      // Cavernia : deux galeries autour d'un pilier
+  { n: { S: [0, 4, 'start'], a: [0, 3, 'n'], b: [0, 2, 'n'], c: [0, 1, 'n'], d: [1, 1, 'trapT'], e: [2, 1, 'n'], f: [2, 2, 'n'], g: [2, 3, 'n'], h: [3, 3, 'n'], i: [4, 3, 'trapR'], j: [4, 2, 'n'], k: [4, 1, 'n'], E: [5, 1, 'end'], s: [1, 2, 'short'], t: [3, 2, 'short'], bo: [3, 4, 'pred'], z: [4, 0, 'secret'] , pc: [2, 0, 'coin'] },
+    e: 'S-a a-b b-c c-d d-e e-f f-g g-h h-i i-j j-k k-E b-s s-f f-t t-j h-bo k-z e-pc' },      // Nimbia : un long serpent, avec deux sauts possibles
+  { n: { S: [2, 4, 'start'], a: [2, 3, 'n'], b: [1, 3, 'n'], c: [0, 3, 'n'], d: [0, 2, 'trapT'], e: [0, 1, 'n'], f: [1, 1, 'n'], n1: [1, 0, 'n'], g: [2, 2, 'short'], h: [2, 1, 'short'], i: [3, 3, 'n'], j: [4, 3, 'n'], k: [4, 2, 'trapR'], l: [4, 1, 'n'], m: [3, 1, 'n'], o: [3, 0, 'n'], E: [2, 0, 'end'], bo: [0, 4, 'pred'], bo2: [5, 3, 'pred'], z: [5, 1, 'secret'] , pc: [3, 2, 'coin'] },
+    e: 'S-a a-b b-c c-d d-e e-f f-n1 n1-E a-g g-h h-E a-i i-j j-k k-l l-m m-o o-E c-bo j-bo2 l-z m-pc' },      // Astralis : trois routes vers le sommet
+  { n: { S: [0, 2, 'start'], a: [1, 2, 'n'], b: [1, 1, 'n'], c: [2, 1, 'trapT'], d: [3, 1, 'n'], e: [4, 1, 'n'], f: [1, 3, 'n'], g: [2, 3, 'n'], h: [3, 3, 'trapR'], i: [4, 3, 'n'], j: [4, 2, 'n'], E: [5, 2, 'end'], bo: [2, 2, 'pred'], z: [2, 4, 'secret'] , pc: [4, 4, 'coin'] },
+    e: 'S-a a-b b-c c-d d-e e-j a-f f-g g-h h-i i-j j-E c-bo g-z i-pc' },      // Magmara : un anneau autour du cœur de l'étoile
+  { n: { S: [0, 0, 'start'], a: [1, 0, 'n'], b: [2, 0, 'n'], c: [2, 1, 'n'], d: [2, 2, 'trapT'], e: [2, 3, 'trapR'], f: [3, 3, 'n'], g: [4, 3, 'n'], h: [4, 4, 'n'], E: [5, 4, 'end'], p: [3, 0, 'short'], q: [4, 0, 'n'], r: [4, 1, 'n'], u: [4, 2, 'n'], bo: [1, 1, 'pred'] , pc: [5, 2, 'coin'] },
+    e: 'S-a a-b b-c c-d d-e e-f f-g g-h h-E b-p p-q q-r r-u u-g a-bo u-pc' },      // Abyssa : la fosse, ou le long détour
+  { n: { S: [0, 2, 'start'], p: [1, 2, 'n'], q: [1, 1, 'n'], r: [1, 3, 'n'], s: [2, 1, 'trapT'], t: [2, 2, 'short'], u: [2, 3, 'trapR'], v: [3, 1, 'n'], x: [3, 2, 'n'], y: [3, 3, 'n'], E: [4, 2, 'end'], bo: [2, 0, 'pred'], bo2: [2, 4, 'pred'] , pc: [4, 1, 'coin'] },
+    e: 'S-p p-q p-r p-t q-s r-u s-t u-t s-v t-x u-y v-x y-x x-E s-bo u-bo2 v-pc' },
+  { n: { S: [0, 2, 'start'], a: [1, 2, 'n'], b: [2, 2, 'n'], c: [2, 1, 'trapT'], d: [3, 1, 'n'], g: [3, 2, 'n'], e: [2, 3, 'trapR'], f: [3, 3, 'n'], E: [4, 2, 'end'], bo: [1, 1, 'pred'] , pc: [4, 3, 'coin'] },
+    e: 'S-a a-b b-c c-d d-g b-e e-f f-g g-E a-bo f-pc' },      // Ecumia : une petite boucle, deux pièges à choisir
+  { n: { S: [0, 0, 'start'], a: [1, 0, 'n'], b: [2, 0, 'n'], c: [3, 0, 'trapT'], d: [4, 0, 'n'], e: [1, 1, 'n'], f: [2, 1, 'trapR'], g: [3, 1, 'short'], h: [4, 1, 'n'], E: [5, 1, 'end'], bo: [2, 2, 'pred'] , pc: [4, 2, 'coin'] },
+    e: 'S-a a-b b-c c-d d-h a-e e-f f-g g-h h-E b-f c-g f-bo h-pc' },      // Brumia : une échelle, on change de rang quand on veut
+  { n: { S: [0, 4, 'start'], a: [1, 4, 'n'], b: [2, 4, 'n'], c: [3, 4, 'n'], d: [3, 3, 'trapT'], e: [3, 2, 'n'], f: [2, 2, 'n'], g: [1, 2, 'trapR'], E: [1, 1, 'end'], s: [2, 3, 'short'], bo: [4, 3, 'pred'] , pc: [4, 2, 'coin'] },
+    e: 'S-a a-b b-c c-d d-e e-f f-g g-E b-s s-f d-bo e-pc' }];      // Givria : une spirale, ou un saut par le milieu      // Prismia : un réseau de cristal, à toi de choisir
 const CEBGC = {};
 function cebG(w) {      // le réseau du monde w : positions, genres, suivantes, précédentes, profondeur
   if (CEBGC[w]) return CEBGC[w]; const T0 = CEBT[w], N = {}, P = {};
@@ -2624,15 +2635,63 @@ function drawSea() {      // ce qu'il y a en mer et au fond, selon le profil
       [[-12, 1], [0, .55], [12, 1]].forEach(([dx, f]) => { const h = Math.round(hh * f); ctx.fillStyle = BLACK; ctx.fillRect(a + dx - 3, yb - h - 1, 7, h + 2); ctx.fillStyle = SAND; ctx.fillRect(a + dx - 2, yb - h, 5, h); ctx.fillStyle = '#C8A070'; ctx.fillRect(a + dx + 1, yb - h, 2, h); });
       ctx.fillStyle = BLACK; ctx.fillRect(a + 8, yb - hh - 4, 10, 4); ctx.fillStyle = SAND; ctx.fillRect(a + 9, yb - hh - 3, 8, 2); ctx.fillRect(a - 8, yb - 2, 6, 2); }
     else if (kind === 'reef') { if (k < .3) continue; a.forEach((x, i) => { const s = CORAL[i % 3], yb = yf(x), w = Math.round(s.w * k * 1.5), h = Math.round(s.h * k * 1.5); if (yb > HUD && yb - h < H) ctx.drawImage(s.c, x - (w >> 1), yb - h + 2, w, h); }); } } }
+// ---- zones aux pièces : des pièces posées en escalier, une par colonne de flèches ; le joueur choisit ses nombres (+ et − seulement) ; une pièce n'est ramassée que si le véhicule s'arrête pile à sa hauteur, dans sa colonne : le drone vient alors la chercher
+function cebCoinGen(dif, seed) {      // n pièces (3 à 10), toutes à des hauteurs différentes, puis le nombre d'arrivée
+  let s = seed >>> 0 || 1; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }, ri = (a, b) => a + ((r() * (b - a + 1)) | 0);
+  const n = Math.min(10, 2 + dif), span = dif <= 2 ? 10 : 22, gap = dif <= 2 ? 2 : 3, dmin = Math.min(9, 1 + dif);
+  for (let tr = 0; tr < 5000; tr++) { const vs = [0]; let ok = true;
+    for (let k = 0; k <= n && ok; k++) { let v, t = 0; do { const d = ri(dmin, 2 * span) * (r() < .5 ? -1 : 1); v = vs[vs.length - 1] + d; } while (++t < 60 && (Math.abs(v) > span || vs.some(q => Math.abs(q - v) < gap)));
+      if (t >= 60) ok = false; else vs.push(v); }
+    if (ok) return { coins: vs.slice(1, n + 1), arr: vs[n + 1] }; }
+  return { coins: [5, -3, 8], arr: 2 }; }
+function cebCoinPz(w, id) { const key = 'C' + w + id, st = CEB.st; st.pz = st.pz || {}; if (st.pz[key]) return st.pz[key];
+  const pz = cebCoinGen(CEBD[w][0][6], (st.seed || 4242) * 53 + w * 389 + 7); st.pz[key] = pz; cebSave(); return pz; }
+const cebBest = (w, id) => (CEB.st.cb || {})[w + id] || 0;
+const cebCoinDone = (w, id) => cebG(w).N[id][2] === 'coin' && cebBest(w, id) >= cebCoinPz(w, id).coins.length;
+function cebPadMode(on) { const b = $('cmap'); if (on) $('pad').insertBefore(b, $('pad').querySelector('[data-k="("]')); else $('cpad').insertBefore(b, $('clv')); document.body.classList.toggle('cebcoin', on); }
+function cebCoinPx(x, y, r, ph, c) {      // une pièce qui tourne sur elle-même
+  c = c || ['#F8B800', '#FCE4A0', '#C87C00']; const k = Math.max(.18, Math.abs(Math.cos(ph)));
+  for (let dy = -r - 1; dy <= r + 1; dy++) { const h = Math.sqrt(Math.max(0, (r + 1) * (r + 1) - dy * dy)) * k; ctx.fillStyle = BLACK; ctx.fillRect(Math.round(x - h - .5), y + dy, Math.round(2 * h + 1), 1); }
+  for (let dy = -r; dy <= r; dy++) { const h = Math.sqrt(Math.max(0, r * r - dy * dy)) * k; if (h < .4) continue; ctx.fillStyle = c[0]; ctx.fillRect(Math.round(x - h), y + dy, Math.max(1, Math.round(2 * h)), 1); }
+  if (k > .5) { ctx.fillStyle = c[2]; ctx.fillRect(Math.round(x - 1), y - r + 2, 2, 2 * r - 3); ctx.fillStyle = c[1]; ctx.fillRect(Math.round(x - r * k + 1), y - 2, 1, 3); } }
+function cebCoins() {      // les pièces, dans leurs colonnes ; celle que le drone emporte le suit
+  const C = CEB.coin; if (!CEB.on || !C || CEB.view !== 'level') return;
+  C.c.forEach((c, i) => { if (c.st === 3) return; let x = CX(c.ci), y = Math.round(sy(c.v + ORG)); if (c.st === 2) { x = Math.round(drone.x); y = Math.round(sy(drone.v + ORG)) + 9; }
+    if (y < HUD - 8 || y > H + 8) return;
+    if (c.st === 0) { ctx.globalAlpha = .55; for (let xx = AX + 6; xx < x - 6; xx += 4) { ctx.fillStyle = '#F8D800'; ctx.fillRect(xx, y, 2, 1); } ctx.globalAlpha = 1; }      // un pointillé doré jusqu'à la droite graduée
+    cebCoinPx(x, y, 4, T * 4 + i * .7); });
+  { const n = C.c.length; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(4, HUD + 3, n * 9 + 5, 13); C.c.forEach((c, i) => cebCoinPx(11 + i * 9, HUD + 9, 3, 0, c.st === 3 ? null : ['#3C3C3C', '#5C5C5C', '#2C2C2C'])); } }      // une pièce grisée par pièce à ramasser
+const cebHold = () => !!(CEB.coin && CEB.coin.c.some(c => c.st === 1 || (c.st === 2 && drone.on)));
+const cebHeartX = v => AX - 9 - labW(v) - 3 - 1 - 15 - 22;
+function cebBigHeart(x, y, sc, col) { for (const [c, o] of [[BLACK, 1], [col, 0]]) HEART.forEach((r, j) => { for (let i = 0; i < 7; i++) if (r[i] === '#') { ctx.fillStyle = c; ctx.fillRect(Math.round(x + (i - 3.5) * sc - o), Math.round(y + (j - 3) * sc - o), Math.ceil(sc) + 2 * o, Math.ceil(sc) + 2 * o); } });
+  if (sc >= 2) { ctx.fillStyle = '#FCC4D8'; ctx.fillRect(Math.round(x - 2.5 * sc), Math.round(y - 2 * sc), Math.ceil(sc), Math.ceil(sc)); } }
+function cebHeartFx() {      // case cœur réussie : un gros cœur apparaît au nombre prédit, le drone va le chercher, puis il rejoint les vies
+  const h = CEB.heart; if (!CEB.on || !h || CEB.view !== 'level') return; const dt = T - h.t;
+  if (h.st === 0 && dt > .7) h.st = 1;
+  let x = cebHeartX(h.v), y = sy(h.v + ORG), sc = 3;
+  if (h.st === 0) sc = 3 * Math.min(1, dt / .25) * (1 + .25 * Math.sin(Math.min(1, dt / .5) * Math.PI));
+  else if (h.st === 1) sc = 3 + .3 * Math.sin(T * 9);
+  else if (h.st === 2) { const p = Math.min(1, (T - h.t2) / .8), e = p * p * (3 - 2 * p), x0 = drone.x, y0 = sy(drone.v + ORG) + 10; x = x0 + (W - 27 - x0) * e; y = y0 + (10 - y0) * e - Math.sin(p * Math.PI) * 30; sc = 3 - 2 * e;
+    if (p >= 1) { h.st = 3; const S = cebWS(CEB.w); S.lives = Math.min(9, S.lives + 1); cebSave(); cebMsg('+1 vie !', true); [784, 1047, 1319, 1568].forEach((f, n) => beep(f, .1, .05, n * .08, 'triangle')); } }
+  if (h.st < 3) cebBigHeart(x, y, sc, '#F83858'); }
+function cebCoinTick() {      // à chaque arrêt du véhicule : la pièce de cette colonne est-elle pile à sa hauteur ?
+  const C = CEB.coin; if (!C) return; if (cs.phase === 'edit') { for (const c of C.c) c.st = 0; return; }
+  if (run && run.stage === 'post' && segs[run.i] && !segs[run.i].noArrow) { const q = segs[run.i]; for (const c of C.c) if (c.st === 0 && c.ci === q.ci && Math.abs(pos - c.v) < 1e-9 && Math.abs(q.to - c.v) < 1e-9) c.st = 1; }
+  if (done && traces.length) { const q = traces[traces.length - 1]; for (const c of C.c) if (c.st === 0 && c.ci === q.ci && Math.abs(endPos() - c.v) < 1e-9 && Math.abs(q.to - c.v) < 1e-9) c.st = 1; }
+  for (const c of C.c) if (c.st === 2 && (!drone.on || drone.pinged)) { c.st = 3; [1568, 2093].forEach((f, n) => beep(f, .07, .04, n * .07, 'square')); } }
 function cebView(v) { CEB.view = v; document.body.classList.toggle('cebmap', v !== 'level'); cebLabel(); }
 function cebLabel() { $('clv').textContent = CEB.view === 'world' ? 'Carte' : CEBW[CEB.w].name[0] + CEBW[CEB.w].name.slice(1).toLowerCase(); $('cmap').style.visibility = CEB.view === 'world' ? 'hidden' : ''; }
 function cebMsg(txt, ok) { const m = $('cebmsg'); m.textContent = txt; m.classList.toggle('on', !!txt); m.classList.toggle('ko', !ok); }
-function cebToMap() { CEB.pred = null; document.body.classList.remove('cebpred'); cs.expr = null; calcClear(); resetView(); cebMsg(''); CEB.backT = 0; CEB.tLeft = 0; CEB.cur = null; cebView('path'); sizeCalc(true); }
+function cebToMap() { CEB.heart = null; CEB.pred = null; CEB.coin = null; cebPadMode(false); document.body.classList.remove('cebpred'); cs.expr = null; calcClear(); resetView(); cebMsg(''); CEB.backT = 0; CEB.tLeft = 0; CEB.cur = null; cebView('path'); sizeCalc(true); }
 function cebPlay(id) {      // on entre dans une case : son compte s'affiche
-  CEB.pred = null; document.body.classList.remove('cebpred');
+  CEB.pred = null; CEB.coin = null; CEB.heart = null; cebPadMode(false); document.body.classList.remove('cebpred');
   if (cebG(CEB.w).N[id][2] === 'pred') { const P = cebPredPz(CEB.w, id); CEB.node = id; CEB.cur = [P.val, []]; CEB.judged = false; CEB.ok = false; CEB.backT = 0; CEB.tLeft = 0;
     cs.expr = null; calcClear(); resetView(); cebView('level'); setSkin(CEB.w); cs.toks = P.toks.map(q => Object.assign({}, q)); CEB.pred = { val: P.val, guess: null }; document.body.classList.add('cebpred');
     cebMsg('Où va-t-il s\'arrêter ? Touche la droite', true); CEB.msgT = 0; sizeCalc(true); beep(1319, .08, .04, 0, 'triangle'); return; }
+  if (cebG(CEB.w).N[id][2] === 'coin') { const P = cebCoinPz(CEB.w, id); CEB.node = id; CEB.cur = [P.arr, []]; CEB.judged = false; CEB.ok = false; CEB.backT = 0; CEB.tLeft = 0;
+    cs.expr = null; calcClear(); resetView(); cebView('level'); setSkin(CEB.w); cebPadMode(true); CEB.coin = { c: P.coins.map((v, i) => ({ v, ci: i, st: 0 })) };
+    const vs = [0, P.arr, ...P.coins], lo = Math.min(...vs), hi = Math.max(...vs); while ((hi - lo + 3) * UT > H - HUD - 16 && zi < 8) zoom(1); pan = (lo + hi) / 2;
+    cebMsg('Ramasse les ' + P.coins.length + ' pièces, dans l\'ordre', true); CEB.msgT = performance.now() + 2600; sizeCalc(true); beep(1319, .08, .04, 0, 'triangle'); return; }
   const pz = cebPz(CEB.w, id); CEB.node = id; CEB.cur = pz; CEB.judged = false; CEB.ok = false; CEB.backT = 0;
   cs.expr = null; calcClear(); resetView(); cebView('level'); setSkin(CEB.w);
   for (let k = 0; k < 6; k++) { const el = document.querySelector('#cpad [data-k="p' + k + '"]'); el.textContent = pz[1][k] !== undefined ? pz[1][k] : ''; el.classList.toggle('none', pz[1][k] === undefined); }
@@ -2646,12 +2705,16 @@ function cebLose(txt) {      // une vie perdue ; plus de vies : on recommence le
   else cebMsg(txt + ' · −1 vie', false);
   cebSave(); }
 function cebJudge(v) {      // le véhicule est arrivé : a-t-on trouvé le nombre visé ?
+  if (CEB.coin) { const S = cebWS(CEB.w), id = CEB.node, n = CEB.coin.c.length, got = CEB.coin.c.filter(c => c.st >= 2).length, key = CEB.w + id; CEB.judged = true; CEB.ok = Math.abs(v - CEB.cur[0]) < 1e-9; CEB.backT = performance.now() + 3200;
+    if (!CEB.ok) return cebLose('Arrivée manquée : tu trouves ' + lab(v));
+    const cb = CEB.st.cb = CEB.st.cb || {}, gain = Math.max(0, got - (cb[key] || 0)) + (S.cl[id] ? 0 : 1); cb[key] = Math.max(cb[key] || 0, got); S.cl[id] = 1; CEB.st.coins = (CEB.st.coins || 0) + gain;
+    cebMsg(got === n ? 'Toutes les pièces ! +' + gain : got + ' pièce' + (got > 1 ? 's' : '') + ' sur ' + n + (gain ? ' · +' + gain : ''), got === n); [523, 659, 784, 1047].forEach((f, k) => beep(f, .12, .05, .2 + k * .12, 'triangle')); cebSave(); return; }
   if (CEB.pred) { const S = cebWS(CEB.w), g = CEB.pred.guess; CEB.judged = true; CEB.ok = g === Math.round(v); CEB.backT = performance.now() + 3000;
-    if (CEB.ok) { S.cl[CEB.node] = 1; cebMsg('Bien vu : ' + lab(Math.round(v)) + ' !', true); [523, 659, 784, 1047].forEach((f, n) => beep(f, .12, .05, .2 + n * .12, 'triangle')); cebSave(); }
+    if (CEB.ok) { if (!S.cl[CEB.node]) CEB.st.coins = (CEB.st.coins || 0) + 1; S.cl[CEB.node] = 1; CEB.heart = { v: Math.round(v), t: T, st: 0 }; CEB.backT = performance.now() + 4200; cebMsg('Bien vu : ' + lab(Math.round(v)) + ' !', true); [523, 659, 784, 1047].forEach((f, n) => beep(f, .12, .05, .2 + n * .12, 'triangle')); cebSave(); }
     else cebLose('Raté : c\'était ' + lab(Math.round(v)) + ', tu avais dit ' + lab(g));
     return; }
   const t = CEB.cur[0], S = cebWS(CEB.w), id = CEB.node, kind = cebG(CEB.w).N[id][2]; CEB.judged = true; CEB.ok = Math.abs(v - t) < 1e-9;
-  if (CEB.ok) { S.cl[id] = 1; let txt = 'Nombre atteint !';
+  if (CEB.ok) { if (!S.cl[id]) CEB.st.coins = (CEB.st.coins || 0) + 1; S.cl[id] = 1; let txt = 'Nombre atteint !';
     if (kind === 'bonus') { S.lives = Math.min(9, S.lives + 1); txt += ' +1 vie'; }
     if (kind === 'secret') { const n = CEBSEC[CEBW[CEB.w].sec]; if (!CEB.st.unl.includes(n)) CEB.st.unl.push(n); txt = 'Passage secret : un monde se débloque !'; }
     if (kind === 'end') { CEB.st.done[CEB.w] = 1; if (CEB.w < 5 && !CEB.st.unl.includes(CEB.w + 1)) CEB.st.unl.push(CEB.w + 1); txt = 'Monde terminé !'; }
@@ -2667,16 +2730,18 @@ function cebPads() { const src = cs.phase === 'edit' ? cs.toks : (cs.expr || [])
   if (CEB.view === 'level' && CEB.judged && !CEB.backT && cs.phase === 'edit' && $('cebmsg').classList.contains('on')) cebMsg('');
   if (CEB.backT && now > CEB.backT) cebToMap(); }
 function cebTick(dt) {
+  cebCoinTick();
   if (CEB.view === 'level' && CEB.tLeft > 0 && !CEB.backT && cs.phase === 'edit') { CEB.tLeft -= dt; if (CEB.tLeft <= 0) { CEB.tLeft = 0; cebLose('Temps écoulé'); CEB.backT = performance.now() + 2400; } }      // le temps ne compte que pendant qu'on écrit
   const m = CEB.mv; if (m) { m.t += dt * 140; let seg; while ((seg = m.pts[m.i + 1]) && m.t >= Math.hypot(seg[0] - m.pts[m.i][0], seg[1] - m.pts[m.i][1])) { m.t -= Math.hypot(seg[0] - m.pts[m.i][0], seg[1] - m.pts[m.i][1]); m.i++; }
-    if (m.i >= m.pts.length - 1) { CEB.mv = null; const S = cebWS(CEB.w); S.pos = m.to; cebSave(); if (!S.cl[m.to]) cebPlay(m.to); } }
+    if (m.i >= m.pts.length - 1) { CEB.mv = null; const S = cebWS(CEB.w); S.pos = m.to; cebSave(); if (!S.cl[m.to] || cebG(CEB.w).N[m.to][2] === 'coin' && !cebCoinDone(CEB.w, m.to)) cebPlay(m.to); } }
 }
 const cebSpr = v => v === 'boat' ? BOAT : v === 'sub' ? SUB : v === 'drill' ? DRILL[((T * 6) | 0) % 2] : v === 'heli' ? HELI[((T * 12) | 0) % 2] : ROCKET;
 function cebVeh(v, x, y, hm) { const s = cebSpr(v), k = Math.min(1, hm / s.h, 28 / s.w), w = Math.round(s.w * k), h = Math.round(s.h * k); ctx.drawImage(s.c, Math.round(x - w / 2), Math.round(y - h / 2), w, h); }
 const HEART = [".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."];
 function cebHeart(x, y, col) { for (const [c, o] of [[BLACK, 1], [col, 0]]) HEART.forEach((r, j) => { for (let i = 0; i < 7; i++) if (r[i] === '#') { ctx.fillStyle = c; ctx.fillRect(x + i - o, y + j - o, 1 + 2 * o, 1 + 2 * o); } }); }
 function cebDots(x0, y0, x1, y1, col) { const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / 6)); for (let i = 0; i <= n; i++) { const x = Math.round(x0 + (x1 - x0) * i / n), y = Math.round(y0 + (y1 - y0) * i / n); ctx.fillStyle = BLACK; ctx.fillRect(x - 2, y - 2, 4, 4); ctx.fillStyle = col; ctx.fillRect(x - 1, y - 1, 2, 2); } }
-function cebHud(lives) { const s = 'x' + lives, w = 7 + 3 + tw(s); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(W - w - 10, 4, w + 6, 13); cebHeart(W - w - 7, 7, '#F83858'); text(s, W - tw(s) - 7, 7, WHITE); }
+function cebHud(lives) { const s = 'x' + lives, w = 7 + 3 + tw(s); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(W - w - 10, 4, w + 6, 13); cebHeart(W - w - 7, 7, '#F83858'); text(s, W - tw(s) - 7, 7, WHITE);
+  const p = String(CEB.st.coins || 0), x1 = W - w - 16 - tw(p) - 10; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x1 - 4, 4, tw(p) + 16, 13); cebCoinPx(x1 + 2, 10, 3, 0); text(p, x1 + 9, 7, '#F8D800'); }      // les pièces gagnées, à côté des vies
 // ---- chaque monde est une autre planète : mêmes éléments, mêmes places que sur la droite graduée, mais d'autres couleurs (une transformation des teintes, propre au monde)
 const hsl = (r, g, b) => { r /= 255; g /= 255; b /= 255; const M = Math.max(r, g, b), m = Math.min(r, g, b), l = (M + m) / 2, d = M - m; let h = 0, s = 0;
   if (d) { s = d / (1 - Math.abs(2 * l - 1)); h = M === r ? ((g - b) / d) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; } return [h, s, l]; };
@@ -2757,8 +2822,9 @@ function cebDraw() {
     if (kind === 'n') num++;
     if (kind === 'start') { disc(x, y, 6, BLACK); disc(x, y, 4, '#FCFCFC'); disc(x, y, 2, '#F83800'); continue; }      // le point de départ, comme le 0 de la droite
     if (kind === 'end') { const e = CEBEND[w]; if (!e) cebLight(x, y, cl ? '#58D858' : op ? '#F83800' : '#7C7C7C', !!cl || hot); else { const sp = Array.isArray(e) ? e[((T * 3) | 0) % e.length] : e, sc = 2; if (hot) disc(x, y, 12, '#FCFCFC'); ctx.drawImage(sp.c, x - sp.w * sc / 2, y - sp.h * sc + 6, sp.w * sc, sp.h * sc); if (cl) { px(x + 8, y - 4, 2, 2, BLACK); px(x + 10, y - 6, 2, 2, BLACK); px(x + 6, y - 6, 2, 2, BLACK); } } continue; }
+    if (kind === 'coin' && op) { const full = cebCoinDone(w, id); cebPanel(x, y, full ? CG : hot ? '#FCFCFC' : cl ? '#F8D800' : '#F8B800'); cebCoinPx(x, y, 4, full ? 0 : T * 3); if (cl && !full) { const n = cebCoinPz(w, id).coins.length, b = cebBest(w, id), x0 = x - n * 2; px(x0 - 1, y + 8, n * 4 + 1, 4, BLACK); for (let i = 0; i < n; i++) px(x0 + i * 4, y + 9, 3, 2, i < b ? '#F8D800' : '#5C5C5C'); } continue; }
     if (cl) { cebPanel(x, y, CG); px(x - 4, y, 2, 2, BLACK); px(x - 2, y + 2, 2, 2, BLACK); px(x, y, 2, 2, BLACK); px(x + 2, y - 2, 2, 2, BLACK); continue; }
-    const fill = !op ? '#7C7C7C' : hot ? '#FCFCFC' : { n: '#F8B800', short: '#F8D800', bonus: '#F878B8', trapT: '#F83800', trapR: '#F87800', secret: '#B870F8', pred: '#3CBCFC' }[kind];
+    const fill = !op ? '#7C7C7C' : hot ? '#FCFCFC' : { n: '#F8B800', short: '#F8D800', bonus: '#F878B8', trapT: '#F83800', trapR: '#F87800', secret: '#B870F8', pred: '#F878B8', coin: '#F8D800' }[kind];
     if (kind === 'n') cebPanel(x, y, fill, String(num));
     else { cebPanel(x, y, fill);
       if (kind === 'bonus') cebHeart(x - 3, y - 3, '#F83858');
@@ -2766,7 +2832,7 @@ function cebDraw() {
       else if (kind === 'trapR') { for (let i = 0; i < 4; i++) px(x - 3 + i, y - i, 1, 2 * i + 1, BLACK); px(x + 1, y - 1, 3, 3, BLACK); }
       else if (kind === 'short') { for (const o of [-3, 1]) for (let i = 0; i < 3; i++) { px(x + o + i, y - 2 + i, 1, 1, BLACK); px(x + o + i, y + 2 - i, 1, 1, BLACK); } }
       else if (kind === 'secret') glyphs('?', x - 2, y - 3, BLACK, 1);
-      else if (kind === 'pred') { px(x - 4, y, 9, 1, BLACK); px(x, y - 4, 1, 9, BLACK); px(x - 2, y - 2, 5, 5, BLACK); px(x - 1, y - 1, 3, 3, fill); px(x, y, 1, 1, BLACK); } } }      // une mire : case de prédiction
+      else if (kind === 'pred') { cebHeart(x - 3, y - 3, '#F83858'); px(x + 2, y - 6, 1, 1, BLACK); } } }      // case cœur : un calcul à prédire, un cœur à gagner
   let vx, vy; const m = CEB.mv; if (m) { const a = m.pts[m.i], b = m.pts[Math.min(m.i + 1, m.pts.length - 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; vx = a[0] + (b[0] - a[0]) * Math.min(1, m.t / L); vy = a[1] + (b[1] - a[1]) * Math.min(1, m.t / L); } else [vx, vy] = cebP(S.pos);
   cebVeh(Wd.veh, vx, vy - 15 + Math.round(m ? Math.sin(T * 18) : Math.sin(T * 3)), 18);
   px(0, 0, W, 22, '#000'); text((w < 6 ? String(w + 1) : '*') + ' ' + nm, 6, 8, WHITE); cebHud(S.lives);
@@ -2780,7 +2846,7 @@ function cebClick(e) {
   if (CEB.mv) return; const w = CEB.w, S = cebWS(w);
   const G = cebG(w); for (const id in G.N) { if (!cebVis(w, id) || Math.hypot(x - cebP(id)[0], y - cebP(id)[1]) > 12) continue;
     if (!cebOpen(w, id)) { beep(220, .12, .05); return; }
-    if (id === S.pos) { if (!S.cl[id]) cebPlay(id); return; }
+    if (id === S.pos) { if (!S.cl[id] || G.N[id][2] === 'coin' && !cebCoinDone(w, id)) cebPlay(id); return; }
     // le véhicule suit le chemin, en passant par les cases déjà réussies
     const prev = { [S.pos]: null }, q = [S.pos], nb = k => [...G.N[k][3], ...G.P[k]].filter(n => cebVis(w, n) && (S.cl[n] || n === id));
     while (q.length) { const k = q.shift(); if (k === id) break; for (const n of nb(k)) if (!(n in prev)) { prev[n] = k; q.push(n); } }
@@ -3091,6 +3157,7 @@ function calcKey(k) {
     if (k === 'b' || CEB.on) { if (!again()) return; }      /* le compte est bon : toute touche reprend le calcul essayé, pour le corriger */
     else { calcClear(); if (isOp && r && isFinite(r.v)) cs.toks.push({ t: 'n', v: r.v }); }
   }
+  if (CEB.on && CEB.coin && 'x/()'.includes(k)) { beep(220, .12, .05); return; }      // zone aux pièces : seulement + et −
   if (k[0] === 'p' && cs.toks.some(q => q.pl === +k.slice(1))) { beep(220, .12, .05); return; }      // une plaque ne sert qu'une fois
   // on écrit à l'endroit de la barre : ce qui est après elle est mis de côté le temps de la frappe, puis remis
   let tail = []; if (k !== '=' && cs.caret != null) { const c = Math.min(cs.caret, cs.toks.length); tail = cs.toks.slice(c); cs.toks = cs.toks.slice(0, c); }
