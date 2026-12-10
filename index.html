@@ -182,7 +182,7 @@
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
   <button class="wide" id="m-hz">Affichage : vertical ⇅</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 0 h 50</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 1 h 30</div>
 </div>
 <script>
 "use strict";
@@ -722,6 +722,7 @@ function ambSound(dt) {
     for (const [P, w] of [[A, 1 - tt], [B, tt]]) { const n = P.nom; if (n === 'mer') L.waves += .05 * w; else if (n === 'plage') { L.waves += .035 * w; L.soft += .008 * w; } else if (n === 'plaine') L.soft += .03 * w; else if (n === 'forêt' || n === 'collines') L.soft += .01 * w; else if (n === 'montagne') { L.snow += .012 * w; L.soft += .012 * w; } else if (n === 'ville') { L.city += .08 * w; L.crowd += .012 * w; } }
     for (const kk in L) if (ambA[kk]) set(ambA[kk], L[kk]); for (const kk of ['water', 'hum', 'sp1', 'sp2', 'sp3']) set(ambA[kk], 0); return; }
   for (const kk of ['soft', 'snow', 'city', 'crowd']) if (ambA[kk]) set(ambA[kk], 0);
+  if (SKIN && SKIN.gas) { set(ambA.waves, 0); set(ambA.wind, v < SPACE ? .045 : 0); set(ambA.water, 0); set(ambA.hum, 0); const sp0 = v >= SPACE - .5 ? cl((v - SPACE + .5) / 3) : 0; set(ambA.sp1, .028 * sp0); set(ambA.sp2, .018 * sp0); set(ambA.sp3, .003 * sp0); return; }      // Zephyria : le vent partout
   set(ambA.waves, v > -.6 && v < 8 ? .05 * cl(1 - Math.max(0, v) / 8) : 0);                // vagues : sur l'eau et juste au-dessus
   set(ambA.wind, v > 9 && v < SPACE ? .035 * cl((v - 9) / 4) * cl((SPACE - v) / 2) : 0);    // vent léger : plus haut dans le ciel
   const w = v < -.6 && v > GROUND ? cl((-v - .6) / 2) : 0; set(ambA.water, .06 * w); set(ambA.hum, .022 * w);      // sous l'eau : fond sourd et ronron du sous-marin
@@ -1085,7 +1086,7 @@ let digMin = 0, quakeT = 0, quakeNext = 5;
 let amb = null, ambNext = 6;       // ambiance des autres milieux : rafale de vent (air), courant et chant lointain (eau), étoiles filantes (espace)
 function drawGround() {
   if (sy(GROUND) >= H) return;
-  if (SKIN && SKIN.ocean) return;      // Aqualis : ni fond ni lave, seulement de l'eau
+  if (SKIN && (SKIN.ocean || SKIN.gas)) return;      // Aqualis, Zephyria : ni fond ni lave, seulement de l'eau
   { const yg = sy(GROUND); if (yg > HUD - 8 && yg < H + 8 && !(SKIN && SKIN.desert)) { for (let x = 0; x < W; x++) { const yt = sy(floorTop(x)); if (yt >= yg) continue;      // le fond n'est pas plat
       ctx.fillStyle = MIR ? '#2C3444' : SKIN ? SKIN.floor[1] : '#4A3020'; ctx.fillRect(x, yt, 1, yg - yt + 1); ctx.fillStyle = BLACK; ctx.fillRect(x, yt - 1, 1, 1); ctx.fillStyle = MIR ? '#3C4860' : SKIN ? SKIN.floor[0] : '#5C4030'; ctx.fillRect(x, yt, 1, 1); }
     if (U >= 5 && !MIR) [W - 66, W - 30].forEach((x, i) => { const c = CRAB[((T * 3 + i) | 0) % 2], xx = x + Math.round(Math.sin(T * .9 + i * 2) * 3); ctx.drawImage(c.c, xx, sy(floorTop(xx + 4)) - c.h + 1); }); } }
@@ -1328,7 +1329,7 @@ function drawWorld() {
     const camS = cam; ctx = offx; ctx.save(); ctx.clearRect(0, 0, W, H);
     if (mir) { cam = -2 * ER - cam; ctx.translate(0, 2 * CY); ctx.scale(1, -1); }
     if (mir) drawFarSky();      // plus de petit soleil dans le ciel : le vrai Soleil est la grosse boule, loin dans l'espace
-    const dsw = !!(SKIN && SKIN.desert), ocw = !!(SKIN && SKIN.ocean); if (!dsw) drawPlankton(); drawEnts(true); if (!dsw && !ocw) drawRock(); drawGround(); if (SKIN && !MIR) SKIN.deco(); drawLand(); drawMagma(); drawEnts(false); if (dsw) desFront(); else { drawBubbles(); drawWaves(); if (ocw) oceFront(); } if (!MIR) cebZone();
+    const dsw = !!(SKIN && SKIN.desert), ocw = !!(SKIN && SKIN.ocean), gsw = !!(SKIN && SKIN.gas); if (!dsw && !gsw) drawPlankton(); drawEnts(true); if (!dsw && !ocw && !gsw) drawRock(); drawGround(); if (SKIN && !MIR) SKIN.deco(); drawLand(); drawMagma(); drawEnts(false); if (dsw) desFront(); else if (gsw) gasFront(); else { drawBubbles(); drawWaves(); if (ocw) oceFront(); } if (!MIR) cebZone();
     ctx.restore(); cam = camS; ctx = main;
     ctx.save(); ctx.beginPath(); if (mir) ctx.rect(0, yc, W, 1e5); else ctx.rect(0, yc - 1e5, W, 1e5); ctx.clip();
     for (let x = 0; x < W; x++) { const d = sag(x); if (d === null) continue; const dy = mir ? -d : d;
@@ -1454,7 +1455,7 @@ function drawVehicle() {
   let top;
   if (form === 'scan') {        // sous-programme : le véhicule reste le repère (le 0 est sur lui) ; chaque crochet a son drone, qui sort du véhicule quand son calcul commence
     const tp = cs.stack[cs.stack.length - 1], v0 = cs.stack[0], vy = sy(v0.ORG + v0.pos);
-    const pickD = a0 => { const ab = alt(a0); return ab >= SPACE - .5 ? DRONE.space : ab > .2 ? (SKIN && SKIN.moon ? DRONE.space : DRONE.air) : ab <= (SKIN && SKIN.ocean ? -1e9 : DES() ? -.2 : GROUND) - .01 ? DRONE.dig : DES() || (HZON() && !hWater(Math.max(0, pos + ORG))) ? DRONE.car : DRONE.sea; };
+    const pickD = a0 => { const ab = alt(a0); return ab >= SPACE - .5 ? DRONE.space : SKIN && SKIN.gas ? DRONE.air : ab > .2 ? (SKIN && SKIN.moon ? DRONE.space : DRONE.air) : ab <= (SKIN && SKIN.ocean ? -1e9 : DES() ? -.2 : GROUND) - .01 ? DRONE.dig : DES() || (HZON() && !hWater(Math.max(0, pos + ORG))) ? DRONE.car : DRONE.sea; };
     { const hs = HZON() ? (hWater(v0.ORG + v0.pos) ? BOAT : D_CAR) : null, m = hs ? [hs, hs.w >> 1, hs.h >> 1] : { boat: [DES() ? carSpr() : BOAT, 18, DES() ? 13 : 17], sub: [SUB, 18, 12], heli: [HELI[0], 18, 11], rocket: [ROCKET, 12, 15], drill: [DRILL[0], 18, 18] }[v0.form] || [BOAT, 18, 17];
       const dt0 = tp.out ? T - tp.tO : -9, door = dt0 < -.25 || dt0 > .95 ? 0 : dt0 < .8 ? Math.min(1, (dt0 + .25) / .13) : Math.max(0, 1 - (dt0 - .8) / .13);      // la trappe s'ouvre pour laisser sortir le drone
       const inv = v0.ORG + v0.pos < -ER; ctx.save(); ctx.translate(VX, vy); ctx.scale(ZS, inv ? -ZS : ZS); ctx.translate(-VX, -vy);
@@ -1964,7 +1965,7 @@ function update(dt) {
   drone.door = Math.max(0, Math.min(1, drone.door + (want ? dt : -dt) / .13));
   const dr = snap ? 1 : Math.min(1, dt * 16); drone.x += (tx - drone.x) * dr; drone.v += (tv - drone.v) * dr; drone.dir += (td - drone.dir) * Math.min(1, dt * 12); drone.ang = ta;
   if (drone.on && !flying && !waitQ && drone.home && Math.abs(drone.x - hx) < 1.5 && Math.abs(drone.v - hv) * U < 1.5) drone.on = false;
-  const ap = alt(pos), f = HZON() && form !== 'scan' ? 'boat' : form === 'scan' ? 'scan' : ap >= SPACE - .5 ? 'rocket' : ap > .3 ? (SKIN && SKIN.moon ? 'rocket' : 'heli') : ap <= (SKIN && SKIN.ocean ? -1e9 : DES() ? -.3 : GROUND) - .01 ? 'drill' : ap < -.3 ? 'sub' : 'boat';
+  const ap = alt(pos), f = HZON() && form !== 'scan' ? 'boat' : form === 'scan' ? 'scan' : ap >= SPACE - .5 ? 'rocket' : SKIN && SKIN.gas ? 'heli' : ap > .3 ? (SKIN && SKIN.moon ? 'rocket' : 'heli') : ap <= (SKIN && SKIN.ocean ? -1e9 : DES() ? -.3 : GROUND) - .01 ? 'drill' : ap < -.3 ? 'sub' : 'boat';
   if (form !== 'scan' && pos < digMin) digMin = pos;
   if (form === 'drill') { if (digTail === null) digTail = [pos, Math.max(pos, DES() ? 0 : GROUND)]; const mx = 66 / U, st = 5 / U * dt, e = digTail;      // les deux bouts du tunnel se referment doucement vers l'engin
     e[0] = Math.max(pos - mx, Math.min(pos, e[0] + st)); e[1] = Math.min(pos + mx, Math.max(pos, e[1] - st)); }
@@ -2112,9 +2113,9 @@ function draw() {
   if (calc && cs.bret) { const r = cs.bret, e = (T - r.t0) / .35; if (e >= 1 || T - antT > .3) cs.bret = null; else { const k = ease(e), x0 = r.x, y0 = CY - (r.v - cam) * U; bubAt(Math.round(x0 + (antX - x0) * k), Math.round(y0 + (antY - y0) * k)); } }
   if (calc && cs.ret && snapLast === null) { const r = cs.ret, e = (T - r.t0) / .45; if (e >= 1) { cs.ret = null; beep(200, .04, .05); }      /* retour du drone vers la trappe du véhicule */
     else { const k = ease(e), base = cs.stack.length ? cs.stack[0] : null, vv = base ? base.ORG + base.pos : pos + ORG, hd = hatchOf(base ? base.form : form), hx = VX + hd[0], hy = sy(vv) + hd[1], x0 = r.x, y0 = Math.round(CY - (r.v - cam) * U), dv = alt(r.v),
-        d = dv >= SPACE - .5 ? DRONE.space : dv > .2 ? (SKIN && SKIN.moon ? DRONE.space : DRONE.air) : dv <= (SKIN && SKIN.ocean ? -1e9 : DES() ? -.2 : GROUND) - .01 ? DRONE.dig : DES() || (HZON() && !hWater(Math.max(0, pos + ORG))) ? DRONE.car : DRONE.sea, im = r.tint ? tintSpr(d, r.tint) : d.c, sc = zsc() * (1 - .7 * k), w = Math.max(1, Math.round(im.width * sc)), h = Math.max(1, Math.round(im.height * sc));
+        d = dv >= SPACE - .5 ? DRONE.space : SKIN && SKIN.gas ? DRONE.air : dv > .2 ? (SKIN && SKIN.moon ? DRONE.space : DRONE.air) : dv <= (SKIN && SKIN.ocean ? -1e9 : DES() ? -.2 : GROUND) - .01 ? DRONE.dig : DES() || (HZON() && !hWater(Math.max(0, pos + ORG))) ? DRONE.car : DRONE.sea, im = r.tint ? tintSpr(d, r.tint) : d.c, sc = zsc() * (1 - .7 * k), w = Math.max(1, Math.round(im.width * sc)), h = Math.max(1, Math.round(im.height * sc));
       if (!vHide()) ctx.drawImage(im, Math.round(x0 + (hx - x0) * k - w / 2), Math.round(y0 + (hy - y0) * k - Math.sin(Math.PI * e) * 5 - h / 2), w, h); } }
-  if (drone.on) { const dv = alt(drone.v + ORG), d = dv >= SPACE - .5 ? DRONE.space : dv > .2 ? (SKIN && SKIN.moon ? DRONE.space : DRONE.air) : dv <= (SKIN && SKIN.ocean ? -1e9 : DES() ? -.2 : GROUND) - .01 ? DRONE.dig : DES() || (HZON() && !hWater(Math.max(0, pos + ORG))) ? DRONE.car : DRONE.sea, g = drone.ang || 0;
+  if (drone.on) { const dv = alt(drone.v + ORG), d = dv >= SPACE - .5 ? DRONE.space : SKIN && SKIN.gas ? DRONE.air : dv > .2 ? (SKIN && SKIN.moon ? DRONE.space : DRONE.air) : dv <= (SKIN && SKIN.ocean ? -1e9 : DES() ? -.2 : GROUND) - .01 ? DRONE.dig : DES() || (HZON() && !hWater(Math.max(0, pos + ORG))) ? DRONE.car : DRONE.sea, g = drone.ang || 0;
     const dx = drone.x + drone.dir * 8 * Math.sin(g), dy = CY - (drone.v + ORG - cam) * U - drone.dir * 8 * Math.cos(g);
     if (!(form === 'scan' && cs.stack.length)) { dimg(d.c, dx, dy);
       if (run && run.stage === 'flip' && run.g && !run.g.kind && mode === 'prod' && !cs.comb && run.g.parts.length) { const gg = run.g, n = gg.parts.length, k = Math.min(n, Math.ceil(gFrac(gg, run.t) * n - 1e-6)), str = !gg.noRot && run.t >= gg.tr ? 'x' + sgP(-n) : k > 0 ? 'x' + sgP(k) : '';      /* multiplication simple : le drone compte ses sauts, le moins n'arrive qu'au demi-tour */
@@ -2308,7 +2309,7 @@ const TOPE = [['#1C6CD0', '#3CA8E8', '#F8E8B8', '#4CB040', '#3C9434', 'palm'], [
   null, ['#1C4C8C', '#3C7CC8', '#FCFCFC', '#D8E8F0', '#B8CCE0', 'bird'], null];
 const cebName = w => CEB.hz ? EARTHW[w].name : CEBW[w].name, cebVehOf = w => CEB.hz ? EARTHW[w].veh : CEBW[w].veh;
 const cebKey = () => CEB.hz ? 'opdivers.cem' : CEBK;
-function cebLoad() { let st = null; try { st = JSON.parse(localStorage.getItem(cebKey()) || 'null'); } catch (e) {} if (!st || !st.unl) st = { unl: [0], done: {}, w: {} }; st.unl = st.unl.filter(i => ![8, 10].includes(i)); CEB.st = st; if (!CEB.st.unl.includes(CEB.w)) CEB.w = 0; }
+function cebLoad() { let st = null; try { st = JSON.parse(localStorage.getItem(cebKey()) || 'null'); } catch (e) {} if (!st || !st.unl) st = { unl: [0], done: {}, w: {} }; st.unl = st.unl.filter(i => i !== 10 && (!CEB.hz || i !== 8)); CEB.st = st; if (!CEB.st.unl.includes(CEB.w)) CEB.w = 0; }
 let EMAPC = null;
 function cemMapImg() { if (EMAPC) return EMAPC; const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), m = (cx, cy) => (EMASK[cy] || '')[cx] === '#' ? 1 : 0;
   const lv = (x, y) => { const fx = x / 6 - .5, fy = (y - EY0) / 6 - .5, x0 = Math.floor(fx), y0 = Math.floor(fy), a = fx - x0, b = fy - y0; return m(x0, y0) * (1 - a) * (1 - b) + m(x0 + 1, y0) * a * (1 - b) + m(x0, y0 + 1) * (1 - a) * b + m(x0 + 1, y0 + 1) * a * b + (fbm(x * .11, y * .11) - .5) * .5; };
@@ -2425,7 +2426,7 @@ const CEBW = [{"name":"LAGONIA","veh":"boat","main":[[7,[2,3,5],"5+2",1],[19,[2,
 // trois lunes de plus, des mondes spéciaux : Ecumia (lune de Lagonia), Brumia (lune de Nimbia), Givria (près de l'étoile) ; chacune s'ouvre par un passage secret
 CEBW.push({ name: 'ECUMIA', veh: 'boat', main: CEBW[1].main, sec: null }, { name: 'BRUMIA', veh: 'heli', main: CEBW[4].main, sec: null }, { name: 'GIVRIA', veh: 'rocket', main: CEBW[5].main, sec: null });
 CEBW[3].sec = 'L2'; CEBW[0].sec = 'L0'; for (const w of [5, 6, 7, 9]) CEBW[w].sec = 'X';      /* un passage secret dans chaque monde ; là où il n'y a pas de monde à ouvrir, il cache un trésor */      /* le passage secret de Lagonia ouvre Sablia sans passer par l'arrivée */      /* des lunes sur deux planètes seulement : Coralis et Nimbia ; Ecumia et Givria restent de côté */
-const CEBOFF = [8, 10];
+const CEBOFF = [10], CEBORD = [0, 1, 8, 2, 3, 4, 5], cebOrd = () => CEB.hz ? [0, 1, 2, 3, 4, 5] : CEBORD;      // l'ordre du voyage : Lagonia, Sablia, Zephyria, Aqualis, Selenia, Astralis, puis l'étoile
 const CG = '#58F898', CEBK = 'opdivers.ceb2', CEBVIES = 5, CEBTIME = [90, 80, 75, 70, 60, 55, 70, 60, 75, 60, 55];
 const CEBTH = [['#1C6CD0', '#3C8CF0', '#A8D8F8'], ['#08307C', '#14489C', '#3CBCFC'], ['#5C3418', '#7C4C2C', '#C89C6C'], ['#5CACF0', '#8CC8F8', '#FCFCFC'], ['#06061C', '#14143C', '#FCFCFC'], ['#300808', '#601810', '#F87800'], ['#06283C', '#0C4458', '#58D8B8'], ['#240838', '#401860', '#F8B8F8']];
 const CEBNAME = 'CAP SUR LE NOMBRE', CEBPOS = [[40, 214], [104, 232], [168, 212], [238, 178], [204, 116], [130, 92], [42, 140], [254, 62]], CEBLINK = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]], CEBSEC = { L0: 1, S1: 6, S2: 7, W5: 4, L1: 8, L2: 9, L3: 10 }, CEBSECL = [[1, 6, 'S1'], [4, 7, 'S2'], [2, 4, 'W5'], [0, 8, 'L1'], [3, 9, 'L2'], [5, 10, 'L3']];
@@ -2465,7 +2466,7 @@ function cebG(w) {      // le réseau du monde w : positions, genres, suivantes,
 const CEB = { on: false, view: 'world', w: 0, node: null, cur: null, judged: false, ok: false, mv: null, backT: 0, msgT: 0, tLeft: 0, st: null };
 try { CEB.st = JSON.parse(localStorage.getItem(CEBK) || 'null'); } catch (e) {}
 if (!CEB.st || !CEB.st.unl) CEB.st = { unl: [0], done: {}, w: {} };
-CEB.st.unl = CEB.st.unl.filter(i => ![8, 10].includes(i));
+CEB.st.unl = CEB.st.unl.filter(i => i !== 10);
 const cebSave = () => { try { localStorage.setItem(CEB.hz ? 'opdivers.cem' : CEBK, JSON.stringify(CEB.st)); } catch (e) {} };
 const cebWS = i => { const s = CEB.st.w[i] || (CEB.st.w[i] = { cl: { S: 1 }, pos: 'S', lives: CEBVIES }); if (!cebG(i).N[s.pos]) { s.pos = 'S'; s.cl = { S: 1 }; } return s; };
 const cebPz = (w, id) => cebPzR(w, id);
@@ -2499,13 +2500,13 @@ function cebPzR(w, id) {      // le compte d'une case en partie au hasard, gard�
   const key = w + id, st = CEB.st; st.pz = st.pz || {}; if (st.pz[key]) return st.pz[key];
   const G = cebG(w), kind = G.N[id][2], dE = Math.max(2, G.dep.E || 6), base = CEBD[w][0][Math.max(0, Math.min(6, Math.round(((G.dep[id] || 1) - 1) * 6 / (dE - 1))))], dif = Math.min(8, base + (kind === 'short' ? 2 : kind === 'bonus' || kind === 'secret' ? 1 : 0));      // plus loin, plus dur ; raccourcis, bonus et secrets un peu plus durs
   const pz = cebGen(dif, (st.seed || 4242) * 131 + w * 977 + id.charCodeAt(id.length - 1) * 31 + id.length) || CEBW[w].main[0]; st.pz[key] = pz; cebSave(); return pz; }
-const cebAll = () => [0, 1, 2, 3, 4, 5].every(i => CEB.st.done[i]);
+const cebAll = () => cebOrd().every(i => CEB.st.done[i]);
 function cebNewGame() { const n = (CEB.st.round || 1) + 1; CEB.st = { unl: [0], done: {}, w: {}, seed: (Math.random() * 1e9) | 0, round: n, pz: {} }; CEB.w = 0; cebSave(); beep(1047, .1, .05, 0, 'triangle'); beep(1319, .15, .05, .1, 'triangle'); }
 // ---- la carte des mondes, en pixel art : les planètes tournent autour d'une étoile ; on voyage de l'orbite extérieure vers le centre, et l'étoile est le dernier monde
-const SYS = { cx: 144, cy: 154, orb: [[120, 168], [100, 296], [82, 34], [64, 140], [46, 270]], rad: [15, 13, 11, 9, 7, 16, 5, 8, 6, 5, 6] };      // les grosses planètes à l'extérieur, les petites près de l'étoile
-SYS.orb.forEach(([r, a], i) => { CEBPOS[i] = [Math.round(SYS.cx + r * Math.cos(a * Math.PI / 180)), Math.round(SYS.cy + r * Math.sin(a * Math.PI / 180))]; });
+const SYS = { cx: 144, cy: 154, orb: [[124, 172], [108, 292], [90, 52], [70, 170], [53, 292], [37, 60]], rad: [13, 11, 10, 8, 7, 14, 5, 7, 17, 5, 6] };      /* la géante Zephyria est la plus grosse */      // les grosses planètes à l'extérieur, les petites près de l'étoile
+SYS.orb.forEach(([r, a], j) => { const i = CEBORD[j]; CEBPOS[i] = [Math.round(SYS.cx + r * Math.cos(a * Math.PI / 180)), Math.round(SYS.cy + r * Math.sin(a * Math.PI / 180))]; });
 CEBPOS[5] = [SYS.cx, SYS.cy];      // l'étoile, au centre : le dernier monde
-CEBPOS[6] = [CEBPOS[1][0] + 30, CEBPOS[1][1] + 18]; CEBPOS[7] = [Math.round(SYS.cx + 64 * Math.cos(200 * Math.PI / 180)), Math.round(SYS.cy + 64 * Math.sin(200 * Math.PI / 180))];      /* Prismia est posée sur la spirale, entre Nimbia et Astralis */ CEBPOS[8] = [CEBPOS[0][0] + 2, CEBPOS[0][1] - 26]; CEBPOS[9] = [CEBPOS[3][0] - 30, CEBPOS[3][1] + 16]; CEBPOS[10] = [178, 134];      // les mondes secrets : une lune de Coralis, un astre lointain
+CEBPOS[6] = [CEBPOS[1][0] + 30, CEBPOS[1][1] + 18]; CEBPOS[7] = [Math.round(SYS.cx + 53 * Math.cos(130 * Math.PI / 180)), Math.round(SYS.cy + 53 * Math.sin(130 * Math.PI / 180))];      /* Prismia est posée sur la spirale, entre Nimbia et Astralis */ CEBPOS[9] = [CEBPOS[3][0] - 30, CEBPOS[3][1] + 16]; CEBPOS[10] = [178, 134];      // les mondes secrets : une lune de Coralis, un astre lointain
 const nz = (x, y) => { const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return s - Math.floor(s); };
 const vnoise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, a = nz(xi, yi), b = nz(xi + 1, yi), c = nz(xi, yi + 1), d = nz(xi + 1, yi + 1), u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
 const fbm = (x, y) => vnoise(x, y) * .6 + vnoise(x * 2.1, y * 2.1) * .3 + vnoise(x * 4.3, y * 4.3) * .1;
@@ -2541,18 +2542,18 @@ function cebWorldMap() {
   const dots = (a, b, c) => { const [x0, y0] = P[a], [x1, y1] = P[b], n = Math.round(Math.hypot(x1 - x0, y1 - y0) / 4); for (let i = 4; i <= n - 4; i++) if (i % 2) px(x0 + (x1 - x0) * i / n - 1, y0 + (y1 - y0) * i / n - 1, 2, 2, c); };
   { const ang = SYS.orb.map(o => o[1]), A = [ang[0]]; for (let i = 1; i < ang.length; i++) { let a = ang[i]; while (a <= A[i - 1]) a += 360; A.push(a); }      // le voyage suit chaque orbite, puis descend vers la suivante : une spirale jusqu'à l'étoile
     let n = 0; const dot = (x, y, on) => { if ((n++ & 1) === 0) px(Math.round(x) - 1, Math.round(y) - 1, 2, 2, on ? '#F8D800' : '#303058'); };
-    for (let i = 0; i < 5; i++) { const on = U2(i + 1), r0 = SYS.orb[i][0], r1 = i < 4 ? SYS.orb[i + 1][0] : 0, a1 = i < 4 ? A[i + 1] : A[i];
+    for (let i = 0; i < 6; i++) { const on = U2(CEBORD[i + 1]), r0 = SYS.orb[i][0], r1 = i < 5 ? SYS.orb[i + 1][0] : 0, a1 = i < 5 ? A[i + 1] : A[i];
       for (let a = A[i] + 6; a <= a1; a += 240 / r0) dot(SYS.cx + r0 * Math.cos(a * Math.PI / 180), SYS.cy + r0 * Math.sin(a * Math.PI / 180), on);
-      if (i === 4) { for (let t = 8; t <= 330; t += 7) { const rr = r0 - (r0 - 19) * t / 330, a = (A[i] + t) * Math.PI / 180; dot(SYS.cx + rr * Math.cos(a), SYS.cy + rr * Math.sin(a), on); } continue; }      // la fin : la spirale continue et se pose sur l'étoile
-      const ca = Math.cos(a1 * Math.PI / 180), sa = Math.sin(a1 * Math.PI / 180); for (let rr = r0 - 3; rr > r1 + SYS.rad[i + 1] + 3; rr -= 3) dot(SYS.cx + rr * ca, SYS.cy + rr * sa, on); } }
+      if (i === 5) { for (let t = 8; t <= 330; t += 7) { const rr = r0 - (r0 - 19) * t / 330, a = (A[i] + t) * Math.PI / 180; dot(SYS.cx + rr * Math.cos(a), SYS.cy + rr * Math.sin(a), on); } continue; }      // la fin : la spirale continue et se pose sur l'étoile
+      const ca = Math.cos(a1 * Math.PI / 180), sa = Math.sin(a1 * Math.PI / 180); for (let rr = r0 - 3; rr > r1 + SYS.rad[CEBORD[i + 1]] + 3; rr -= 3) dot(SYS.cx + rr * ca, SYS.cy + rr * sa, on); } }
   [[6, 1, 25, 0], [9, 3, 26, 2.5]].forEach(([m, par, rr, ph]) => { const a = T * .35 + ph; P[m] = [Math.round(P[par][0] + rr * Math.cos(a)), Math.round(P[par][1] + rr * .55 * Math.sin(a))];      /* les lunes tournent autour de leur planète, et on peut les toucher */
     if (U2(m)) for (let k = 0; k < 40; k++) { const t = k / 40 * 6.2832; if (k % 2) px(Math.round(P[par][0] + rr * Math.cos(t)), Math.round(P[par][1] + rr * .55 * Math.sin(t)), 1, 1, '#2C2C50'); } });
-  CEBW.forEach((w, i) => { if (CEBOFF.includes(i)) return; const [x, y] = P[i], un = U2(i), sp = i >= 6, r = SYS.rad[i];
+  CEBW.forEach((w, i) => { if (CEBOFF.includes(i)) return; const [x, y] = P[i], un = U2(i), sp = !CEBORD.includes(i), r = SYS.rad[i];
     if (i === 5) cebStar(x, y, un);
     else if (sp && !un) { if (blink) { px(x - 1, y - 3, 2, 7, '#8C6CB8'); px(x - 3, y - 1, 7, 2, '#8C6CB8'); } px(x - 1, y - 1, 2, 2, '#D8C8F8'); return; }      // un monde secret : une petite lueur
     else { const img = planetImg(i, r, !un), s = img.width;
       ctx.drawImage(img, x - (s >> 1), y - (s >> 1));
-      if (i === 3) for (let k = -r * 2; k <= r * 2; k++) { const yy = Math.round(y - k * .22); if (Math.abs(k) > r || k < 0) px(x + k, yy, 1, 2, un ? (k < 0 && Math.abs(k) <= r ? '#8C7454' : '#D8C49C') : '#6C6C6C'); } }      // l'anneau de la géante
+      if (i === 8) for (let k = -r * 2; k <= r * 2; k++) { const yy = Math.round(y - k * .22), fr = Math.abs(k) > r || k < 0; if (fr && (k + ((T * 6) | 0)) % 3) { px(x + k, yy, 1, 1, un ? '#D8C49C' : '#6C6C6C'); if ((k * 7) % 5 === 0) px(x + k, yy + 2, 2, 1, un ? '#B8B8C4' : '#5C5C5C'); if ((k * 3) % 4 === 0) px(x + k, yy - 2, 1, 1, un ? '#8C7454' : '#4C4C4C'); } } }      // l'anneau de cailloux de la géante, qui tourne      // l'anneau de la géante
     if (un && i === CEB.w && blink) pxCircle(x, y, r + (i === 5 ? 9 : 5), '#FCFCFC', 2);
     if (!un) { px(x - 4, y - 1, 9, 7, BLACK); px(x - 3, y, 7, 5, '#C8C8C8'); px(x - 2, y - 5, 2, 5, BLACK); px(x + 1, y - 5, 2, 5, BLACK); px(x - 2, y - 6, 5, 2, BLACK); }
     if (CEB.st.done[i]) { const sx = x + r + 2, sy2 = y - r - 2; px(sx - 1, sy2 - 3, 3, 7, BLACK); px(sx - 3, sy2 - 1, 7, 3, BLACK); px(sx, sy2 - 2, 1, 5, CG); px(sx - 2, sy2, 5, 1, CG); }      /* pas de nom sur la carte ; une petite étoile verte : monde fini */ });
@@ -3289,6 +3290,88 @@ const MOONSK = Object.assign({}, DESSK, { moon: true, waves: '#D8D8E0',
 MOONSK.pat = [[-33, mkPat('#4C4C58', ['#3C3C48', '#5C5C68', '#3C3C48', '#8C8C98'], 90)], [PAT[1][0], mkPat('#3C3C4C', ['#2C2C3C', '#4C4C5C', '#2C2C3C', '#6C6C80'], 90)], [PAT[2][0], mkPat('#2C2840', ['#1C1830', '#3C3850', '#1C1830', '#5C5080'], 90)]];
 CEBSK[3] = MOONSK; CEBW[3].name = 'SELENIA'; CEBW[3].veh = 'drill'; CEBEND[3] = [mkSpr(["......k......", ".....kRk.....", "..k..kRrk.k..", ".kEk.krrk.kBk", ".kEekkrrkkBbk", "kVkeekrrkbbkk", "kVvkkkrrkkkyk", "kvvkyYkkkYyyk", ".kkkkkkkkkkk."], { k: '#14141C', r: '#E84848', R: '#F8A0A0', e: '#3CC878', E: '#A8F4C8', b: '#58A8F8', B: '#C8E4FC', v: '#8C68E8', V: '#D0C0FC', y: '#F8D048', Y: '#FCEC98', w: '#FCFCFC' }), mkSpr(["......k......", ".....kwk.....", "..k..kRrk.k..", ".kwk.krrk.kBk", ".kEekkrrkkBbk", "kVkeekrrkbbkk", "kVvkkkrrkkkyk", "kvvkyYkkkYyyk", ".kkkkkkkkkkk."], { k: '#14141C', r: '#E84848', R: '#F8A0A0', e: '#3CC878', E: '#A8F4C8', b: '#58A8F8', B: '#C8E4FC', v: '#8C68E8', V: '#D0C0FC', y: '#F8D048', Y: '#FCEC98', w: '#FCFCFC' }), mkSpr(["......k......", ".....kRk.....", "..k..kRrk.k..", ".kEk.krrk.kBk", ".kEekkrrkkBbk", "kVkeekrrkbbkk", "kVvkkkrrkkkyk", "kvvkyYkkkYyyk", ".kkkkkkkkkkk."], { k: '#14141C', r: '#E84848', R: '#F8A0A0', e: '#3CC878', E: '#A8F4C8', b: '#58A8F8', B: '#C8E4FC', v: '#8C68E8', V: '#D0C0FC', y: '#F8D048', Y: '#FCEC98', w: '#FCFCFC' }), mkSpr(["......k......", ".....kRk.....", "..k..kRrk.k..", ".kEk.krrk.kwk", ".kEekkrrkkBbk", "kVkeekrrkbbkk", "kwvkkkrrkkkyk", "kvvkyYkkkYyyk", ".kkkkkkkkkkk."], { k: '#14141C', r: '#E84848', R: '#F8A0A0', e: '#3CC878', E: '#A8F4C8', b: '#58A8F8', B: '#C8E4FC', v: '#8C68E8', V: '#D0C0FC', y: '#F8D048', Y: '#FCEC98', w: '#FCFCFC' })];      /* sur la carte de Selenia, l'arrivée est un bouquet de minéraux : un grand rubis entouré d'émeraude, de saphir, d'améthyste et d'or, qui scintille */
 TOP[3] = ['#3C3C48', '#4C4C58', '#7C7C88', '#A8A8B4', '#9898A4', 'crater']; PLP[3] = [['#D8D8E0', '#A8A8B4', '#6C6C78'], ['#8C8C98', '#6C6C78', '#4C4C58'], .5, 4];
+// ---- un monde de plus, entre Sablia et Aqualis : ZEPHYRIA, une géante gazeuse à anneau. Rien de solide : seulement de l'atmosphère, en grandes bandes que le vent fait glisser, jusqu'au cœur (une boule de gaz très dense, lumineuse)
+// l'hélicoptère partout dans l'atmosphère, la fusée au-dessus ; pas de vie, mais tout bouge : ballons-sondes, sondes, cyclones, orages, pluie de diamants ; au-dessus, l'anneau d'astéroïdes qui tourne
+const GAS = () => !!(SKIN && SKIN.gas);
+const GK = { k: '#2C1808', w: '#FCFCFC', l: '#D8D8E0', d: '#8C8C98', r: '#E84848', y: '#F8D048', o: '#F89038', c: '#58C8E8', b: '#3C58A8', n: '#5C3C24', s: '#F0D8A8', g: '#6C6C78' };
+const gS = rows => mkSpr(rows, GK);
+const G_BALLOON = gS(["..kkkkk..", ".kwwwwwk.", "kwwlwwwwk", "kwwwwwwwk", "kwwwwwwwk", ".kwwwwwk.", "..kkkkk..", "...k.k...", "...k.k...", "..kkkkk..", "..kyrck..", "..kkkkk.."]);
+const G_PROBE = gS([".kkkkkkk.", "krwrwrwrk", "kwrwrwrwk", ".k.....k.", "..k...k..", "...k.k...", "..kkkkk..", ".kdlcldk.", "..kkkkk..", "...kok..."]);
+const G_STATION = gS(["..kkk.......kkk..", ".kwwwk.....kwwwk.", ".kwwwk..k..kwwwk.", "..kkk..kyk..kkk..", "...k...kkk...k...", "kkkkkkkkkkkkkkkkk", "kdlcdlcdlcdlcdlck", ".kkkkkkkkkkkkkkk.", "....k.......k....", "...kkk.....kkk..."]);
+const G_GLIDER = gS(["kkkkkkk...kkkkkkk", ".kcbcbckkkcbcbck.", "..kkkkkdldkkkkk..", ".......kyk.......", "........k........"]);
+function gput(sp, x, yb, sc, flip) { if (!sp) return; const w = Math.round(sp.w * sc), h = Math.round(sp.h * sc); ctx.drawImage(flip ? sp.f : sp.c, Math.round(x - w / 2), Math.round(yb - h + 1), w, h); }
+const GPAL = [['#F0D8A8', '#D8A868', '#E8C088', '#B87848', '#F4E0B8', '#C88858', '#E0B078', '#A85C38'], ['#D8B078', '#B07840', '#C89058', '#8C4C28', '#D8B888', '#A06038', '#C08850', '#7C3C20'], ['#F8C078', '#E89848', '#F8D098', '#D87838', '#FCE0A8', '#E8A050', '#F8C880', '#C86828']];
+function gasBands() {      // l'atmosphère : de grandes bandes de couleur aux bords ondulés, qui glissent chacune dans son sens ; plus sombres en descendant, puis de plus en plus lumineuses près du cœur
+  const S = 8; for (let y = 0; y < H; y++) { const v = vAt(y), a = MIR ? -2 * ER - v : v; if (a >= 17.4 || a < -ER - 2) continue; const P = GPAL[a > -45 ? 0 : a > -105 ? 1 : 2];
+    for (let x = 0; x < W; x += S) { const nb = Math.floor(a / 3.2), wv = .7 * Math.sin(x * .045 + T * .5 * (nb % 2 ? 1 : -1) + nb * 1.7) + .25 * Math.sin(x * .13 - T * .8 + nb), n = Math.floor((a + wv) / 3.2); ctx.fillStyle = P[((n % 8) + 8) % 8]; ctx.fillRect(x, y, S, 1); } }
+  for (let i = 0; i < 46; i++) { const y = hsh(i * 3.3) * H, a0 = vAt(y), a = MIR ? -2 * ER - a0 : a0; if (a >= 17 || a < -ER) continue; const dir = Math.floor(a / 3.2) % 2 ? 1 : -1, sp = 30 + hsh(i * 5.1) * 60, x = ((hsh(i * 7.7) * (W + 60) + dir * T * sp) % (W + 60) + W + 60) % (W + 60) - 30; ctx.globalAlpha = .45; px(x, y, 10 + (i % 4) * 5, 1, i % 3 ? '#FCF0D0' : '#7C3C20'); ctx.globalAlpha = 1; } }      // les traînées du vent
+function gCyclone(x, y, r, c1, c2, sp) { for (let d = -r * .6; d <= r * .6; d++) { const w = Math.round(r * Math.sqrt(Math.max(0, 1 - d * d / (r * r * .36)))); px(x - w, y + d, 2 * w, 1, c2); } for (let arm = 0; arm < 3; arm++) for (let i = 0; i < r * 2.4; i++) { const rr = 1 + i * .42, a = arm * 2.094 + i * .28 - T * sp; if (rr > r) break; px(x + Math.cos(a) * rr, y + Math.sin(a) * rr * .6, 2, 1, i % 4 ? c1 : '#FCFCFC'); } disc(Math.round(x), Math.round(y), Math.max(1, r / 7 | 0), '#2C1808'); }
+const GATM = [
+  (x, y, s) => { const sw = Math.sin(T * .7) * 6; gput(G_BALLOON, x + sw, y + 10 + Math.sin(T * 1.1) * 3, s * 1.5); },      // un ballon-sonde
+  (x, y, s) => { const q = (T * .08) % 1; gput(G_PROBE, x + Math.sin(T * 1.5) * 3, y - 14 + q * 28, s * 1.5); },      // une sonde qui descend sous son parachute
+  (x, y, s) => gCyclone(x, y, 22 * s / 1.5, '#FCF0D0', '#C88858', 1.6),      // un petit cyclone
+  (x, y, s) => { for (const [dx, dy, r] of [[0, 0, 10], [12, 2, 8], [-12, 3, 7], [5, -6, 8], [-6, -5, 6]]) disc(Math.round(x + dx * s / 1.5), Math.round(y + dy * s / 1.5), Math.round(r * s / 1.5), '#5C3C24'); const ph = T % 3; if (ph < .12 || (ph > .25 && ph < .33)) { let bx = x, by = y + 8; ctx.fillStyle = '#FCFCE0'; for (let j = 0; j < 7; j++) { const nx = bx + Math.round((hsh(j + Math.floor(T / 3)) - .5) * 10); ctx.fillRect(Math.min(bx, nx), by, Math.abs(nx - bx) + 2, 2); bx = nx; by += 5; } ctx.globalAlpha = .3; disc(Math.round(x), Math.round(y), Math.round(22 * s / 1.5), '#FCFCFC'); ctx.globalAlpha = 1; } },      // un nuage d'orage et ses éclairs
+  (x, y, s) => { const rx = 30 * s / 1.5, ry = 13 * s / 1.5; for (let d = -ry; d <= ry; d++) { const w = Math.round(rx * Math.sqrt(1 - d * d / (ry * ry + .01))); px(x - w, y + d, 2 * w, 1, Math.abs(d) > ry * .6 ? '#C84828' : '#E86838'); } for (let i = 0; i < 26; i++) { const a = i / 26 * 6.28 + T * .6; px(x + Math.cos(a) * rx * .8, y + Math.sin(a) * ry * .8, 2, 1, '#FCD0A8'); px(x + Math.cos(-a * 1.3) * rx * .45, y + Math.sin(-a * 1.3) * ry * .45, 2, 1, '#F8A070'); } },      // une grande tache rouge, ovale, qui tourne
+  (x, y, s) => { gput(G_STATION, x, y + 8 + Math.sin(T * .8) * 2, s * 1.6); if (((T * 2) | 0) % 2) px(x, y - 4 + Math.sin(T * .8) * 2, 2, 2, '#F83800'); },      // une station portée par ses ballons
+  (x, y, s) => { for (let i = 0; i < 14; i++) { const q = (T * .5 + hsh(i * 2.3)) % 1, xx = x - 26 + hsh(i * 5.1) * 52, yy = y - 22 + q * 44; gem(xx, yy, 2, i % 2 ? '#C8F4FC' : '#FCFCFC', '#FCFCFC'); } },      // une pluie de diamants
+  (x, y, s) => { for (let i = 0; i < 6; i++) { const r = (6 + i * 1.6) * s / 1.5, yy = y + 18 - i * 8 * s / 1.5 + Math.sin(T * 1.2 + i) * 1.5; disc(Math.round(x + Math.sin(i * 1.9) * 4), Math.round(yy), Math.round(r), i % 2 ? '#FCF0D0' : '#F0D8A8'); } },      // une tour de nuages qui bourgeonne
+  (x, y, s) => { for (let j = 0; j < Math.round(60 * s / 1.5); j++) { const w = (2 + j * .16) * s / 1.5, xx = x + Math.sin(T * 5 + j * .22) * (1.5 + j * .05); ctx.globalAlpha = .7; px(xx - w, y + 26 * s / 1.5 - j, 2 * w, 1, j % 4 === 0 ? '#FCFCFC' : j % 2 ? '#E8C088' : '#C88858'); } ctx.globalAlpha = 1; },      // une tornade entre deux bandes
+  (x, y, s) => { const a = T * .5; gput(G_GLIDER, x + Math.cos(a) * 24, y + Math.sin(a) * 8, s * 1.4, Math.sin(a) > 0); },      // un planeur-sonde qui tourne en rond
+  (x, y, s) => { for (let i = 0; i < 18; i++) { const a = i * 1.3 + T * .4, r = (8 + (i % 5) * 4) * s / 1.5, xx = x + Math.cos(a) * r, yy = y + Math.sin(a) * r * .5; if (Math.sin(T * 3 + i) > -.2) { px(xx, yy - 1, 1, 3, '#C8F4FC'); px(xx - 1, yy, 3, 1, '#C8F4FC'); } } },      // un nuage de cristaux de glace
+  (x, y, s) => { for (let i = 0; i < 7; i++) { const q = (T * .25 + i / 7) % 1; ctx.globalAlpha = 1 - q; disc(Math.round(x + Math.sin(i * 2.2 + q * 3) * 8), Math.round(y + 22 - q * 46), Math.round((3 + q * 6) * s / 1.5), i % 2 ? '#FCE0A8' : '#F8C078'); } ctx.globalAlpha = 1; },      // un panache de gaz chaud qui monte
+  (x, y, s) => { gCyclone(x - 14 * s / 1.5, y, 11 * s / 1.5, '#FCF0D0', '#B87848', 2.2); gCyclone(x + 14 * s / 1.5, y + 3, 9 * s / 1.5, '#FCF0D0', '#A85C38', -2.6); },      // deux tourbillons qui se frôlent, en sens contraires
+];
+const GSPACE = [
+  (x, y, s) => { const r = Math.round(7 * s / 1.5); disc(x, y, r + 1, '#2C1808'); disc(x, y, r, '#B8B8C4'); disc(x - 2, y - 2, 2, '#8C8C98'); for (let i = 1; i < 8; i++) { ctx.globalAlpha = 1 - i / 8; px(x - r - i * 4, y + Math.sin(i + T * 3) * 1.5, 3, 1, '#D8D8E0'); } ctx.globalAlpha = 1; },      // une lune bergère et son sillage
+  (x, y, s) => gput(PROBE, x + Math.sin(T * .3) * 10, y + Math.sin(T * .6) * 3, s * 1.6),      // une sonde en orbite
+  (x, y, s) => { const r = Math.round(9 * s / 1.5); disc(x, y, r + 1, '#2C1808'); disc(x, y, r, '#F8D048'); disc(x - 3, y + 2, 2, '#F89038'); disc(x + 3, y - 3, 2, '#C87828'); for (let i = 0; i < 6; i++) { const q = (T * .7 + i / 6) % 1; ctx.globalAlpha = 1 - q; px(x + 4 + Math.sin(i) * q * 6, y - r - q * 14, 2, 2, '#FCEC98'); } ctx.globalAlpha = 1; },      // une lune volcanique, qui crache
+  (x, y, s) => { const t = (T * .12) % 1, xx = x + 44 - t * 88; for (let j = 0; j < 24; j++) { ctx.globalAlpha = 1 - j / 24; px(xx + j * 2, y - j * .8, 2, 1, j < 4 ? '#FCFCFC' : '#F8D098'); } ctx.globalAlpha = 1; disc(Math.round(xx), Math.round(y), 2, '#FCFCFC'); },      // une comète
+  (x, y, s) => { const r = Math.round(8 * s / 1.5); disc(x, y, r + 1, '#2C1808'); disc(x, y, r, '#E8F4FC'); for (let i = 0; i < 5; i++) px(x - r + 2 + i * 3, y - 3 + ((i * 7) % 6), 4, 1, '#8CB8E0'); },      // une lune de glace, toute craquelée
+  (x, y, s) => { const w = Math.round(SAT.w * s), h = Math.round(SAT.h * s); ctx.drawImage(SAT.c, Math.round(x - w / 2), Math.round(y - h / 2 + Math.sin(T * .7) * 2), w, h); if (((T * 2) | 0) % 2) px(x, y - h / 2 - 2, 1, 1, '#F83800'); },      // un satellite-relais
+  (x, y, s) => { for (let i = 0; i < 44; i++) { const xx = x - 44 + i * 2, h = 7 + Math.sin(i * .3 + T) * 5; ctx.globalAlpha = .3; px(xx, y - h + Math.sin(i * .2 + T * 2) * 3, 2, h * 2, i % 3 ? '#F880C0' : '#8C68E8'); } ctx.globalAlpha = 1; },      // une aurore
+  (x, y, s) => asteroid(x + Math.sin(T * .2) * 5, y, 15 * s / 1.5, 3.3, 5),      // un gros astéroïde capturé, veiné d'or
+];
+let GP = 0;
+const GPROFS = ['le cyclone', 'le ballon-sonde', 'la station', "l'orage", 'la sonde', 'la tache rouge', 'la tour de nuages', 'la tornade', 'le planeur', 'les cristaux'], GSURF = [2, 0, 5, 3, 1, 4, 7, 8, 9, 10];
+function gasLayout(p) { const L = { atm: [], space: [] }, perm = (n, sd) => { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = (hsh(i * 3.7 + sd) * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }, slots = { atm: [], space: [] };
+  for (let i = 0; i < 23; i++) { const v = -141 + 15 * i + (hsh(p * 4 + i + 90) - .5) * 4, x = i % 3 === (p % 3) ? 26 : 184 + hsh(p * 9 + i + 8) * 70; if (Math.abs(v - 2) < 9 || (v > 22 && v < 50)) continue; slots[v < 18 ? 'atm' : 'space'].push([v, x]); }      // rien dans l'anneau, ni là où se tient la scène du niveau
+  for (const [z, pool] of [['atm', perm(GATM.length, p * 3.7 + 4).filter(id => id !== GSURF[p])], ['space', perm(GSPACE.length, p * 2.9 + 6)]]) { const S0 = slots[z], n = Math.min(S0.length, pool.length);
+    for (let q = 0; q < n; q++) { const [v, x] = S0[n === S0.length ? q : Math.round(q * (S0.length - 1) / Math.max(1, n - 1))]; L[z].push([pool[q], v, x]); } }
+  return L; }
+const GLAY = []; for (let p = 0; p < 10; p++) GLAY.push(gasLayout(p));
+function gasRing(k) {      // l'anneau : un large fleuve de cailloux et de glace qui tourne autour de la planète ; ceux de derrière passent dans un sens, ceux de devant dans l'autre
+  const y0 = sy(46), y1 = sy(24); if (y1 < HUD - 10 || y0 > H + 10) return;
+  for (let i = 0; i < 150; i++) { const back = i % 3 === 0, v = 25 + hsh(i * 2.7) * 20, lane = Math.abs(v - 35) / 10, y = sy(v), sp = (back ? -9 : 14) * (1.2 - lane * .4), x = ((hsh(i * 5.9) * (W + 40) + T * sp) % (W + 40) + W + 40) % (W + 40) - 20, r = (back ? 1 : 1 + hsh(i * 9.3) * 3.2) * k; if (y < HUD - 6 || y > H + 6) continue;
+    if (r < 2) { px(x, y, back ? 1 : 2, back ? 1 : 2, back ? '#6C6C78' : i % 4 ? '#B8B8C4' : '#C8F4FC'); } else asteroid(x, y, r, i * 1.3, 0); }
+  for (let j = 0; j < 5; j++) { const v = 27 + j * 4, x = ((j * 97 + T * (10 - j)) % (W + 80)) - 40; asteroid(x, sy(v), (6 + (j % 3) * 2) * k, j * 4.1, j % 2 ? j + 1 : 0); } }
+function gasFront() { if (!GAS()) return; const k = Math.min(1, U / 10); gasBands(); if (k < .3) return; GP = Math.max(0, (CEB.node ? Object.keys(cebG(CEB.w).N).indexOf(CEB.node) - 1 : 0)) % 10; const L = GLAY[GP], s = k * 1.5;
+  if (!MIR) { gasRing(k); const y = sy(2.5); if (y > HUD - 60 && y < H + 60) { GATM[GSURF[GP]](228, y, s); [() => disc(24, y + 14, Math.round(5 * k), '#FCF0D0'), () => gCyclone(24, y + 12, 7 * k, '#FCF0D0', '#C88858', 2)][GP % 2](); } }      // la scène du niveau, près de 0, et un petit nuage ou un petit tourbillon à gauche
+  for (const [id, v, x] of L.atm) { const y = sy(v); if (y > HUD - 60 && y < H + 60) GATM[id](x, y, s); }
+  for (const [id, v, x] of L.space) { const y = sy(v); if (y > HUD - 50 && y < H + 50) GSPACE[id](x, y, s); } }
+function gasZone() { const kind = CEB.zk || cebG(CEB.w).N[CEB.node][2], k = Math.min(1, U / 10), y0 = sy(-4), cx = 226; if (k < .4 || y0 < HUD - 60 || y0 > H + 60) return;
+  if (kind === 'pred') { for (let j = 0; j < 16; j++) for (let i = -26; i <= 26; i += 2) { const x = i / 13, y = (7 - j) / 8; if (Math.pow(x * x + y * y - 1, 3) - x * x * y * y * y <= 0) px(cx + i + Math.sin(T * 2 + j) * 1, y0 - 8 + j * 1.5, 2, 2, j < 3 ? '#FCC8E4' : '#F880C0'); } }      // un nuage rose en forme de cœur
+  else if (kind === 'coin') { for (let i = 0; i < 16; i++) { const q = (T * .5 + hsh(i * 2.3)) % 1; gem(cx - 30 + hsh(i * 5.1) * 60, y0 - 26 + q * 52, 2.5, '#F8D048', '#FCEC98'); } }      // une pluie de pépites d'or
+  else if (kind === 'trapT') { GATM[3](cx, y0 - 6, k * 2.2); }      // un énorme orage
+  else if (kind === 'trapR') gCyclone(cx, y0, 30 * k, '#FCFCFC', '#7C3C20', -2.5);      // un grand vortex qui aspire en arrière
+  else if (kind === 'short') { for (let i = 0; i < 5; i++) { const x = 150 + ((T * 120 + i * 40) % (W - 140)); px(x, y0 - 10 + i * 5, 22, 2, '#FCFCFC'); for (let j = 0; j < 4; j++) px(x + 22 + j, y0 - 13 + i * 5 + j, 1, 8 - 2 * j, '#FCFCFC'); } }      // un courant-jet : de grandes flèches de vent
+  else if (kind === 'secret') { for (let a = 0; a < 6.28; a += .12) { const on = Math.sin(a * 3 + T * 3) > 0; px(cx + Math.cos(a) * 20 * k, y0 + Math.sin(a) * 26 * k, 2, 2, on ? '#D0C0FC' : '#8C68E8'); } ctx.globalAlpha = .25; disc(cx, y0, Math.round(16 * k), '#B870F8'); ctx.globalAlpha = 1; } }      // un anneau d'aurore violette, comme une porte
+const GASSK = { gas: true, whole: true, wall: () => -60, waves: '#F0D8A8', noVeins: true, noMagma: true, under: [],
+  bands: ['#000008', '#2C1808', '#8C5C34', '#F0D8A8', '#F0D8A8', '#D8A868', '#E8C088', '#B87848', '#A85C38'], bands2: ['#000008', '#2C1808', '#8C5C34', '#F0D8A8', '#F0D8A8', '#D8A868', '#E8C088', '#B87848', '#A85C38'],
+  rock: [[-1e9, '#A85C38', '#A85C38']], floor: ['#A85C38', '#A85C38'],
+  core: [[1.9, '#F8C078', .25], [1.5, '#F8D098', .4], [1.15, '#FCE0A8', .6], [.8, '#FCF0D0', .8], [.45, '#FCFCFC', 1]],      // le cœur : pas un noyau solide, une boule de gaz dense aux bords flous
+  back() { orb(W - 30, 54, 5, '#B8B8C4', '#D8D8E0', '#7C7C88'); orb(46, 62, 4, '#F8D048', '#FCEC98', '#C87828'); },
+  land() {}, deco() {}, space() {} };
+GASSK.pat = [[-33, mkPat('#A85C38', ['#A85C38', '#A85C38', '#A85C38', '#A85C38'], 90)], [PAT[1][0], mkPat('#8C4C28', ['#8C4C28', '#8C4C28', '#8C4C28', '#8C4C28'], 90)], [PAT[2][0], mkPat('#D87838', ['#D87838', '#D87838', '#D87838', '#D87838'], 90)]];
+GASSK.sub = ents.map(e => [(e.f0 || e.frames)[0], null]);
+CEBSK[8] = GASSK; CEBW[8] = { name: 'ZEPHYRIA', veh: 'heli', main: CEBW[1].main, sec: 'X' };
+CEBT[8] = { n: { S: [0, 2, 'start'], a: [1, 2, 'n'], b: [1, 1, 'n'], c: [2, 1, 'n'], d: [3, 1, 'trapT'], e: [4, 1, 'n'], f: [1, 3, 'n'], g: [2, 3, 'trapR'], h: [3, 3, 'n'], i: [4, 3, 'n'], j: [4, 2, 'n'], E: [5, 2, 'end'], sc: [2, 2, 'short'], x: [3, 2, 'n'], bo: [2, 0, 'pred'], pc: [3, 4, 'coin'], z: [5, 3, 'secret'] },
+  e: 'S-a a-b b-c c-d d-e e-j a-f f-g g-h h-i i-j j-E a-sc sc-x x-j c-bo h-pc i-z' };
+delete CEBGC[8];
+CEBEND[8] = [0, 1, 2, 3, 4, 5].map(f => { const c = document.createElement('canvas'); c.width = 15; c.height = 10; const g = c.getContext('2d'); for (let d = -4; d <= 4; d++) { const w = Math.round(7 * Math.sqrt(1 - d * d / 20.5)); g.fillStyle = Math.abs(d) > 2 ? '#C84828' : '#E86838'; g.fillRect(7 - w, 5 + d - 1, 2 * w + 1, 1); }
+  for (let arm = 0; arm < 2; arm++) for (let i = 0; i < 20; i++) { const r = .6 + i * .3, a = arm * Math.PI + i * .4 + f * 1.047; g.fillStyle = i > 12 ? '#FCF0D0' : '#F8A070'; g.fillRect(Math.round(7 + Math.cos(a) * r), Math.round(4 + Math.sin(a) * r * .55), 1, 1); } return { c, f: c, w: 15, h: 10 }; });      // sur la carte, l'arrivée est l'œil de la grande tache rouge
+TOP[8] = ['#B87848', '#D8A868', '#F0D8A8', '#FCF0D0', '#F4E0B8', 'bird'];
+// les directions artistiques d'Aqualis et de Selenia sont échangées (décors, véhicules, cartes, planètes) ; le contenu des mondes (chemins, comptes, difficulté) ne change pas : le monde 4 est maintenant Selenia, le monde 5 Aqualis
+for (const A of [CEBSK, CEBEND, TOP]) [A[2], A[3]] = [A[3], A[2]]; [CEBW[2].name, CEBW[3].name] = [CEBW[3].name, CEBW[2].name]; [CEBW[2].veh, CEBW[3].veh] = [CEBW[3].veh, CEBW[2].veh]; PLP[8] = [['#F0D8A8', '#D8A868', '#A85C38'], ['#E86838', '#C88858', '#8C4C28'], .5, 2]; [PLP[2], PLP[3]] = [PLP[3], PLP[2]];
 // ---- l'ambiance des zones spéciales (pour l'instant sur la Terre) : le même monde, avec des éléments qui annoncent le genre de la zone
 function mkHeartSpr(n, fill, hi, dk) { const c = document.createElement('canvas'); c.width = n; c.height = n; const g = c.getContext('2d'), inH = (i, j) => { const x = (i + .5 - n / 2) / (n * .4), y = -(j + .5 - n * .55) / (n * .4); return Math.pow(x * x + y * y - 1, 3) - x * x * y * y * y <= 0; };
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (inH(i, j)) { const edge = !inH(i - 1, j) || !inH(i + 1, j) || !inH(i, j - 1) || !inH(i, j + 1); g.fillStyle = edge ? '#1C1008' : (i + j * 3) % 7 === 0 ? dk : i < n * .4 && j < n * .45 && (i + j) % 3 === 0 ? hi : fill; g.fillRect(i, j, 1, 1); }
@@ -3300,7 +3383,7 @@ const PIRATE = mkSpr(["......k.......", "......kkkkkk..", "......kkwwkk..", "...
 const SABLIER = mkSpr(["kkkkkkkkk", ".kyyyyyk.", "..kyyyk..", "...kyk...", "....k....", "...k.k...", "..k.y.k..", ".k.yyy.k.", "kkkkkkkkk"], { k: '#1C1008', y: '#F8D878' });
 // ---- partout dans une zone spéciale (ciel, espace, mer, sous-sol), des signes qui rappellent le genre de la zone ; ils s'adaptent au milieu, quel que soit le monde
 const ZHS = mkSpr([".r.r.", "rRrrr", "rrrrr", ".rrr.", "..r.."], { r: '#F83858', R: '#FCC4D8' });
-function zMilieu(v, x, y) { if (CEB.hz) return y < GY ? 'air' : hWater(hvAt(x)) ? 'sea' : 'under'; return v >= SPACE ? 'space' : v >= 0 ? 'air' : SKIN && SKIN.ocean ? 'sea' : DES() || (SKIN && SKIN.noSea) ? 'under' : v > GROUND ? 'sea' : 'under'; }
+function zMilieu(v, x, y) { if (CEB.hz) return y < GY ? 'air' : hWater(hvAt(x)) ? 'sea' : 'under'; return v >= SPACE ? 'space' : v >= 0 || (SKIN && SKIN.gas) ? 'air' : SKIN && SKIN.ocean ? 'sea' : DES() || (SKIN && SKIN.noSea) ? 'under' : v > GROUND ? 'sea' : 'under'; }
 function cebZoneAll() {
   if (!CEB.on || CEB.view !== 'level' || !CEB.node || MIR) return; const kind = CEB.zk || cebG(CEB.w).N[CEB.node][2], k = Math.min(1, U / 10);
   if (!['pred', 'coin', 'trapT', 'trapR', 'short', 'secret'].includes(kind) || k < .3) return;
@@ -3339,7 +3422,7 @@ const DAUPHIN = mkSpr(["......kk.......", ".....kbk.......", "..kkkbbbkkk....", 
 const BOUTEILLE = mkSpr([".kk.....", ".kck....", "kggkkkk.", "kgwwywgk", "kggyywgk", ".kkkkkk."], { k: '#0C2010', c: '#C89C6C', g: '#58B870', w: '#F8F0D8', y: '#C8A048' });
 const ARCHE = mkSpr(["..kkkkkkkkkk..", ".kssssssssssk.", "kssk......kssk", "ksk........ksk", "ksk........ksk", "kssk......kssk", "kssk......kssk", "kssk......kssk"], { k: '#1C1028', s: '#6C6878' });
 function cebZone() {      // les éléments propres à la zone où l'on joue
-  if (!CEB.on || CEB.view !== 'level' || !CEB.node) return; if (DES()) return desZone(); if (CEB.w !== 0 && !OCE()) return; const kind = CEB.zk || cebG(CEB.w).N[CEB.node][2], k = Math.min(1, U / 10), y0 = sy(0); if (k < .4) return;
+  if (!CEB.on || CEB.view !== 'level' || !CEB.node) return; if (DES()) return desZone(); if (GAS()) return gasZone(); if (CEB.w !== 0 && !OCE()) return; const kind = CEB.zk || cebG(CEB.w).N[CEB.node][2], k = Math.min(1, U / 10), y0 = sy(0); if (k < .4) return;
   const fl = x => OCE() ? H + 900 : sy(floorTop(x));      // sur Aqualis il n'y a pas de fond : rien n'y est posé
   if (kind === 'pred') {      // le lagon des cœurs : un récif en cœur au fond, des bulles en cœur, des flamants sur la plage, une bouée en cœur
     { const s = ZHEART, w = Math.round(s.w * k * 1.6), x = W - 70, yb = fl(x); if (yb > HUD && yb - w < H) ctx.drawImage(s.c, x - (w >> 1), yb - w + 4, w, w); }
@@ -3474,7 +3557,7 @@ function cebJudge(v) {      // le véhicule est arrivé : a-t-on trouvé le nomb
   if (CEB.ok) { cebEarn(CEB.w, id); S.cl[id] = 1; let txt = 'Nombre atteint !';
     if (kind === 'bonus') { S.lives = Math.min(9, S.lives + 1); txt += ' +1 vie'; }
     if (kind === 'secret') { const n = CEBSEC[CEBW[CEB.w].sec]; if (n === undefined) { const g = 2 * cebPrice(CEB.w); CEB.st.coins = (CEB.st.coins || 0) + g; txt = 'Trésor secret : +' + g + ' pièces !'; } else { if (!CEB.st.unl.includes(n)) CEB.st.unl.push(n); txt = 'Passage secret : un monde se débloque !'; } }
-    if (kind === 'end') { CEB.st.done[CEB.w] = 1; if (CEB.w < 5 && !CEB.st.unl.includes(CEB.w + 1)) CEB.st.unl.push(CEB.w + 1); txt = 'Monde terminé !'; }
+    if (kind === 'end') { CEB.st.done[CEB.w] = 1; const O = cebOrd(), nx = O[O.indexOf(CEB.w) + 1]; if (O.includes(CEB.w) && nx !== undefined && !CEB.st.unl.includes(nx)) CEB.st.unl.push(nx); txt = 'Monde terminé !'; }
     cebMsg(txt, true); [523, 659, 784, 1047].forEach((f, n) => beep(f, .12, .05, .35 + n * .12, 'triangle')); CEB.backT = performance.now() + 2800; cebSave(); return; }
   const d = lab(Math.abs(t - v)), why = 'Tu trouves ' + labR(v).replace('\\', '/') + (v > t ? ' : ' + d + ' de trop' : ' : il manque ' + d);
   if (kind === 'trapR') { const P = cebG(CEB.w).P, back = k => P[k].find(p => S.cl[p] && p !== 'S'); let k = id; for (let n = 0; n < 2; n++) { const b = back(k); if (!b) break; delete S.cl[b]; k = b; } S.pos = P[k].find(p => S.cl[p]) || 'S'; cebLose('Piège : tu recules de 2 cases'); CEB.backT = performance.now() + 2800; }
@@ -3594,7 +3677,7 @@ function cebDraw() {
       else if (kind === 'pred') { cebHeart(x - 3, y - 3, '#F83858'); px(x + 2, y - 6, 1, 1, BLACK); } } }      // case cœur : un calcul à prédire, un cœur à gagner
   let vx, vy; const m = CEB.mv; if (m) { const a = m.pts[m.i], b = m.pts[Math.min(m.i + 1, m.pts.length - 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; vx = a[0] + (b[0] - a[0]) * Math.min(1, m.t / L); vy = a[1] + (b[1] - a[1]) * Math.min(1, m.t / L); } else [vx, vy] = cebP(S.pos);
   cebVeh(cebVehOf(w), vx, vy - 15 + Math.round(m ? Math.sin(T * 18) : Math.sin(T * 3)), 18);
-  px(0, 0, W, 22, '#000'); text((w < 6 ? String(w + 1) : '*') + ' ' + nm, 6, 8, WHITE); cebHud(S.lives);
+  px(0, 0, W, 22, '#000'); text((cebOrd().includes(w) ? String(cebOrd().indexOf(w) + 1) : '*') + ' ' + nm, 6, 8, WHITE); cebHud(S.lives);
 }
 function cebClick(e) {
   const r = cv.getBoundingClientRect(), t = matchMedia('(orientation: portrait) and (max-width: 700px)').matches;
