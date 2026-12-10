@@ -183,7 +183,9 @@
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
   <button class="wide" id="m-hz">Affichage : vertical ⇅</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 14 h 40<span id="devtag"></span></div>
+  <button class="wide" id="m-dl">Télécharger</button>
+  <div id="m-dlmsg" style="display:none;font-size:11px;line-height:1.35;padding:4px 6px;text-align:center"></div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 14 h 55<span id="devtag"></span></div>
 </div>
 <script>
 "use strict";
@@ -4688,6 +4690,13 @@ $('m-hz').onclick = () => { setHZ(!HZ); $('menu').classList.remove('open'); beep
 setMode('sum'); refresh(); setHZ(HZ); requestAnimationFrame(frame);
 // accès pour les tests
 window.__op = { get state() { return { a, b, pos, done, form, U, running: !!run }; }, setAB, play, zoom, setMode, calcKey };
+// le bouton « Télécharger » : l'installation proposée par le navigateur quand il sait le faire ; sinon, la marche à suivre
+{ let ask = null; const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, msg = t => { const m = $('m-dlmsg'); m.textContent = t; m.style.display = t ? 'block' : 'none'; };
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; });
+  addEventListener('appinstalled', () => { ask = null; msg('Application installée.'); });
+  $('m-dl').onclick = () => { if (standalone()) return msg('L\'application est déjà installée : tu es dedans.');
+    if (ask) { const a = ask; ask = null; a.prompt(); a.userChoice.then(r => msg(r.outcome === 'accepted' ? 'Installation en cours…' : '')).catch(() => {}); return; }
+    msg(/iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'Sur iPhone ou iPad : touche le bouton Partager de Safari, puis « Sur l\'écran d\'accueil ».' : 'Ouvre le menu du navigateur (⋮), puis « Installer l\'application » ou « Ajouter à l\'écran d\'accueil ».'); }; }
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));      /* installable comme une appli, et utilisable hors ligne */
 </script>
 </body>
