@@ -185,7 +185,7 @@
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">OpDivers</button>
   <div class="mopt"><button id="m-hz">Horizontal ⇄</button><button id="m-dl">Installer ⤓</button></div>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 18 h 00<span id="devtag"></span></div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 18 h 10<span id="devtag"></span></div>
 </div>
 <script>
 "use strict";
@@ -4740,7 +4740,7 @@ window.__op = { get state() { return { a, b, pos, done, form, U, running: !!run 
 { let ask = null; const bt = $('m-dl'), standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, upd = () => { bt.style.display = standalone() ? 'none' : ''; bt.style.opacity = ask ? '1' : '.4'; };      // pas de message : le bouton est net quand l'installation est possible, pâle sinon, absent dans l'application installée
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; upd(); });
   addEventListener('appinstalled', () => { ask = null; upd(); });
-  bt.onclick = () => { if (!ask) return; const a = ask; ask = null; upd(); a.prompt(); a.userChoice.then(r => { if (r.outcome !== 'accepted') { ask = a; upd(); } }).catch(() => {}); };
+  bt.onclick = () => { if (!ask) { const t0 = bt.textContent; if (t0.startsWith('Inst')) { bt.textContent = 'Déjà installée ?'; setTimeout(() => { bt.textContent = t0; }, 2500); } return; } const a = ask; ask = null; upd(); a.prompt(); a.userChoice.then(r => { if (r.outcome !== 'accepted') { ask = a; upd(); } }).catch(() => {}); };
   upd(); }
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));      /* installable comme une appli, et utilisable hors ligne */
 </script>
