@@ -83,7 +83,7 @@
   #clv { display: flex; align-items: center; justify-content: center; font: bold 14px "Courier New", monospace; color: #202020; white-space: nowrap; }
   body.calc.ceb #crnd, body.calc.ceb #sv { display: none; } body.cebmap #cpad button[data-k], body.cebpred #cpad button[data-k] { opacity: .3; pointer-events: none; } body.cebpred .kpl { visibility: hidden; } body.cebmap #scr, body.cebmap #gauge, body.cebmap #gaugeH { visibility: hidden; }
   #port { position: relative; } #cebmsg { display: none; position: absolute; right: 30px; bottom: 30px; padding: 4px 8px; background: rgba(0,0,0,.75); border: 2px solid #58F898; color: #58F898; font: bold 13px "Courier New", monospace; text-align: center; white-space: nowrap; pointer-events: none; z-index: 2; }
-  body.hz #pad [data-k="s"] { opacity: .3; pointer-events: none; } body.ceb.cebcoin #pad { display: grid; } body.ceb.cebcoin #cpad { display: none; } body.cebcoin #pad [data-k="("] { display: none; } body.cebcoin #pad [data-k=")"], body.cebcoin #pad [data-k="x"], body.cebcoin #pad [data-k="/"] { opacity: .3; pointer-events: none; }      /* zone aux pièces : chiffres libres, seulement + et − */
+  body.hz:not(.cebcoin) #pad [data-k="s"] { opacity: .3; pointer-events: none; } #pad button.out { opacity: .3; } body.ceb.cebcoin #pad { display: grid; } body.ceb.cebcoin #cpad { display: none; } body.cebcoin #pad [data-k="("] { display: none; } body.cebcoin #pad [data-k=")"], body.cebcoin #pad [data-k="x"], body.cebcoin #pad [data-k="/"] { opacity: .3; pointer-events: none; }      /* zone aux pièces : chiffres libres, seulement + et − */
   #cebmsg.ko { border-color: #F8B800; color: #F8B800; } #cebmsg.on { display: block; }
   .kop { background: #F8B800; box-shadow: inset 0 -8px 0 #C84C0C; } .kop:active { box-shadow: inset 0 -2px 0 #C84C0C; }
   .keq { background: #00A800; color: #FCFCFC; box-shadow: inset 0 -8px 0 #006800; } .keq:active { box-shadow: inset 0 -2px 0 #006800; }
@@ -182,7 +182,7 @@
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
   <button class="wide" id="m-hz">Affichage : vertical ⇅</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 22 h 05</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 22 h 15</div>
 </div>
 <script>
 "use strict";
@@ -805,7 +805,7 @@ function gTip(g, t) {
   if (g.kind === 'quot') return { x: g.px, v: g.o + (t < g.t1 ? g.a * gFrac(g, t) : t < g.td0 ? g.a : t < g.td1 ? g.a + (g.p1 - g.a) * ease((t - g.td0) / (g.td1 - g.td0)) : g.p1) };
   const f = gFrac(g, t), n = g.parts.length, j = Math.min(n - 1, Math.floor(f * n)); return { x: g.px, v: g.parts[0].from + g.total * f, f }; }
 // trappe du véhicule, toujours sur son flanc droit : [dx, dy] en pixels par rapport au centre
-const hatchOf = fm => fm === 'scan' ? [13, 0] : fm === 'boat' ? [9, -9] : fm === 'rocket' ? [0, -12] : fm === 'drill' ? [21, 0] : [15, 2];
+const hatchOf = fm => fm === 'scan' ? [13, 0] : fm === 'boat' && HZON() && !hWater(Math.max(0, (cs.stack.length ? cs.stack[0].ORG + cs.stack[0].pos : pos + ORG))) ? [1, -13] : fm === 'boat' && DES() ? [13, -1] : fm === 'boat' ? [9, -9] :      /* la voiture : le drone sort du capot */ fm === 'rocket' ? [0, -12] : fm === 'drill' ? [21, 0] : [15, 2];
 const hatch = () => { const h = hatchOf(form); return pos + ORG < -ER ? [h[0], -h[1]] : h; };
 const ease = u => u * u * (3 - 2 * u);
 const rnd = (lo, hi) => lo + Math.random() * (hi - lo);
@@ -1454,7 +1454,7 @@ function drawVehicle() {
   if (form === 'scan') {        // sous-programme : le véhicule reste le repère (le 0 est sur lui) ; chaque crochet a son drone, qui sort du véhicule quand son calcul commence
     const tp = cs.stack[cs.stack.length - 1], v0 = cs.stack[0], vy = sy(v0.ORG + v0.pos);
     const pickD = a0 => { const ab = alt(a0); return ab >= SPACE - .5 ? DRONE.space : ab > .2 ? DRONE.air : ab <= (DES() ? -.2 : GROUND) - .01 ? DRONE.dig : DES() || (HZON() && !hWater(Math.max(0, pos + ORG))) ? DRONE.car : DRONE.sea; };
-    { const hs = HZON() ? (hWater(v0.ORG + v0.pos) ? BOAT : D_CAR) : null, m = hs ? [hs, hs.w >> 1, hs.h >> 1] : { boat: [DES() ? D_CAR : BOAT, 18, DES() ? 19 : 17], sub: [SUB, 18, 12], heli: [HELI[0], 18, 11], rocket: [ROCKET, 12, 15], drill: [DRILL[0], 18, 18] }[v0.form] || [BOAT, 18, 17];
+    { const hs = HZON() ? (hWater(v0.ORG + v0.pos) ? BOAT : D_CAR) : null, m = hs ? [hs, hs.w >> 1, hs.h >> 1] : { boat: [DES() ? D_CAR : BOAT, 18, DES() ? 13 : 17], sub: [SUB, 18, 12], heli: [HELI[0], 18, 11], rocket: [ROCKET, 12, 15], drill: [DRILL[0], 18, 18] }[v0.form] || [BOAT, 18, 17];
       const dt0 = tp.out ? T - tp.tO : -9, door = dt0 < -.25 || dt0 > .95 ? 0 : dt0 < .8 ? Math.min(1, (dt0 + .25) / .13) : Math.max(0, 1 - (dt0 - .8) / .13);      // la trappe s'ouvre pour laisser sortir le drone
       const inv = v0.ORG + v0.pos < -ER; ctx.save(); ctx.translate(VX, vy); ctx.scale(ZS, inv ? -ZS : ZS); ctx.translate(-VX, -vy);
       spr(v0.form === 'rocket' && door > 0 ? ROCKET_OPEN : m[0], VX - m[1], vy - m[2]); if (door > 0) hatchArt(v0.form, VX, vy, vy - m[2], 0, door); ctx.restore(); }
@@ -1509,7 +1509,7 @@ function drawVehicle() {
     spr(s, VX - (s.w >> 1) + (wat ? bob : mv ? ((T * 16) | 0) % 2 : 0), top);
     if (wat) { const q = (T * 2) % 1; ctx.fillStyle = '#BCBCBC'; ctx.fillRect(VX + 13 + ((q * 9) | 0), y - 4 - ((q * 6) | 0), 3, 3); }
     else if (mv) { const sg = segs[run.i], d = sg && sg.to < sg.from ? -1 : 1; for (let i = 0; i < 4; i++) { const q = (T * 3 + i / 4) % 1; ctx.globalAlpha = 1 - q; ctx.fillStyle = '#D8C8A8'; ctx.fillRect(Math.round(VX - 8 + q * 6 + i), Math.round(y + d * (20 + q * 12)), 2, 2 + ((q * 3) | 0)); } ctx.globalAlpha = 1; } }
-  else if (form === 'boat' && DES()) { top = y - 19; spr(D_CAR, VX - 18, top + (run && run.stage === 'move' ? ((T * 16) | 0) % 2 : 0));      // Sablia : une voiture sur le sable ; de la poussière derrière elle quand elle roule
+  else if (form === 'boat' && DES()) { top = y - 13; spr(D_CAR, VX - 18, top + (run && run.stage === 'move' ? ((T * 16) | 0) % 2 : 0));      // Sablia : une voiture sur le sable ; de la poussière derrière elle quand elle roule
     if (run && run.stage === 'move') for (let i = 0; i < 4; i++) { const q = (T * 3 + i / 4) % 1; ctx.globalAlpha = 1 - q; px(VX - 20 - q * 12, y - 2 - q * 6 + i, 2 + q * 3, 2, '#D8B080'); ctx.globalAlpha = 1; } }
   else if (form === 'boat') { top = y - 17 + bob; spr(BOAT, VX - 18, top);
     const k = (T * 2) % 1; ctx.fillStyle = '#BCBCBC'; ctx.fillRect(VX + 3 + ((k * 6) | 0), top - 3 - ((k * 9) | 0), 3, 3); }
@@ -2801,21 +2801,17 @@ const D_CART2 = dS([".kkkkkkkk.", "kbyYyyYybk", "kbbbbbbbbk", ".kkkkkkkk.", "..k
 const D_HOODOO = (x, yb, h, k) => { const w = Math.round(6 * k); for (let j = 0; j < h; j++) { const ww = Math.round(w * (.55 + .45 * Math.abs(Math.sin(j * .35)))); px(x - ww - 1, yb - j, 2 * ww + 2, 1, '#1C1008'); px(x - ww, yb - j, 2 * ww, 1, (j >> 2) % 2 ? '#C06838' : '#D88848'); }
   const cw = Math.round(w * 1.6); px(x - cw - 1, yb - h - Math.round(4 * k), 2 * cw + 2, Math.round(5 * k) + 1, '#1C1008'); px(x - cw, yb - h - Math.round(3 * k), 2 * cw, Math.round(3 * k), '#7C5C4C'); };
 // la voiture et le drone scarabée
-const D_CAR = S([
-  "..............kk........",
-  ".............kyyk.......",
-  "......kkkkkkkkkkk.......",
-  ".....k.........k.k......",
-  "....k..........k..k.....",
-  "...k...........k...k....",
-  "..kkkkkkkkkkkkkkkkkkkk..",
-  ".kyyyyyyyyyyyyyyyyyyyyk.",
+const D_CAR = S([      // une voiture basse et rectangulaire, à l'américaine : toit et habitacle rouges, bien pleins, le pare-brise n'est qu'un trait
+  "......kkkkkkkkkkkk......",
+  ".....krrrrrrrrrrrrk.....",
+  "....krrrrrrrrrrrrrck....",
+  "....krrrrrrrrrrrrrcck...",
+  ".kkkkrrrrrrrrrrrrrrrkkkk",
   "krrrrrrrrrrrrrrrrrrrrrrk",
-  "krrwwrrrrrrrrrrrrrrrrrRk",
-  "kRRRRkkkkRRRRRRRkkkkRRRk",
-  "kkkkkdlldkkkkkkkdlldkkkk",
-  "....kdkkldk...kkdkkldk..",
-  ".....kddk.......kddk...."]);
+  "kyrrrrrrrrrrrrrrrrrrrrwk",
+  "kRRRkkkkRRRRRRRRkkkkRRRk",
+  "kkkkdlldkkkkkkkkdlldkkkk",
+  "....kddk........kddk...."]);
 [D_CAR].forEach(sp => { const w = Math.round(sp.w * VS), h = Math.round(sp.h * VS), mk = src => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0, w, h); return c; }; sp.c = mk(sp.c); sp.f = mk(sp.f); sp.w = w; sp.h = h; });
 DRONE.car = S([
   "...k.....k.....",
@@ -3170,7 +3166,9 @@ function cebPay(w, id) {      // première touche : le prix s'affiche ; seconde 
   CEB.payAsk = null; CEB.st.coins = have - p; (CEB.st.paid = CEB.st.paid || {})[w] = 1; cebSave(); cebMsg('Passage secret ouvert !', true); CEB.msgT = performance.now() + 2200; [784, 988, 1175, 1568].forEach((f, k) => beep(f, .08, .05, k * .08, 'square')); }
 const cebBest = (w, id) => (CEB.st.cb || {})[w + id] || 0;
 const cebCoinDone = (w, id) => cebG(w).N[id][2] === 'coin' && cebBest(w, id) >= cebCoinPz(w, id).coins.length;
-function cebPadMode(on) { const b = $('cmap'); if (on) $('pad').insertBefore(b, $('pad').querySelector('[data-k="("]')); else $('cpad').insertBefore(b, $('clv')); document.body.classList.toggle('cebcoin', on); }
+const cebOpsLeft = o => { const src = cs.phase === 'edit' ? cs.toks : (cs.expr || []); return CEB.coin && CEB.coin.bud ? CEB.coin.bud[o] - src.filter(q => q.t === 'o' && q.o === o).length : 99; };
+function cebOpsShow() { for (const [o, ch] of [['+', '+'], ['-', '−']]) { const el = document.querySelector('#pad [data-k="' + o + '"]'), n = CEB.on && CEB.coin ? cebOpsLeft(o) : null, t = n === null ? ch : ch + ' ' + Math.max(0, n); if (el.textContent !== t) el.textContent = t; el.classList.toggle('out', n !== null && n <= 0); } }
+function cebPadMode(on) { if (!on) { const c = CEB.coin; CEB.coin = null; cebOpsShow(); CEB.coin = c; } const b = $('cmap'); if (on) $('pad').insertBefore(b, $('pad').querySelector('[data-k="("]')); else $('cpad').insertBefore(b, $('clv')); document.body.classList.toggle('cebcoin', on); }
 function cebCoinPx(x, y, r, ph, c) {      // une pièce qui tourne sur elle-même
   if (HZT) return hzUp(x, y, () => cebCoinPx(x, y, r, ph, c));
   c = c || ['#F8B800', '#FCE4A0', '#C87C00']; const k = Math.max(.18, Math.abs(Math.cos(ph)));
@@ -3212,9 +3210,9 @@ function cebPlay(id) {      // on entre dans une case : son compte s'affiche
     cs.expr = null; calcClear(); resetView(); cebView('level'); setSkin(CEB.w); cs.toks = P.toks.map(q => Object.assign({}, q)); CEB.pred = { val: P.val, guess: null }; document.body.classList.add('cebpred');
     cebMsg('Où va-t-il s\'arrêter ? Touche la droite', true); CEB.msgT = 0; sizeCalc(true); beep(1319, .08, .04, 0, 'triangle'); return; }
   if (cebG(CEB.w).N[id][2] === 'coin') { const P = cebCoinPz(CEB.w, id); CEB.node = id; CEB.cur = [P.arr, []]; CEB.judged = false; CEB.ok = false; CEB.backT = 0; CEB.tLeft = 0;
-    cs.expr = null; calcClear(); resetView(); cebView('level'); setSkin(CEB.w); cebPadMode(true); CEB.coin = { c: P.coins.map((v, i) => ({ v, ci: i, st: 0 })) };
+    cs.expr = null; calcClear(); resetView(); cebView('level'); setSkin(CEB.w); cebPadMode(true); CEB.coin = { c: P.coins.map((v, i) => ({ v, ci: i, st: 0 })) }; { const vs = [...P.coins, P.arr], n = vs.length - 1; let ups = 0; for (let i = 1; i < vs.length; i++) if (vs[i] > vs[i - 1]) ups++; const plus = (ups + 1 + (Math.abs(vs.reduce((q, v) => q + v, 0)) % n)) % (n + 1); CEB.coin.bud = { '+': plus, '-': n - plus }; }      // un nombre imposé de « + » et de « − », jamais celui des montées et des descentes : il faut donc aussi des nombres négatifs
     const vs = [0, P.arr, ...P.coins], lo = Math.min(...vs), hi = Math.max(...vs); while ((hi - lo + 3) * UT > H - HUD - 16 && zi < 8) zoom(1); pan = (lo + hi) / 2;
-    cebMsg('Ramasse les ' + P.coins.length + ' pièces, dans l\'ordre', true); CEB.msgT = performance.now() + 2600; sizeCalc(true); beep(1319, .08, .04, 0, 'triangle'); return; }
+    cebMsg(P.coins.length + ' pièces : ' + CEB.coin.bud['+'] + ' fois +, ' + CEB.coin.bud['-'] + ' fois −', true); CEB.msgT = performance.now() + 4000; sizeCalc(true); beep(1319, .08, .04, 0, 'triangle'); return; }
   const pz = cebPz(CEB.w, id); CEB.node = id; CEB.cur = pz; CEB.judged = false; CEB.ok = false; CEB.backT = 0;
   cs.expr = null; calcClear(); resetView(); cebView('level'); setSkin(CEB.w);
   for (let k = 0; k < 6; k++) { const el = document.querySelector('#cpad [data-k="p' + k + '"]'); el.textContent = pz[1][k] !== undefined ? pz[1][k] : ''; el.classList.toggle('none', pz[1][k] === undefined); }
@@ -3253,7 +3251,7 @@ function cebPads() { const src = cs.phase === 'edit' ? cs.toks : (cs.expr || [])
   if (CEB.view === 'level' && CEB.judged && !CEB.backT && cs.phase === 'edit' && $('cebmsg').classList.contains('on')) cebMsg('');
   if (CEB.backT && now > CEB.backT) cebToMap(); }
 function cebTick(dt) {
-  cebCoinTick();
+  cebCoinTick(); cebOpsShow();
   if (CEB.view === 'level' && CEB.tLeft > 0 && !CEB.backT && cs.phase === 'edit') { CEB.tLeft -= dt; if (CEB.tLeft <= 0) { CEB.tLeft = 0; cebLose('Temps écoulé'); CEB.backT = performance.now() + 2400; } }      // le temps ne compte que pendant qu'on écrit
   const m = CEB.mv; if (m) { m.t += dt * 140; let seg; while ((seg = m.pts[m.i + 1]) && m.t >= Math.hypot(seg[0] - m.pts[m.i][0], seg[1] - m.pts[m.i][1])) { m.t -= Math.hypot(seg[0] - m.pts[m.i][0], seg[1] - m.pts[m.i][1]); m.i++; }
     if (m.i >= m.pts.length - 1) { CEB.mv = null; const S = cebWS(CEB.w); S.pos = m.to; cebSave(); if (!S.cl[m.to] || cebG(CEB.w).N[m.to][2] === 'coin' && !cebCoinDone(CEB.w, m.to)) cebPlay(m.to); } }
@@ -3384,7 +3382,7 @@ function setMode(m) {
   mode = m;
   $('op').textContent = m === 'diff' ? '−' : m === 'prod' ? '×' : m === 'quot' ? '÷' : '+';
   for (const k of ['sum', 'diff', 'prod', 'quot']) $('m-' + k).classList.toggle('sel', !calc && m === k);
-  if (!calc) CEB.on = false; setSkin(CEB.on ? CEB.w : -1); $('m-calc').classList.toggle('sel', calc && !CEB.on); $('m-ceb').classList.toggle('sel', CEB.on); document.body.classList.toggle('calc', calc); document.body.classList.toggle('ceb', CEB.on); if (!CEB.on) cebMsg('');
+  if (!calc) CEB.on = false; if (!CEB.on && CEB.coin) { CEB.coin = null; cebPadMode(false); } setSkin(CEB.on ? CEB.w : -1); $('m-calc').classList.toggle('sel', calc && !CEB.on); $('m-ceb').classList.toggle('sel', CEB.on); document.body.classList.toggle('calc', calc); document.body.classList.toggle('ceb', CEB.on); if (!CEB.on) cebMsg('');
   a = clampA(a); b = clampB(b); refresh();
   $('menu').classList.remove('open'); reset();
   traces = []; nextCi = 0; baseCi = 0; ORG = 0; cs.stack = []; if (form === 'scan') form = 'boat'; cs.toks = []; cs.hist = []; cs.subs = {}; cs.snaps = {}; cs.subMeta = {}; cs.orig = {}; cs.demos = {}; cs.demo = null; cs.guide = null; cs.resMove = false; cs.uN = 0; cs.pend = null; cs.pop = null; cs.fracView = null; cs.fwC = {}; cs.flash = null; cs.view = []; cs.colN = 0; cs.res = null; cs.phase = 'edit'; cs.cur = null; cs.wait = 0; setTimeout(() => sizeCalc(true), 0);
@@ -3671,7 +3669,7 @@ function calcDone() {            // l'étape est finie : le calcul partiel est r
 function resetView() { pos = 0; ORG = 0; form = 'boat'; puff = 0; colKeep = 0; scanK = 0; scanF = 0; sdX = null; cs.ret = null; cs.bret = null; run = null; segs = []; ends = []; done = false; offEnd = null; drone.on = false; pan = 0; cs.closing = null; cs.comb = null; zi = 0; UT = 10; autoZ = false; }
 function calcKey(k) {
   if (!calc || (CEB.on && (CEB.view !== 'level' || CEB.backT || (CEB.pred && !CEB.predGo)))) return;
-  if (HZON() && k === 's') { beep(220, .12, .05); return; }      // affichage horizontal : pas de nombres négatifs
+  if (HZON() && k === 's' && !(CEB.on && CEB.coin)) { beep(220, .12, .05); return; }      // affichage horizontal : pas de nombres négatifs
   hzE = null;
   beep(k === '=' ? 880 : 620, .04, .03);
   if (k === 'c') { cs.expr = null; return calcClear(); }
@@ -3686,6 +3684,7 @@ function calcKey(k) {
     else { calcClear(); if (isOp && r && isFinite(r.v)) cs.toks.push({ t: 'n', v: r.v }); }
   }
   if (CEB.on && CEB.coin && 'x/()'.includes(k)) { beep(220, .12, .05); return; }      // zone aux pièces : seulement + et −
+  if (CEB.on && CEB.coin && (k === '+' || k === '-') && cs.phase === 'edit' && cebOpsLeft(k) <= 0) { beep(220, .12, .05); cebMsg('Plus de « ' + (k === '+' ? '+' : '−') + ' » : pense aux nombres négatifs', false); CEB.msgT = performance.now() + 2200; return; }
   if (k[0] === 'p' && cs.toks.some(q => q.pl === +k.slice(1))) { beep(220, .12, .05); return; }      // une plaque ne sert qu'une fois
   // on écrit à l'endroit de la barre : ce qui est après elle est mis de côté le temps de la frappe, puis remis
   let tail = []; if (k !== '=' && cs.caret != null) { const c = Math.min(cs.caret, cs.toks.length); tail = cs.toks.slice(c); cs.toks = cs.toks.slice(0, c); }
