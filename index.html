@@ -182,7 +182,7 @@
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
   <button class="wide" id="m-hz">Affichage : vertical ⇅</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 0 h 40</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 0 h 45</div>
 </div>
 <script>
 "use strict";
@@ -3162,7 +3162,11 @@ const OCESK = { ocean: true, whole: true, wall: () => -60, waves: '#8CF0E8', noV
   land() {}, deco() {}, space() {} };
 OCESK.pat = [[-33, mkPat('#04283C', ['#06344C', '#04283C', '#021C2C', '#0C4C5C'], 90)], [PAT[1][0], mkPat('#031C30', ['#04283C', '#021420', '#031C30', '#0C3C54'], 90)], [PAT[2][0], mkPat('#02101C', ['#031C30', '#010810', '#02101C', '#083048'], 90)]];
 OCESK.sub = ents.filter(e => !CLOUDS.includes((e.f0 || e.frames)[0])).map(e => [(e.f0 || e.frames)[0], null]);
-CEBSK[2] = OCESK; CEBW[2].name = 'AQUALIS'; CEBW[2].veh = 'sub'; CEBEND[2] = SAILB; CEBEND[1] = D_CACTUS;      /* sur la carte de Sablia, l'arrivée est un cactus */
+CEBSK[2] = OCESK; CEBW[2].name = 'AQUALIS'; CEBW[2].veh = 'sub'; CEBEND[2] = [0, 1, 2, 3, 4, 5].map(f => { const c = document.createElement('canvas'); c.width = 15; c.height = 10; const g = c.getContext('2d'), P = (x, y, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), 1, 1); };      // sur la carte d'Aqualis, l'arrivée est un siphon qui aspire : une spirale qui tourne vers un trou sombre
+    for (let d = -4; d <= 4; d++) { const w = Math.round(7 * Math.sqrt(1 - d * d / 20.5)); g.fillStyle = '#04283C'; g.fillRect(7 - w, 5 + d - 1, 2 * w + 1, 1); }
+    for (let d = -3; d <= 3; d++) { const w = Math.round(6 * Math.sqrt(1 - d * d / 12.5)); g.fillStyle = Math.abs(d) < 2 ? '#086C84' : '#0C8C9C'; g.fillRect(7 - w, 4 + d, 2 * w + 1, 1); }
+    for (let arm = 0; arm < 2; arm++) for (let i = 0; i < 22; i++) { const r = .6 + i * .27, a = arm * Math.PI + i * .42 - f * 1.047; P(7 + Math.cos(a) * r, 4 + Math.sin(a) * r * .55, i > 15 ? '#FCFCFC' : i > 7 ? '#8CF0E8' : '#3CC8C8'); }
+    g.fillStyle = '#021420'; g.fillRect(6, 4, 3, 1); g.fillRect(7, 3, 1, 3); return { c, f: c, w: 15, h: 10 }; }); CEBEND[1] = D_CACTUS;      /* sur la carte de Sablia, l'arrivée est un cactus */
 TOP[2] = ['#064C6C', '#0C8C9C', '#8CE0D8', '#18B0B8', '#2CC0C0', 'glow']; PLP[2] = [['#5CE0D8', '#18A0B0', '#0C5C74'], ['#8CF0E8', '#3CC8C8', '#1C8C9C'], .62, 3];
 // ---- monde 4 : SELENIA, une planète de type Lune, toute en souterrains. Pas d'air, pas d'eau : un petit véhicule lunaire en surface, la fusée tout de suite au-dessus, et surtout la foreuse dessous, dans un dédale de galeries, de filons et de joyaux
 // dans l'espace : un champ d'astéroïdes, dont de gros astéroïdes veinés de minerai ; presque pas d'animaux
