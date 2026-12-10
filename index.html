@@ -182,7 +182,7 @@
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
   <button class="wide" id="m-hz">Affichage : vertical ⇅</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 21 h 30</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 21 h 45</div>
 </div>
 <script>
 "use strict";
@@ -2177,7 +2177,7 @@ const H_TERMITE = hS(["..k..", ".kbk.", ".kbk.", "kbbbk", "kbBbk", "kbbbk"]);
 // les paysages : le premier (de 0 à 20) est toujours la mer ; ensuite, un paysage tiré au sort tous les 20 (jamais deux fois le même de suite)
 const BIOMES = [
   { nom: 'mer', eau: true, sol: ['#2C6CC8', '#1C4C9C', '#0C2C6C'], ciel: ['#5C94FC', '#7CB0FC', '#A8CCFC'],
-    items: [[.15, (x, y, k) => hput(SAILB, x + Math.sin(T * .4) * 6, y - 2, k * 1.6)], [.4, (x, y, k) => hput(BUOY, x, y - 1 + Math.sin(T * 2), k * 1.4)], [.65, (x, y, k) => hput(WHALE, x, y + 40 + Math.sin(T) * 3, k * .9)], [.85, (x, y, k) => hput(SAILB, x, y - 2, k * 1.2, true)]],
+    items: [[.35, (x, y, k) => hput(SAILB, x + Math.sin(T * .4) * 6, y - 2, k * 1.6)], [.5, () => {}], [.8, (x, y, k) => hput(BUOY, x, y - 1 + Math.sin(T * 2), k * 1.4)]],
     under: [[.1, FISH[0]], [.3, JELLY[0]], [.55, FISH[2]], [.75, OCTO[0]], [.9, FISH[1]]] },
   { nom: 'forêt', sol: ['#4C8C3C', '#6C4C2C', '#4C3420'], ciel: ['#5C94FC', '#7CB0FC', '#A8CCFC'], far: '#3C7C3C',
     items: [[.08, (x, y, k) => hput(H_PINE, x, y, k * 2)], [.2, (x, y, k) => hput(H_OAK, x, y, k * 2)], [.33, (x, y, k) => hput(H_DEER, x + Math.sin(T * .3) * 8, y, k * 1.6)], [.45, (x, y, k) => hput(H_PINE, x, y, k * 2.4)], [.58, (x, y, k) => hput(H_MUSH, x, y, k * 1.5)], [.7, (x, y, k) => hput(H_OAK, x, y, k * 2.2)], [.85, (x, y, k) => hput(H_PINE, x, y, k * 1.8)], [.95, (x, y, k) => hput(H_FLOWER, x, y, k * 1.5)]] },
@@ -2200,7 +2200,7 @@ const BIOMES = [
   { nom: 'volcan', sol: ['#5C4C44', '#3C2C24', '#2C1C14'], ciel: ['#C88C6C', '#D8A888', '#E8C8A8'], far: '#7C5C4C', volc: true,
     items: [[.2, (x, y, k) => hput(D_SKULL, x, y, k * 1.4)], [.7, (x, y, k) => hput(D_CACTUS2, x, y, k * 1.4)]] }];
 function hBiome(v) { const n = Math.floor(v / 20); if (CEB.on && CEB.hz && EARTHW[CEB.w]) { const P = EARTHW[CEB.w].bio, k = CEB.node ? Math.max(0, Object.keys(cebG(CEB.w).N).indexOf(CEB.node)) : 0; if (n <= 0) return P[k % P.length]; const a = P[(hsh(n * 7.13 + k * 3.3) * P.length) | 0], b = n > 1 ? P[(hsh((n - 1) * 7.13 + k * 3.3) * P.length) | 0] : P[k % P.length]; return a === b ? P[(P.indexOf(a) + 1) % P.length] : a; }
-  if (n <= 0) return 0; return hSeq(n); }
+  if (n <= 1) return 0; return hSeq(n - 1); }      // la mer va de 0 à 40
 const HSEQ = {};
 function hSeq(n) { const blk = Math.floor((n - 1) / 9); if (!HSEQ[blk]) { const a = [1, 2, 3, 4, 5, 6, 7, 8, 9]; for (let i = 8; i > 0; i--) { const j = (hsh(i * 3.7 + blk * 11.3 + 5) * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } if (blk > 0 && a[0] === hSeq(blk * 9)) [a[0], a[4]] = [a[4], a[0]]; if (blk === 0 && a[0] !== 1) { const k = a.indexOf(1); [a[0], a[k]] = [a[k], a[0]]; } HSEQ[blk] = a; } return HSEQ[blk][(n - 1) % 9]; }
 function hput(sp, x, yb, sc, flip) { if (!sp) return; const w = Math.max(1, Math.round(sp.w * sc)), h = Math.max(1, Math.round(sp.h * sc)); ctx.drawImage(flip ? sp.f : sp.c, Math.round(x - w / 2), Math.round(yb - h + 1), w, h); }
@@ -2226,26 +2226,29 @@ function hzWorld() {      // la même direction artistique que l'affichage verti
     h = Math.round(h * env * k); if (h <= 0 || !c) continue; const y0 = GY - 4 - h; px(x, y0, 1, h, c); px(x, y0 - 1, 1, 1, BLACK); if ((x + (y0 >> 1)) % 3 === 0 && h > 6) px(x, y0 + 2, 1, Math.min(h - 3, 4), 'rgba(255,255,255,.18)');
     if (cap && h > 44 * k) px(x, y0, 1, Math.min(7, h - Math.round(44 * k)), cap); }
   for (let n = Math.max(1, Math.floor(hvAt(0) / 20)); n <= Math.floor(hvAt(W) / 20); n++) if (BIOMES[hBiome(n * 20)].volc && k >= .3) { const cx = hzX(n * 20 + 10); for (let i = 0; i < 6; i++) { const q = (T * .3 + i / 6) % 1; ctx.globalAlpha = (1 - q) * .8; disc(Math.round(cx + Math.sin(q * 6 + i) * 6), Math.round(GY - 4 - 64 * k - q * 44), Math.round(2 + q * 5), '#8C8C8C'); ctx.globalAlpha = 1; } }      // la fumée du volcan
-  // le sous-sol : la même roche que sous le fond de la mer, à la verticale
+  // le sous-sol, sous la terre : la même roche qu'à la verticale
   ctx.save(); ctx.translate(-o, 0); ctx.fillStyle = PAT[0][1]; ctx.fillRect(o, FL, W, H - FL); ctx.restore();
   const strat = d => { const r = d < 28 * k ? ROCK0[0] : d < 49 * k ? ROCK0[1] : d < 70 * k ? ROCK0[2] : ROCK0[3]; return ((d / Math.max(3, Math.round(7 * k))) | 0) % 2 ? r[1] : r[2]; };
+  const sm = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t), sand = d => d < 1 ? '#FCF4D8' : ((d / 9) | 0) % 2 ? '#F0D498' : '#FCE0A8', isW = n => n >= 0 && !!BIOMES[hBiome(n * 20)].eau;
   for (let x = 0; x < W; x++) { const v = hvAt(x), xo = x + o;
-    if (v < 0) { const up = -v < 1.2 ? Math.round(-v / 1.2 * 6 * k) : Math.round(Math.min(74, 6 + (-v - 1.2) * 9 + Math.sin(v * 2.1) * 2) * k), top = GY - up;      // l'île : la plage, l'herbe, puis le volcan
-      for (let y = top; y < H; y++) { const d = y - top; ctx.fillStyle = -v < 1.2 ? (d < 3 ? '#FCE0A8' : strat(y - GY + 6)) : up >= 66 * k && d < 5 ? '#F83800' : d < 2 ? '#00A800' : d < 3 ? '#B8F818' : strat(d); ctx.fillRect(x, y, 1, 1); } px(x, top - 1, 1, 1, BLACK); continue; }
-    const n = Math.floor(v / 20), B = BIOMES[hBiome(v)], f = v - n * 20, edge = Math.min(f, 20 - f), other = BIOMES[hBiome(f < 10 ? Math.max(0, v - 20) : v + 20)], shore = edge < 1.2 && !!B.eau !== !!other.eau && !(n === 0 && f < 10);
-    if (B.eau) { const bed = FL - Math.round((4 + 3 * Math.sin(xo * .07) + 2 * Math.sin(xo * .19)) * k) - (shore ? Math.round((1.2 - edge) / 1.2 * (FL - GY - 8)) : 0);
-      for (let j = 0; j < 4; j++) { const y0 = GY + j * dB, y1 = j === 3 ? bed : Math.min(bed, y0 + dB); if (y1 > y0) px(x, y0, 1, y1 - y0, SEA[j]); }
-      px(x, bed, 1, FL - bed, shore ? '#FCE0A8' : '#4A3020'); px(x, bed, 1, 1, shore ? '#FCFCFC' : '#5C4030'); px(x, bed - 1, 1, 1, BLACK);
-      px(x, GY - 1, 1, 1, '#3CBCFC'); const s = Math.sin((xo + T * 22) / 6); if (s > .55) px(x, GY - 2, 1, 1, WHITE); else if (s < -.6) px(x, GY + 2, 1, 1, WHITE); }
-    else { px(x, GY - 3, 1, 3, shore ? '#FCE0A8' : B.sol[0]); px(x, GY - 4, 1, 1, BLACK); const tl = Math.round(12 * k); for (let y = GY; y < FL; y++) { const d = y - GY; ctx.fillStyle = shore && d < 10 ? '#FCE0A8' : d < tl ? (((d / Math.max(2, Math.round(4 * k))) | 0) % 2 ? B.sol[2] : B.sol[1]) : strat(d - tl); ctx.fillRect(x, y, 1, 1); }      // une couche de terre de la couleur du paysage, puis les strates px(x, FL - 1, 1, 1, BLACK);
-      if (!shore && (xo * 7) % 13 === 0) px(x, GY - 5, 1, 2, B.sol[0]); } }
-  { const xp = hzX(-2.4), xh = hzX(-4.2); if (xp > -20) hput(PALM, xp, GY - Math.round(15 * k), k * 1.3); if (xh > -20) hput(HUT, xh, GY - Math.round(32 * k), k * 1.4); }      // le cocotier et la case de l'île
+    if (v < 0) { const top = GY - Math.round(Math.min(9, -v * 6) * k); for (let y = top; y < H; y++) { ctx.fillStyle = sand(y - top); ctx.fillRect(x, y, 1, 1); } px(x, top - 1, 1, 1, BLACK); continue; }      // avant 0 : un petit bord de sable
+    const n = Math.floor(v / 20), B = BIOMES[hBiome(v)], f = v - n * 20;
+    if (B.eau) { const s = Math.max(isW(n - 1) ? 0 : 1 - f / 4, isW(n + 1) ? 0 : 1 - (20 - f) / 4), bed = s > 0 ? Math.round(H + 2 - (H + 3 - GY) * sm(s) * sm(s)) : H + 2;      // l'eau descend jusqu'en bas de l'écran ; près d'une rive, le sable remonte en pente douce
+      for (let j = 0; j < 4; j++) { const y0 = GY + j * dB, y1 = j === 3 ? Math.min(bed, H) : Math.min(bed, y0 + dB); if (y1 > y0) px(x, y0, 1, y1 - y0, SEA[j]); }
+      if (bed < H) { for (let y = Math.max(GY - 1, bed); y < H; y++) { ctx.fillStyle = sand(y - bed); ctx.fillRect(x, y, 1, 1); } if (bed > GY) px(x, bed - 1, 1, 1, '#1C3C7C'); }
+      if (bed > GY + 1) { px(x, GY - 1, 1, 1, '#3CBCFC'); const w = Math.sin((xo + T * 22) / 6); if (w > .55) px(x, GY - 2, 1, 1, WHITE); else if (w < -.6) px(x, GY + 2, 1, 1, WHITE); } else px(x, GY - 2, 1, 1, BLACK); }
+    else { const e = Math.min(isW(n - 1) ? f : 99, isW(n + 1) ? 20 - f : 99), t = sm(1 - e / 2.5), tl = Math.round(12 * k), sd = Math.round(t * (FL - GY + 30));
+      px(x, GY - 3, 1, 3, e < 1.6 ? '#FCE0A8' : B.sol[0]); px(x, GY - 4, 1, 1, BLACK);
+      for (let y = GY; y < H; y++) { const d = y - GY; if (d >= sd && y >= FL) break; ctx.fillStyle = d < sd ? sand(d + 3) : d < tl ? (((d / Math.max(2, Math.round(4 * k))) | 0) % 2 ? B.sol[2] : B.sol[1]) : strat(d - tl); ctx.fillRect(x, y, 1, 1); }
+      if (sd < FL - GY) px(x, FL - 1, 1, 1, BLACK); if (e >= 1.6 && (xo * 7) % 13 === 0) px(x, GY - 5, 1, 2, B.sol[0]); } }
+  { const xl = hzX(-2.8); if (xl > -30 && k >= .3) { const w = Math.round(LIGHTH.w * k * 2.2), h = Math.round(LIGHTH.h * k * 2.2), yb = GY - Math.round(9 * k); ctx.drawImage(LIGHTH.c, xl - (w >> 1), yb - h + 1, w, h);      // le phare, sur le bord de sable
+      if (((T * 1.2) | 0) % 2) { ctx.globalAlpha = .35; ctx.fillStyle = '#F8F878'; for (let i = 0; i < 60; i++) { const hh = 2 + (i >> 2); ctx.fillRect(xl + (w >> 1) + i, yb - h + Math.round(4 * k) - (hh >> 1), 1, hh); } ctx.globalAlpha = 1; } } }
   for (let n = Math.max(0, Math.floor(hvAt(-40) / 20)); n <= Math.floor(hvAt(W + 40) / 20); n++) { const B = BIOMES[hBiome(n * 20)];
     B.items.forEach(([f, fn], i) => { if (i % 2) return; const x = hzX(n * 20 + f * 20); if (x > -60 && x < W + 60) fn(x, GY - 3, k); });
-    if (B.under) B.under.forEach(([f, sp], i) => { const x0 = hzX(n * 20 + 1.5), x1 = hzX(n * 20 + 18.5), span = Math.max(1, x1 - x0), t = (hsh(n * 3 + i) + T * (.02 + i * .008)) % 2, x = x0 + (t < 1 ? t : 2 - t) * span; if (k >= .3 && x > -20 && x < W + 20) hput(sp, x, GY + 12 + i * 7 * k + Math.sin(T * 1.5 + i) * 2, k, t >= 1); });
-    if (B.eau && k >= .4) { const xc = hzX(n * 20 + 6), xr = hzX(n * 20 + 13) + Math.round(Math.sin(T * .9 + n) * 3); hput(CORAL[n % 3], xc, FL - Math.round(5 * k), k); hput(CRAB[((T * 3) | 0) % 2], xr, FL - Math.round(5 * k), k); }      // corail et crabe sur le fond
-    if (k >= .4) { const sp = [SKULL, RIBS, BONE, BONE][n % 4], x = hzX(n * 20 + 10 + (hsh(n) - .5) * 8), y = FL + 14 + hsh(n * 3) * (H - FL - 26); hput(sp, x, y, k, n % 2);      // des ossements dans la roche, et parfois le grand fossile
-      if (n % 5 === 2) { const w = Math.round(66 * k * .8), h = Math.round(34 * k * .8); ctx.drawImage(TREX, hzX(n * 20 + 17) - (w >> 1), H - h - 2, w, h); } } }
+    if (B.eau && k >= .3) for (let i = 0; i < (n % 2 ? 1 : 2); i++) { const sp = [FISH[0], JELLY[0], FISH[2], FISH[1], OCTO[0], FISH[3]][(n * 2 + i) % 6], x0 = hzX(n * 20 + 5), x1 = hzX(n * 20 + 15), t = (hsh(n * 3 + i * 5) * 2 + T * .015 * (1 + i)) % 2, x = x0 + (t < 1 ? t : 2 - t) * (x1 - x0), y = GY + 18 + (i ? .62 : .22 + hsh(n) * .15) * (H - GY - 30);      // quelques petits poissons, bien répartis
+        if (x > -20 && x < W + 20) hput(sp, x, y + Math.sin(T * 1.5 + n + i) * 2, k * .7, t >= 1); }
+    if (!B.eau && k >= .4) { const sp = [SKULL, RIBS, BONE, BONE][n % 4], x = hzX(n * 20 + 10 + (hsh(n) - .5) * 6), y = FL + 14 + hsh(n * 3) * (H - FL - 26); hput(sp, x, y, k, n % 2);      // des ossements dans la roche, et parfois le grand fossile
+      if (n % 5 === 2) { const w = Math.round(66 * k * .8), h = Math.round(34 * k * .8); ctx.drawImage(TREX, hzX(n * 20 + 14) - (w >> 1), H - h - 2, w, h); } } }
 }
 function hzBrackets() {      // les mêmes crochets qu'à la verticale, couchés : ils encadrent le morceau de la droite où se calcule le crochet, le reste du décor passe en gris
   const zs = cs.stack.map((f, i) => { const O = i + 1 < cs.stack.length ? cs.stack[i + 1].ORG : ORG, e = (1 - Math.min(1, (T - f.t0) / .45)) * 80, ni = cs.stack.slice(0, i).filter(q => !q.imp).length;
