@@ -182,7 +182,7 @@
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
   <button class="wide" id="m-hz">Affichage : vertical ⇅</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 22 h 30</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 22 h 35</div>
 </div>
 <script>
 "use strict";
@@ -2801,17 +2801,17 @@ const D_CART2 = dS([".kkkkkkkk.", "kbyYyyYybk", "kbbbbbbbbk", ".kkkkkkkk.", "..k
 const D_HOODOO = (x, yb, h, k) => { const w = Math.round(6 * k); for (let j = 0; j < h; j++) { const ww = Math.round(w * (.55 + .45 * Math.abs(Math.sin(j * .35)))); px(x - ww - 1, yb - j, 2 * ww + 2, 1, '#1C1008'); px(x - ww, yb - j, 2 * ww, 1, (j >> 2) % 2 ? '#C06838' : '#D88848'); }
   const cw = Math.round(w * 1.6); px(x - cw - 1, yb - h - Math.round(4 * k), 2 * cw + 2, Math.round(5 * k) + 1, '#1C1008'); px(x - cw, yb - h - Math.round(3 * k), 2 * cw, Math.round(3 * k), '#7C5C4C'); };
 // la voiture et le drone scarabée
-const D_CAR = S([      // une voiture basse et rectangulaire, à l'américaine : toit et habitacle rouges, bien pleins, le pare-brise n'est qu'un trait
-  "......kkkkkkkkkkkk......",
-  ".....krrrrrrrrrrrrk.....",
-  "....krrrrrrrrrrrrrck....",
-  "....krrrrrrrrrrrrrcck...",
-  ".kkkkrrrrrrrrrrrrrrrkkkk",
+const D_CAR = S([      // une vieille américaine rouge des années 50 : longue et basse, ailerons à l'arrière, bande blanche sur le flanc, pare-chocs chromés, pneus à flancs blancs ; toit et habitacle rouges et pleins, le pare-brise n'est qu'un trait
+  "........kkkkkkkk........",
+  ".......krrrrrrrrk.......",
+  "......krrrrrrrrrck......",
+  "kk...krrrrrrrrrrrck.....",
+  "krkkkkrrrrrrrrrrrrkkkkk.",
   "krrrrrrrrrrrrrrrrrrrrrrk",
-  "kyrrrrrrrrrrrrrrrrrrrrwk",
-  "kRRRkkkkRRRRRRRRkkkkRRRk",
-  "kkkkdlldkkkkkkkkdlldkkkk",
-  "....kddk........kddk...."]);
+  "kwwwwwwwwwwwwwrrrrrrrryk",
+  "lrrrrrrrrrrrrrrrrrrrrrrl",
+  "llkkwddwkkkkkkkkwddwkkll",
+  "....kwwk........kwwk...."]);
 [D_CAR].forEach(sp => { const w = Math.round(sp.w * VS), h = Math.round(sp.h * VS), mk = src => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0, w, h); return c; }; sp.c = mk(sp.c); sp.f = mk(sp.f); sp.w = w; sp.h = h; });
 DRONE.car = S([
   "...k.....k.....",
