@@ -186,7 +186,7 @@
   <button class="wide" id="m-ceb">OpDivers</button>
   <div class="mopt"><button id="m-hz">Horizontal ⇄</button><button id="m-dl">Télécharger ⤓</button></div>
   <div id="m-dlmsg" style="display:none;font-size:11px;line-height:1.35;padding:4px 6px;text-align:center"></div>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 16 h 20<span id="devtag"></span></div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 16 h 35<span id="devtag"></span></div>
 </div>
 <script>
 "use strict";
@@ -2268,8 +2268,9 @@ function hzWorld() {      // la direction artistique de l'affichage vertical, co
     px(x, y0, 1, h, col); if (t > .3 && t < .7 && A.far && B.far && A !== B) { const c2 = (t < .5 ? B : A).far, pr = t < .5 ? (t - .3) / .4 : (.7 - t) / .4; ctx.fillStyle = c2; for (let yy = y0; yy < GY - 4; yy++) if (hRnd(xo, yy) < pr) ctx.fillRect(x, yy, 1, 1); }      // les deux couleurs se mêlent grain à grain
     px(x, y0 - 1, 1, 1, BLACK); if ((x + (y0 >> 1)) % 3 === 0 && h > 6) px(x, y0 + 2, 1, Math.min(h - 3, 4), 'rgba(255,255,255,.18)');
     if (wP > .5) { const fr = ((v * .11) % 1 + 1) % 1, pk = Math.floor(v * .11), snow = h > 44 * k ? Math.min(12, h - Math.round(44 * k)) + ((xo * 7) % 3) : 0;      // la montagne : un versant au soleil, l'autre à l'ombre ; des stries de roche ; la neige en haut, au bord dentelé
-      if (fr < .5) px(x, y0, 1, h, 'rgba(40,50,96,.3)'); for (let yy = y0 + snow + 4 + (xo % 5); yy < GY - 8; yy += 9) if (hRnd(xo >> 1, yy >> 2) < .3) px(x, yy, 1, 2, 'rgba(50,60,100,.4)');
-      if (snow) { px(x, y0, 1, snow, '#FCFCFC'); if (fr < .5) px(x, y0 + 1, 1, snow - 1, '#D0DCF4'); }
+      { const pkr = Math.round(v * .11), dx = (v - pkr / .11) * U, lean = (hsh(pkr * 2.3) - .5) * .5;      // l'arête descend du sommet en zigzag ; d'un côté le soleil, de l'autre l'ombre ; sur les flancs, des arêtes secondaires en biais, jamais droites, et des facettes plus ou moins sombres
+        for (let yy = y0; yy < GY - 4; yy++) { const hgt = GY - yy, m = dx - (4 * Math.sin(yy * .11 + pkr * 2) + 2.5 * Math.sin(yy * .29 + pkr) + lean * (hgt - 30 * k)), sh = m > 0, q = xo + (sh ? -1 : 1) * hgt * (.5 + .2 * hsh(pkr * 7.1)) + 3 * Math.sin(yy * .17 + pkr) + 2 * Math.sin(yy * .41), bd = Math.floor(q / 13), fq = q / 13 - bd, sn = yy - y0 < snow;
+          ctx.fillStyle = sn ? (sh ? '#C8D4F0' : '#FCFCFC') : fq < .1 ? 'rgba(36,44,84,.55)' : sh ? (bd % 2 ? 'rgba(40,50,96,.42)' : 'rgba(40,50,96,.28)') : bd % 2 ? 'rgba(40,50,96,.1)' : fq > .88 ? 'rgba(255,255,255,.22)' : null; if (ctx.fillStyle && (sn || fq < .1 || sh || bd % 2 || fq > .88)) ctx.fillRect(x, yy, 1, 1); } }
       if (hsh(pk * 5.3 + 1) < .5 && Math.abs(fr - .2) < .012) { for (let yy = y0 + snow; yy < GY - 4; yy++) px(x, yy, 1, 1, ((yy - T * 46) % 6 + 6) % 6 < 3 ? '#9CD8FC' : '#FCFCFC'); for (let i = -3; i <= 3; i++) if (((T * 6 + i) | 0) % 2) px(x + i, GY - 6 - Math.abs(i % 2), 1, 2, '#FCFCFC'); } }      // une cascade, qui tombe du flanc jusqu'en bas, avec son écume
     else if (P.nom === 'collines' && h > 12) { if (xo % 9 === 4 && hRnd(xo, 5) < .6) { px(x, y0 - 4, 1, 4, '#1C4C24'); px(x - 1, y0 - 2, 3, 1, '#1C4C24'); } if ((xo + (y0 >> 2) * 3) % 11 === 0) px(x, y0 + 6, 1, Math.min(h - 7, 5), 'rgba(20,60,30,.25)'); }      // de petits sapins sur les crêtes
     if (P.city && h > 10 * k) { const b = Math.floor(v / 2.4); if (xo % 4 < 2) for (let yy = y0 + 3; yy < GY - 8; yy += 5) if (hsh(b * 3.7 + yy * 1.3 + (xo >> 2)) > .45) px(x, yy, 1, 2, '#F8E078'); } }
