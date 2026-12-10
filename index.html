@@ -181,7 +181,7 @@
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 19 h 40</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 19 h 45</div>
 </div>
 <script>
 "use strict";
@@ -2244,8 +2244,9 @@ CEB.st.unl = CEB.st.unl.filter(i => ![8, 10].includes(i));
 const cebSave = () => { try { localStorage.setItem(CEBK, JSON.stringify(CEB.st)); } catch (e) {} };
 const cebWS = i => { const s = CEB.st.w[i] || (CEB.st.w[i] = { cl: { S: 1 }, pos: 'S', lives: CEBVIES }); if (!cebG(i).N[s.pos]) { s.pos = 'S'; s.cl = { S: 1 }; } return s; };
 const cebPz = (w, id) => cebPzR(w, id);
-const cebVis = (w, id) => cebG(w).N[id][2] !== 'secret';      // plus de passage secret : le monde spécial s'ouvre avec toutes les pièces du monde      // le passage secret n'apparaît qu'une fois la case d'avant réussie
-const cebOpen = (w, id) => cebVis(w, id) && (!!cebWS(w).cl[id] || cebG(w).P[id].some(p => cebWS(w).cl[p]));
+const cebVis = (w, id) => { const G = cebG(w); return G.N[id][2] !== 'secret' || !!(CEBW[w].sec && (cebWS(w).cl[id] || G.P[id].some(p => cebWS(w).cl[p]))); };      // le passage secret n'apparaît qu'une fois la case d'avant réussie ; pour l'ouvrir, on donne des pièces (si on veut)      // le passage secret n'apparaît qu'une fois la case d'avant réussie
+const cebOpen = (w, id) => cebVis(w, id) && (!!cebWS(w).cl[id] || cebG(w).P[id].some(p => cebWS(w).cl[p])) && (cebG(w).N[id][2] !== 'secret' || !!(CEB.st.paid || {})[w]);
+const cebNear = (w, id) => cebVis(w, id) && cebG(w).P[id].some(p => cebWS(w).cl[p]);
 // ---- partie au hasard (une fois tous les mondes finis) : chaque case reçoit un nouveau compte, tiré au sort avec la même difficulté, et vérifié
 const CEBD = [[[1, 1, 1, 2, 2, 2, 2], 2, 2, 1, 2], [[2, 2, 3, 3, 3, 3, 3], 4, 3, 2, 3], [[3, 3, 4, 4, 4, 4, 4], 5, 4, 3, 4], [[4, 4, 5, 5, 5, 6, 6], 6, 5, 4, 5],
   [[5, 6, 6, 6, 7, 7, 7], 7, 6, 6, 6], [[6, 7, 7, 7, 8, 8, 8], 8, 7, 7, 7], [[4, 5, 5, 6, 6, 7, 7], 7, 6, 5, 6], [[6, 7, 7, 8, 8, 8, 8], 8, 8, 7, 7], [[2, 3, 3, 4, 4, 5, 5]], [[5, 5, 6, 6, 7, 7, 7]], [[6, 7, 7, 8, 8, 8, 8]]];
@@ -2691,8 +2692,12 @@ function cebEarn(w, id) { const g = CEB.st.got = CEB.st.got || {}, k = w + ':' +
 function cebWCoins(w) { const G = cebG(w), g = CEB.st.got || {}; let got = 0, max = 0;      // les pièces du monde : une par case, plus celles des zones aux pièces
   for (const id in G.N) { const kd = G.N[id][2]; if (kd === 'start' || kd === 'secret') continue; max++; if (g[w + ':' + id]) got++; if (kd === 'coin') { max += cebCoinPz(w, id).coins.length; got += cebBest(w, id); } }
   return [got, max]; }
-function cebSecChk() { const sec = CEBW[CEB.w].sec, n = sec && CEBSEC[sec]; if (n === undefined || n === null || CEB.st.unl.includes(n)) return; const [g, m] = cebWCoins(CEB.w); if (g < m) return;
-  CEB.st.unl.push(n); cebMsg('Toutes les pièces du monde : un monde s\'ouvre !', true); [1047, 1319, 1568, 2093].forEach((f, k) => beep(f, .12, .05, 1 + k * .1, 'square')); }
+const cebPrice = w => cebWCoins(w)[1];      // le prix du passage secret : autant de pièces que le monde en contient
+function cebPay(w, id) {      // première touche : le prix s'affiche ; seconde touche : on donne les pièces (ou on fait autre chose)
+  const p = cebPrice(w), have = CEB.st.coins || 0;
+  if (have < p) { beep(220, .12, .05); cebMsg('Passage secret : il faut ' + p + ' pièces (tu en as ' + have + ')', false); CEB.msgT = performance.now() + 2600; CEB.payAsk = null; return; }
+  if (CEB.payAsk !== w + id) { CEB.payAsk = w + id; beep(988, .06, .04, 0, 'triangle'); cebMsg('Donner ' + p + ' pièces ? Touche encore pour ouvrir', true); CEB.msgT = performance.now() + 3500; return; }
+  CEB.payAsk = null; CEB.st.coins = have - p; (CEB.st.paid = CEB.st.paid || {})[w] = 1; cebSave(); cebMsg('Passage secret ouvert !', true); CEB.msgT = performance.now() + 2200; [784, 988, 1175, 1568].forEach((f, k) => beep(f, .08, .05, k * .08, 'square')); }
 const cebBest = (w, id) => (CEB.st.cb || {})[w + id] || 0;
 const cebCoinDone = (w, id) => cebG(w).N[id][2] === 'coin' && cebBest(w, id) >= cebCoinPz(w, id).coins.length;
 function cebPadMode(on) { const b = $('cmap'); if (on) $('pad').insertBefore(b, $('pad').querySelector('[data-k="("]')); else $('cpad').insertBefore(b, $('clv')); document.body.classList.toggle('cebcoin', on); }
@@ -2755,9 +2760,9 @@ function cebJudge(v) {      // le véhicule est arrivé : a-t-on trouvé le nomb
   if (CEB.coin) { const S = cebWS(CEB.w), id = CEB.node, n = CEB.coin.c.length, got = CEB.coin.c.filter(c => c.st >= 2).length, key = CEB.w + id; CEB.judged = true; CEB.ok = Math.abs(v - CEB.cur[0]) < 1e-9; CEB.backT = performance.now() + 3200;
     if (!CEB.ok) return cebLose('Arrivée manquée : tu trouves ' + lab(v));
     const cb = CEB.st.cb = CEB.st.cb || {}, extra = Math.max(0, got - (cb[key] || 0)), gain = extra + cebEarn(CEB.w, id); cb[key] = Math.max(cb[key] || 0, got); S.cl[id] = 1; CEB.st.coins = (CEB.st.coins || 0) + extra;
-    cebMsg(got === n ? 'Toutes les pièces ! +' + gain : got + ' pièce' + (got > 1 ? 's' : '') + ' sur ' + n + (gain ? ' · +' + gain : ''), got === n); [523, 659, 784, 1047].forEach((f, k) => beep(f, .12, .05, .2 + k * .12, 'triangle')); cebSecChk(); cebSave(); return; }
+    cebMsg(got === n ? 'Toutes les pièces ! +' + gain : got + ' pièce' + (got > 1 ? 's' : '') + ' sur ' + n + (gain ? ' · +' + gain : ''), got === n); [523, 659, 784, 1047].forEach((f, k) => beep(f, .12, .05, .2 + k * .12, 'triangle')); cebSave(); return; }
   if (CEB.pred) { const S = cebWS(CEB.w), g = CEB.pred.guess; CEB.judged = true; CEB.ok = g === Math.round(v); CEB.backT = performance.now() + 3000;
-    if (CEB.ok) { cebEarn(CEB.w, CEB.node); S.cl[CEB.node] = 1; CEB.heart = { v: Math.round(v), t: T, st: 0 }; CEB.backT = performance.now() + 4200; cebMsg('Bien vu : ' + lab(Math.round(v)) + ' !', true); [523, 659, 784, 1047].forEach((f, n) => beep(f, .12, .05, .2 + n * .12, 'triangle')); cebSecChk(); cebSave(); }
+    if (CEB.ok) { cebEarn(CEB.w, CEB.node); S.cl[CEB.node] = 1; CEB.heart = { v: Math.round(v), t: T, st: 0 }; CEB.backT = performance.now() + 4200; cebMsg('Bien vu : ' + lab(Math.round(v)) + ' !', true); [523, 659, 784, 1047].forEach((f, n) => beep(f, .12, .05, .2 + n * .12, 'triangle')); cebSave(); }
     else cebLose('Raté : c\'était ' + lab(Math.round(v)) + ', tu avais dit ' + lab(g));
     return; }
   const t = CEB.cur[0], S = cebWS(CEB.w), id = CEB.node, kind = cebG(CEB.w).N[id][2]; CEB.judged = true; CEB.ok = Math.abs(v - t) < 1e-9;
@@ -2765,7 +2770,7 @@ function cebJudge(v) {      // le véhicule est arrivé : a-t-on trouvé le nomb
     if (kind === 'bonus') { S.lives = Math.min(9, S.lives + 1); txt += ' +1 vie'; }
     if (kind === 'secret') { const n = CEBSEC[CEBW[CEB.w].sec]; if (!CEB.st.unl.includes(n)) CEB.st.unl.push(n); txt = 'Passage secret : un monde se débloque !'; }
     if (kind === 'end') { CEB.st.done[CEB.w] = 1; if (CEB.w < 5 && !CEB.st.unl.includes(CEB.w + 1)) CEB.st.unl.push(CEB.w + 1); txt = 'Monde terminé !'; }
-    cebMsg(txt, true); [523, 659, 784, 1047].forEach((f, n) => beep(f, .12, .05, .35 + n * .12, 'triangle')); CEB.backT = performance.now() + 2800; cebSecChk(); cebSave(); return; }
+    cebMsg(txt, true); [523, 659, 784, 1047].forEach((f, n) => beep(f, .12, .05, .35 + n * .12, 'triangle')); CEB.backT = performance.now() + 2800; cebSave(); return; }
   const d = lab(Math.abs(t - v)), why = 'Tu trouves ' + labR(v).replace('\\', '/') + (v > t ? ' : ' + d + ' de trop' : ' : il manque ' + d);
   if (kind === 'trapR') { const P = cebG(CEB.w).P, back = k => P[k].find(p => S.cl[p] && p !== 'S'); let k = id; for (let n = 0; n < 2; n++) { const b = back(k); if (!b) break; delete S.cl[b]; k = b; } S.pos = P[k].find(p => S.cl[p]) || 'S'; cebLose('Piège : tu recules de 2 cases'); CEB.backT = performance.now() + 2800; }
   else cebLose(why);
@@ -2869,6 +2874,8 @@ function cebDraw() {
     if (kind === 'n') num++;
     if (kind === 'start') { disc(x, y, 6, BLACK); disc(x, y, 4, '#FCFCFC'); disc(x, y, 2, '#F83800'); continue; }      // le point de départ, comme le 0 de la droite
     if (kind === 'end') { const e = CEBEND[w]; if (!e) cebLight(x, y, cl ? '#58D858' : op ? '#F83800' : '#7C7C7C', !!cl || hot); else { const sp = Array.isArray(e) ? e[((T * 3) | 0) % e.length] : e, sc = 2; if (hot) disc(x, y, 12, '#FCFCFC'); ctx.drawImage(sp.c, x - sp.w * sc / 2, y - sp.h * sc + 6, sp.w * sc, sp.h * sc); if (cl) { px(x + 8, y - 4, 2, 2, BLACK); px(x + 10, y - 6, 2, 2, BLACK); px(x + 6, y - 6, 2, 2, BLACK); } } continue; }
+    if (kind === 'secret' && !op) { const ask = CEB.payAsk === w + id && blink; cebPanel(x, y, ask ? '#FCFCFC' : '#B870F8'); px(x - 3, y - 1, 7, 5, BLACK); px(x - 2, y - 4, 1, 3, BLACK); px(x + 2, y - 4, 1, 3, BLACK); px(x - 1, y - 5, 3, 1, BLACK); px(x, y + 1, 1, 2, '#B870F8');      // un cadenas, et le prix en pièces
+      const t = String(cebPrice(w)), wd = tw(t) + 9; px(x - wd / 2 - 1, y + 8, wd + 2, 9, BLACK); cebCoinPx(Math.round(x - wd / 2 + 3), y + 12, 2, 0); text(t, Math.round(x - wd / 2 + 8), y + 10, '#F8D800', 1, false); continue; }
     if (kind === 'coin' && op) { const full = cebCoinDone(w, id); cebPanel(x, y, full ? CG : hot ? '#FCFCFC' : cl ? '#F8D800' : '#F8B800'); cebCoinPx(x, y, 4, full ? 0 : T * 3); if (cl && !full) { const n = cebCoinPz(w, id).coins.length, b = cebBest(w, id), x0 = x - n * 2; px(x0 - 1, y + 8, n * 4 + 1, 4, BLACK); for (let i = 0; i < n; i++) px(x0 + i * 4, y + 9, 3, 2, i < b ? '#F8D800' : '#5C5C5C'); } continue; }
     if (cl) { cebPanel(x, y, CG); px(x - 4, y, 2, 2, BLACK); px(x - 2, y + 2, 2, 2, BLACK); px(x, y, 2, 2, BLACK); px(x + 2, y - 2, 2, 2, BLACK); continue; }
     const fill = !op ? '#7C7C7C' : hot ? '#FCFCFC' : { n: '#F8B800', short: '#F8D800', bonus: '#F878B8', trapT: '#F83800', trapR: '#F87800', secret: '#B870F8', pred: '#F878B8', coin: '#F8D800' }[kind];
@@ -2883,8 +2890,6 @@ function cebDraw() {
   let vx, vy; const m = CEB.mv; if (m) { const a = m.pts[m.i], b = m.pts[Math.min(m.i + 1, m.pts.length - 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; vx = a[0] + (b[0] - a[0]) * Math.min(1, m.t / L); vy = a[1] + (b[1] - a[1]) * Math.min(1, m.t / L); } else [vx, vy] = cebP(S.pos);
   cebVeh(Wd.veh, vx, vy - 15 + Math.round(m ? Math.sin(T * 18) : Math.sin(T * 3)), 18);
   px(0, 0, W, 22, '#000'); text((w < 6 ? String(w + 1) : '*') + ' ' + nm, 6, 8, WHITE); cebHud(S.lives);
-  if (Wd.sec && CEBSEC[Wd.sec] !== undefined) { const [g, m] = cebWCoins(w), a = String(g), b = String(m), x = 12 + tw((w < 6 ? '1 ' : '* ') + nm) + 10, op = CEB.st.unl.includes(CEBSEC[Wd.sec]);      // les pièces du monde : toutes = un monde spécial s'ouvre
-    cebCoinPx(x, 11, 3, 0, op ? null : ['#C8A048', '#E8D8A0', '#8C6C2C']); text(a, x + 6, 8, op ? CG : '#F8D800'); const sx = x + 6 + tw(a) + 2; for (let i = 0; i < 6; i++) px(sx + (i >> 1), 13 - i, 1, 1, '#A8A8A8'); text(b, sx + 6, 8, op ? CG : '#A8A8A8'); }
 }
 function cebClick(e) {
   const r = cv.getBoundingClientRect(), t = matchMedia('(orientation: portrait) and (max-width: 700px)').matches;
@@ -2894,7 +2899,8 @@ function cebClick(e) {
       if (!CEB.st.unl.includes(i)) { beep(220, .12, .05); return; } CEB.w = i; CEB.mv = null; beep(988, .06, .04, 0, 'triangle'); cebView('path'); return; } return; }
   if (CEB.mv) return; const w = CEB.w, S = cebWS(w);
   const G = cebG(w); for (const id in G.N) { if (!cebVis(w, id) || Math.hypot(x - cebP(id)[0], y - cebP(id)[1]) > 12) continue;
-    if (!cebOpen(w, id)) { beep(220, .12, .05); return; }
+    if (G.N[id][2] === 'secret' && !cebOpen(w, id) && cebNear(w, id)) return cebPay(w, id);
+    CEB.payAsk = null; if (!cebOpen(w, id)) { beep(220, .12, .05); return; }
     if (id === S.pos) { if (!S.cl[id] || G.N[id][2] === 'coin' && !cebCoinDone(w, id)) cebPlay(id); return; }
     // le véhicule suit le chemin, en passant par les cases déjà réussies
     const prev = { [S.pos]: null }, q = [S.pos], nb = k => [...G.N[k][3], ...G.P[k]].filter(n => cebVis(w, n) && (S.cl[n] || n === id));
