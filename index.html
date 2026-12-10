@@ -182,7 +182,7 @@
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
   <button class="wide" id="m-hz">Affichage : vertical ⇅</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 23 h 00</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 23 h 10</div>
 </div>
 <script>
 "use strict";
@@ -1392,7 +1392,7 @@ function drawAxis() {
   let cOff = null;
   if (CEB.on && CEB.cur && !dp) { if (shown && !CEB.judged && !CEB.backT && cs.phase === 'end' && cs.expr) cebJudge(endPos());
     if (CEB.coin) for (const c of CEB.coin.c) big.push({ v: c.v - AOX, col: c.st === 3 ? '#A8A8A8' : '#F8D800' });
-    if (CEB.pred) { if (CEB.pred.guess != null) big.push({ v: CEB.pred.guess - AOX, col: blinkR ? '#F8D800' : '#F8B800' }); } else {
+    if (CEB.pred) { if (CEB.pred.guess != null) big.push({ v: CEB.pred.guess - AOX, col: blinkR ? '#F8D800' : '#F8B800' }); } else if (!CEB.coin) {
     const tv = CEB.cur[0] - AOX, yt = syR(tv), col = CEB.ok ? (blinkR ? '#F8D800' : CG) : CG;      /* le nombre visé, en vert ; il clignote en or quand le compte est bon */
     if (yt >= HUD + 10 && yt <= H - 10) { for (let k = big.length - 1; k >= 0; k--) if (big[k].v === tv && CEB.ok) big.splice(k, 1); big.push({ v: tv, col }); } else cOff = { s: lab(tv), up: yt < HUD + 10, col }; } }
   const near = y => big.some(g => Math.abs(syR(g.v) - y) < (HZT ? labW(g.v) / 2 + 11 : sc === 2 ? 14 : Number.isInteger(g.v) ? 1 : frac(g.v) ? 0 : 9));
@@ -3302,7 +3302,7 @@ function cebPlay(id) {      // on entre dans une case : son compte s'affiche
     cs.expr = null; calcClear(); resetView(); cebView('level'); setSkin(CEB.w); cs.toks = P.toks.map(q => Object.assign({}, q)); CEB.pred = { val: P.val, guess: null }; document.body.classList.add('cebpred');
     cebMsg('Où va-t-il s\'arrêter ? Touche la droite', true); CEB.msgT = 0; sizeCalc(true); beep(1319, .08, .04, 0, 'triangle'); return; }
   if (cebG(CEB.w).N[id][2] === 'coin') { const P = cebCoinPz(CEB.w, id); CEB.node = id; CEB.cur = [P.arr, []]; CEB.judged = false; CEB.ok = false; CEB.backT = 0; CEB.tLeft = 0;
-    cs.expr = null; calcClear(); resetView(); cebView('level'); setSkin(CEB.w); cebPadMode(true); CEB.coin = { c: P.coins.map((v, i) => ({ v, ci: i, st: 0 })) }; { const vs = [...P.coins, P.arr], n = vs.length - 1; let ups = 0; for (let i = 1; i < vs.length; i++) if (vs[i] > vs[i - 1]) ups++; const plus = (ups + 1 + (Math.abs(vs.reduce((q, v) => q + v, 0)) % n)) % (n + 1); CEB.coin.bud = { '+': plus, '-': n - plus }; }      // un nombre imposé de « + » et de « − », jamais celui des montées et des descentes : il faut donc aussi des nombres négatifs
+    cs.expr = null; calcClear(); resetView(); cebView('level'); setSkin(CEB.w); cebPadMode(true); CEB.coin = { c: P.coins.map((v, i) => ({ v, ci: i, st: 0 })) }; { const vs = [...P.coins], n = vs.length - 1; let ups = 0; for (let i = 1; i < vs.length; i++) if (vs[i] > vs[i - 1]) ups++; const plus = (ups + 1 + (Math.abs(vs.reduce((q, v) => q + v, 0)) % n)) % (n + 1); CEB.coin.bud = { '+': plus, '-': n - plus }; }      // un nombre imposé de « + » et de « − », jamais celui des montées et des descentes : il faut donc aussi des nombres négatifs
     const vs = [0, P.arr, ...P.coins], lo = Math.min(...vs), hi = Math.max(...vs); while ((hi - lo + 3) * UT > H - HUD - 16 && zi < 8) zoom(1); pan = (lo + hi) / 2;
     cebMsg(P.coins.length + ' pièces : ' + CEB.coin.bud['+'] + ' fois +, ' + CEB.coin.bud['-'] + ' fois −', true); CEB.msgT = performance.now() + 4000; sizeCalc(true); beep(1319, .08, .04, 0, 'triangle'); return; }
   const pz = cebPz(CEB.w, id); CEB.node = id; CEB.cur = pz; CEB.judged = false; CEB.ok = false; CEB.backT = 0;
@@ -3318,9 +3318,9 @@ function cebLose(txt) {      // une vie perdue ; plus de vies : on recommence le
   else cebMsg(txt + ' · −1 vie', false);
   cebSave(); }
 function cebJudge(v) {      // le véhicule est arrivé : a-t-on trouvé le nombre visé ?
-  if (CEB.coin) { const S = cebWS(CEB.w), id = CEB.node, n = CEB.coin.c.length, got = CEB.coin.c.filter(c => c.st >= 2).length, key = CEB.w + id; CEB.judged = true; CEB.ok = Math.abs(v - CEB.cur[0]) < 1e-9; CEB.backT = performance.now() + 3200;
+  if (CEB.coin) { const S = cebWS(CEB.w), id = CEB.node, n = CEB.coin.c.length, got = CEB.coin.c.filter(c => c.st >= 2).length, key = CEB.w + id; CEB.judged = true; CEB.ok = got === n; CEB.backT = performance.now() + 3200;      // pas de nombre d'arrivée : il faut seulement ramasser toutes les pièces
     const cb = CEB.st.cb = CEB.st.cb || {}, extra = Math.max(0, got - (cb[key] || 0));
-    if (!CEB.ok) { cb[key] = Math.max(cb[key] || 0, got); CEB.st.coins = (CEB.st.coins || 0) + extra; return cebLose('Arrivée manquée' + (extra ? ' · +' + extra + ' pièce' + (extra > 1 ? 's' : '') + ' gardée' + (extra > 1 ? 's' : '') : '')); }      // les pièces ramassées sont gagnées, même si l'on manque l'arrivée
+    if (!CEB.ok) { cb[key] = Math.max(cb[key] || 0, got); CEB.st.coins = (CEB.st.coins || 0) + extra; return cebLose(got + ' pièce' + (got > 1 ? 's' : '') + ' sur ' + n + (extra ? ' · +' + extra + ' pièce' + (extra > 1 ? 's' : '') + ' gardée' + (extra > 1 ? 's' : '') : '')); }      // les pièces ramassées sont gagnées, même si l'on manque l'arrivée
     const gain = extra + cebEarn(CEB.w, id); cb[key] = Math.max(cb[key] || 0, got); S.cl[id] = 1; CEB.st.coins = (CEB.st.coins || 0) + extra;
     cebMsg(got === n ? 'Toutes les pièces ! +' + gain : got + ' pièce' + (got > 1 ? 's' : '') + ' sur ' + n + (gain ? ' · +' + gain : ''), got === n); [523, 659, 784, 1047].forEach((f, k) => beep(f, .12, .05, .2 + k * .12, 'triangle')); cebSave(); return; }
   if (CEB.pred) { const S = cebWS(CEB.w), g = CEB.pred.guess; CEB.judged = true; CEB.ok = g === Math.round(v); CEB.backT = performance.now() + 3000;
