@@ -184,9 +184,8 @@
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">OpDivers</button>
-  <div class="mopt"><button id="m-hz">Horizontal ⇄</button><button id="m-dl">Télécharger ⤓</button></div>
-  <div id="m-dlmsg" style="display:none;font-size:11px;line-height:1.35;padding:4px 6px;text-align:center"></div>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 17 h 30<span id="devtag"></span></div>
+  <div class="mopt"><button id="m-hz">Horizontal ⇄</button><button id="m-dl">Installer ⤓</button></div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 17 h 45<span id="devtag"></span></div>
 </div>
 <script>
 "use strict";
@@ -4731,13 +4730,11 @@ setMode('sum'); refresh(); setHZ(HZ); requestAnimationFrame(frame);
 // accès pour les tests
 window.__op = { get state() { return { a, b, pos, done, form, U, running: !!run }; }, setAB, play, zoom, setMode, calcKey };
 // le bouton « Télécharger » : l'installation proposée par le navigateur quand il sait le faire ; sinon, la marche à suivre
-{ let ask = null; const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, msg = t => { const m = $('m-dlmsg'); m.textContent = t; m.style.display = t ? 'block' : 'none'; };
-  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; });
-  addEventListener('appinstalled', () => { ask = null; msg('Application installée.'); });
-  $('m-dl').onclick = () => { if (standalone()) return msg('L\'application est déjà installée : tu es dedans.');
-    if (ask) { const a = ask; ask = null; a.prompt(); a.userChoice.then(r => msg(r.outcome === 'accepted' ? 'Installation en cours…' : '')).catch(() => {}); return; }
-    if (/iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return msg('Sur iPhone ou iPad : touche le bouton Partager de Safari, puis « Sur l\'écran d\'accueil ».');
-    msg('Téléchargement…'); fetch('index.html', { cache: 'no-cache' }).then(r => r.blob()).catch(() => new Blob(['<!DOCTYPE html>\n' + document.documentElement.outerHTML], { type: 'text/html' })).then(bl => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bl], { type: 'text/html' })); a.download = DEV ? 'Opdivers-DEV.html' : 'Opdivers.html'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); msg('Jeu téléchargé : ouvre le fichier ' + a.download + ' pour jouer, même sans réseau.'); }); }; }      // pas d'installation possible ici : on télécharge le jeu lui-même, qui tient dans un seul fichier
+{ let ask = null; const bt = $('m-dl'), standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, upd = () => { bt.style.display = standalone() ? 'none' : ''; bt.style.opacity = ask ? '1' : '.4'; };      // pas de message : le bouton est net quand l'installation est possible, pâle sinon, absent dans l'application installée
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; upd(); });
+  addEventListener('appinstalled', () => { ask = null; upd(); });
+  bt.onclick = () => { if (!ask) return; const a = ask; ask = null; upd(); a.prompt(); a.userChoice.then(r => { if (r.outcome !== 'accepted') { ask = a; upd(); } }).catch(() => {}); };
+  upd(); }
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));      /* installable comme une appli, et utilisable hors ligne */
 </script>
 </body>
