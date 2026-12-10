@@ -181,11 +181,11 @@
   <button class="wide" id="m-prod">Produit  a × b</button>
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
-  <button class="wide" id="m-ceb">Cap sur le nombre</button>
+  <button class="wide" id="m-ceb">OpDivers</button>
   <button class="wide" id="m-hz">Affichage : vertical ⇅</button>
   <button class="wide" id="m-dl">Télécharger</button>
   <div id="m-dlmsg" style="display:none;font-size:11px;line-height:1.35;padding:4px 6px;text-align:center"></div>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 14 h 55<span id="devtag"></span></div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 15 h 05<span id="devtag"></span></div>
 </div>
 <script>
 "use strict";
@@ -2311,7 +2311,7 @@ function hzErr() {      // une étape donnerait un nombre négatif : le calcul s
   hzE = { t: T }; run = null; segs = []; ends = []; drone.on = false; cs.wait = 0; done = false; beep(330, .15, .05); beep(220, .25, .05, .15);
   if (calc) cs.phase = 'end'; }
 function hzCheck() { if (!HZON() || hzE || !run) return; if (segs.some(q => q.to + ORG < -1e-9 || q.from + ORG < -1e-9) || (run.g && run.g.parts && run.g.noRot && run.g.parts.some(q => q.to + ORG < -1e-9))) hzErr(); }
-function setHZ(on) { HZ = on; try { localStorage.setItem('opdivers.hz', on ? '1' : '0'); } catch (e) {} document.body.classList.toggle('hz', on); $('m-hz').textContent = on ? 'Affichage : horizontal ⇄' : 'Affichage : vertical ⇅'; $('m-ceb').textContent = on ? 'Cap sur le monde' : 'Cap sur le nombre'; if (CEB.on) { CEB.hz = on; cebLoad(); cs.expr = null; calcClear(); resetView(); cebMsg(''); CEB.mv = null; CEB.coin = null; CEB.pred = null; cebPadMode(false); document.body.classList.remove('cebpred'); cebView('world'); setSkin(CEB.w); } hzE = null; a = clampA(a); b = clampB(b); if (typeof refresh === 'function') refresh(); reset(); }
+function setHZ(on) { HZ = on; try { localStorage.setItem('opdivers.hz', on ? '1' : '0'); } catch (e) {} document.body.classList.toggle('hz', on); $('m-hz').textContent = on ? 'Affichage : horizontal ⇄' : 'Affichage : vertical ⇅'; $('m-ceb').textContent = 'OpDivers'; if (CEB.on) { CEB.hz = on; cebLoad(); cs.expr = null; calcClear(); resetView(); cebMsg(''); CEB.mv = null; CEB.coin = null; CEB.pred = null; cebPadMode(false); document.body.classList.remove('cebpred'); cebView('world'); setSkin(CEB.w); } hzE = null; a = clampA(a); b = clampB(b); if (typeof refresh === 'function') refresh(); reset(); }
 // ---- « Cap sur le monde » : la même aventure à l'horizontale, sur une carte de la Terre à plat ; les mondes sont des terres et des îles, de la Nouvelle-Calédonie à l'Europe
 // (mêmes réseaux de cases, mêmes zones spéciales, vies et pièces ; une sauvegarde à part)
 const EARTHW = [{ name: 'NOUVELLE-CALEDONIE', veh: 'boat', bio: [BIO.mer, BIO.plage, BIO.foret, BIO.collines] }, { name: 'AUSTRALIE', veh: 'car', bio: [BIO.plage, BIO.plaine, BIO.ville, BIO.mer] }, { name: 'INDONESIE', veh: 'boat', bio: [BIO.mer, BIO.plage, BIO.foret] },
@@ -2448,7 +2448,7 @@ const CEBMOON = [[6, 3], [9, 4], [11, 8], [12, 10], [13, 1], [14, 0]], CEBGATE =
 const CEBOFF = [], CEBORD = [3, 4, 8, 10, 1, 0, 2, 7, 5], cebOrd = () => CEB.hz ? [0, 1, 2, 3, 4, 5] : CEBORD;      // l'ordre du voyage : Lagonia, Sablia, Zephyria, Aqualis, Selenia, Astralis, puis l'étoile
 const CG = '#58F898', CEBK = 'opdivers.ceb3', CEBVIES = 5, CEBTIME = [65, 70, 60, 90, 85, 55, 90, 55, 80, 85, 75, 80, 75, 70, 65];
 const CEBTH = [['#1C6CD0', '#3C8CF0', '#A8D8F8'], ['#08307C', '#14489C', '#3CBCFC'], ['#5C3418', '#7C4C2C', '#C89C6C'], ['#5CACF0', '#8CC8F8', '#FCFCFC'], ['#06061C', '#14143C', '#FCFCFC'], ['#300808', '#601810', '#F87800'], ['#06283C', '#0C4458', '#58D8B8'], ['#240838', '#401860', '#F8B8F8']];
-const CEBNAME = 'CAP SUR LE NOMBRE', CEBPOS = [[40, 214], [104, 232], [168, 212], [238, 178], [204, 116], [130, 92], [42, 140], [254, 62]], CEBLINK = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]], CEBSEC = { L6: 6, L9: 9, L11: 11, L12: 12, L13: 13, L14: 14 }, CEBSECL = [[1, 6, 'S1'], [4, 7, 'S2'], [2, 4, 'W5'], [0, 8, 'L1'], [3, 9, 'L2'], [5, 10, 'L3']];
+const CEBNAME = 'OPDIVERS', CEBPOS = [[40, 214], [104, 232], [168, 212], [238, 178], [204, 116], [130, 92], [42, 140], [254, 62]], CEBLINK = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]], CEBSEC = { L6: 6, L9: 9, L11: 11, L12: 12, L13: 13, L14: 14 }, CEBSECL = [[1, 6, 'S1'], [4, 7, 'S2'], [2, 4, 'W5'], [0, 8, 'L1'], [3, 9, 'L2'], [5, 10, 'L3']];
 // les cases d'un monde : [x, y, genre, cases suivantes]
 // chaque monde a son propre réseau de cases, avec plusieurs routes vers l'arrivée : des routes plus sûres mais plus longues, des raccourcis plus durs, des pièges à éviter ou non, des bonus dans des impasses, un passage secret
 // [colonne, rangée, genre] sur une grille de 6 × 5 ; les routes relient des cases voisines, dans le sens du voyage
