@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Opdivers</title>
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest" id="mf">
+<script>if (/[?&]dev\b/.test(location.search)) { document.getElementById('mf').href = 'manifest-dev.webmanifest'; document.title = 'Opdivers DEV'; }</script>
 <meta name="theme-color" content="#20242C">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -182,7 +183,7 @@
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
   <button class="wide" id="m-hz">Affichage : vertical ⇅</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 13 h 30</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 13 h 50<span id="devtag"></span></div>
 </div>
 <script>
 "use strict";
@@ -2310,8 +2311,9 @@ const TOPE = [['#1C6CD0', '#3CA8E8', '#F8E8B8', '#4CB040', '#3C9434', 'palm'], [
   ['#2C5CC8', '#3C8CF0', '#F0DCA0', '#C8A848', '#B08C3C', 'cactus'], ['#2C5CC8', '#3C8CF0', '#E8E0B8', '#58B040', '#3C8C34', 'bird'], ['#2C5CC8', '#3C8CF0', '#F0E0C8', '#F8B8D0', '#58A848', 'bird'], ['#2C5CC8', '#3C8CF0', '#E8D8A0', '#3C9C4C', '#2C7C3C', 'palm'],
   null, ['#1C4C8C', '#3C7CC8', '#FCFCFC', '#D8E8F0', '#B8CCE0', 'bird'], null];
 const cebName = w => CEB.hz ? EARTHW[w].name : CEBW[w].name, cebVehOf = w => CEB.hz ? EARTHW[w].veh : CEBW[w].veh;
-const cebKey = () => CEB.hz ? 'opdivers.cem' : CEBK;
-function cebLoad() { let st = null; try { st = JSON.parse(localStorage.getItem(cebKey()) || 'null'); } catch (e) {} if (!st || !st.unl) st = { unl: [cebOrd()[0]], done: {}, w: {} }; CEB.st = st; if (!CEB.st.unl.includes(CEB.w)) CEB.w = cebOrd()[0]; }
+const DEV = /[?&]dev\b/.test(location.search); if (DEV) document.getElementById('devtag').textContent = ' · DEV';      // la version du développeur (adresse terminée par ?dev) : tout est ouvert, et la sauvegarde est à part
+const cebKey = () => (CEB.hz ? 'opdivers.cem' : CEBK) + (DEV ? '.dev' : '');
+function cebLoad() { let st = null; try { st = JSON.parse(localStorage.getItem(cebKey()) || 'null'); } catch (e) {} if (!st || !st.unl) st = { unl: [cebOrd()[0]], done: {}, w: {} }; if (DEV) for (let i = 0; i < (CEB.hz ? 6 : CEBW.length); i++) if (!st.unl.includes(i)) st.unl.push(i); CEB.st = st; if (!CEB.st.unl.includes(CEB.w)) CEB.w = cebOrd()[0]; }
 let EMAPC = null;
 function cemMapImg() { if (EMAPC) return EMAPC; const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), m = (cx, cy) => (EMASK[cy] || '')[cx] === '#' ? 1 : 0;
   const lv = (x, y) => { const fx = x / 6 - .5, fy = (y - EY0) / 6 - .5, x0 = Math.floor(fx), y0 = Math.floor(fy), a = fx - x0, b = fy - y0; return m(x0, y0) * (1 - a) * (1 - b) + m(x0 + 1, y0) * a * (1 - b) + m(x0, y0 + 1) * (1 - a) * b + m(x0 + 1, y0 + 1) * a * b + (fbm(x * .11, y * .11) - .5) * .5; };
@@ -2470,14 +2472,15 @@ function cebG(w) {      // le réseau du monde w : positions, genres, suivantes,
   const dep = { S: 0 }, q = ['S']; while (q.length) { const k = q.shift(); for (const n of N[k][3]) if (!(n in dep)) { dep[n] = dep[k] + 1; q.push(n); } }
   return CEBGC[w] = { N, P, dep }; }
 const CEB = { on: false, view: 'world', w: 0, node: null, cur: null, judged: false, ok: false, mv: null, backT: 0, msgT: 0, tLeft: 0, st: null };
-try { CEB.st = JSON.parse(localStorage.getItem(CEBK) || 'null'); } catch (e) {}
+try { CEB.st = JSON.parse(localStorage.getItem(CEBK + (DEV ? '.dev' : '')) || 'null'); } catch (e) {}
 if (!CEB.st || !CEB.st.unl) CEB.st = { unl: [CEBORD[0]], done: {}, w: {} };
+if (DEV) for (let i = 0; i < CEBW.length; i++) if (!CEB.st.unl.includes(i)) CEB.st.unl.push(i);
 if (!CEB.st.unl.includes(CEB.w)) CEB.w = CEBORD[0];
-const cebSave = () => { try { localStorage.setItem(CEB.hz ? 'opdivers.cem' : CEBK, JSON.stringify(CEB.st)); } catch (e) {} };
+const cebSave = () => { try { localStorage.setItem(cebKey(), JSON.stringify(CEB.st)); } catch (e) {} };
 const cebWS = i => { const s = CEB.st.w[i] || (CEB.st.w[i] = { cl: { S: 1 }, pos: 'S', lives: CEBVIES }); if (!cebG(i).N[s.pos]) { s.pos = 'S'; s.cl = { S: 1 }; } return s; };
 const cebPz = (w, id) => cebPzR(w, id);
-const cebVis = (w, id) => { const G = cebG(w); return G.N[id][2] !== 'secret' || !!(CEBW[w].sec && (cebWS(w).cl[id] || G.P[id].some(p => cebWS(w).cl[p]))); };      // le passage secret n'apparaît qu'une fois la case d'avant réussie ; pour l'ouvrir, on donne des pièces (si on veut)      // le passage secret n'apparaît qu'une fois la case d'avant réussie
-const cebOpen = (w, id) => cebVis(w, id) && (!!cebWS(w).cl[id] || cebG(w).P[id].some(p => cebWS(w).cl[p])) && (cebG(w).N[id][2] !== 'secret' || !!(CEB.st.paid || {})[w]);
+const cebVis = (w, id) => { const G = cebG(w); return G.N[id][2] !== 'secret' || !!(CEBW[w].sec && (DEV || cebWS(w).cl[id] || G.P[id].some(p => cebWS(w).cl[p]))); };      // le passage secret n'apparaît qu'une fois la case d'avant réussie ; pour l'ouvrir, on donne des pièces (si on veut)      // le passage secret n'apparaît qu'une fois la case d'avant réussie
+const cebOpen = (w, id) => cebVis(w, id) && (DEV || !!cebWS(w).cl[id] || cebG(w).P[id].some(p => cebWS(w).cl[p])) && (cebG(w).N[id][2] !== 'secret' || !!(CEB.st.paid || {})[w]);
 const cebNear = (w, id) => cebVis(w, id) && cebG(w).P[id].some(p => cebWS(w).cl[p]);
 // ---- partie au hasard (une fois tous les mondes finis) : chaque case reçoit un nouveau compte, tiré au sort avec la même difficulté, et vérifié
 const CEBDH = [[[1, 1, 1, 2, 2, 2, 2]], [[2, 2, 3, 3, 3, 3, 3]], [[3, 3, 4, 4, 4, 4, 4]], [[4, 4, 5, 5, 5, 6, 6]], [[5, 6, 6, 6, 7, 7, 7]], [[6, 7, 7, 7, 8, 8, 8]]], CEBTIMEH = [90, 80, 75, 70, 60, 55];      // « Cap sur le monde » garde sa progression
