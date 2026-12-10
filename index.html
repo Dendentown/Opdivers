@@ -182,7 +182,7 @@
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
   <button class="wide" id="m-hz">Affichage : vertical ⇅</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 20 h 40</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 21 h 00</div>
 </div>
 <script>
 "use strict";
@@ -190,7 +190,7 @@
 const W = 288, H = 270, HUD = 0, CY = 135, AX0 = 82, VX0 = AX0 + 32;      // la droite graduée est plus à gauche qu'au début (104), pour laisser de la place à droite
 const LS = AX0 / 104;      // les scènes de gauche (île, tombant, volcan, cheminée de lave) sont resserrées d'autant
 let AX = AX0, VX = VX0, axF = AX0, vxF = VX0;   // la droite graduée et le véhicule peuvent se décaler pour laisser la place aux flèches
-const CX = ci => AX + 13 + 11 * ci;             // abscisse d'une colonne de flèches
+const CX = ci => AX + (HZON() ? 42 : 13) + 11 * ci;             // abscisse d'une colonne de flèches
 let ORG = 0, baseCi = 0;                        // sous-programme : origine déplacée sur le véhicule figé, première colonne libre
 const BUB = '#58F898';      // la bulle des drones : toujours ce vert, pour trancher sur les couleurs des crochets
 const LV = ['#A878FC', '#FC74B4', '#FCA044', '#3CBCFC', '#4CDC48', '#FC7C5C'], lvCol = d => cs.stack[d - 1].c;   // une couleur par sous-programme, pour ne pas les confondre
@@ -206,6 +206,13 @@ const MAXT = 999;                      // termes entre -999 et +999
 const ZL = 70 - (104 - AX0), ZR = 184 - (104 - AX0);               // couloir réservé à la droite, aux flèches et au véhicule
 const C1 = '#F83800', C2 = '#F8B800', CR = '#B8F818', WHITE = '#FCFCFC', BLACK = '#000000';
 const cv = document.getElementById('c'); let ctx = cv.getContext('2d');
+// affichage horizontal : tout le premier plan (droite graduée, flèches, véhicule, drones) est dessiné par le même code qu'à la verticale, à travers un retournement (ce qui était à droite de la droite passe au-dessus, ce qui montait part vers la droite) ; les dessins et les textes sont remis à l'endroit un par un
+let HZT = false;
+function hzUp(cx, cy, fn) { if (!HZT) return fn(); cx = Math.round(cx); cy = Math.round(cy); ctx.save(); ctx.translate(cx, cy); ctx.transform(0, -1, -1, 0, 0, 0); ctx.translate(-cx, -cy); HZT = false; try { fn(); } finally { HZT = true; ctx.restore(); } }
+function hzScreen(fn) { if (!HZT) return fn(); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); HZT = false; try { fn(); } finally { HZT = true; ctx.restore(); } }
+{ const di = CanvasRenderingContext2D.prototype.drawImage; ctx.drawImage = function (img, ...a) { if (!HZT) return di.call(this, img, ...a);
+    let dx, dy, dw, dh; if (a.length === 2) { [dx, dy] = a; dw = img.width; dh = img.height; } else if (a.length === 4) [dx, dy, dw, dh] = a; else [, , , , dx, dy, dw, dh] = a;
+    let cx = dx + dw / 2, cy = dy + dh / 2; if ((cx + cy) % 1) cx += .5; this.save(); this.translate(cx, cy); this.transform(0, -1, -1, 0, 0, 0); this.translate(-cx, -cy); di.call(this, img, ...a); this.restore(); }; }
 ctx.imageSmoothingEnabled = false;
 const cc = document.getElementById('calc'), cx = cc.getContext('2d');
 const wc = document.getElementById('wins'), wx = wc.getContext('2d');
@@ -675,6 +682,7 @@ const FONT = {
  'A':".###.#...##...#######...##...##...#", 'B':"####.#...##...#####.#...##...#####.", 'C':".###.#...##....#....#....#...#.###.", 'D':"####.#...##...##...##...##...#####.", 'E':"######....#....####.#....#....#####", 'F':"######....#....####.#....#....#....", 'G':".###.#...##....#.####...##...#.####", 'H':"#...##...##...#######...##...##...#", 'I':".###...#....#....#....#....#...###.", 'J':"..###...#....#....#....#.#..#..##..", 'K':"#...##..#.#.#..##...#.#..#..#.#...#", 'L':"#....#....#....#....#....#....#####", 'M':"#...###.###.#.##.#.##...##...##...#", 'N':"#...##...###..##.#.##..###...##...#", 'O':".###.#...##...##...##...##...#.###.", 'P':"####.#...##...#####.#....#....#....", 'Q':".###.#...##...##...##.#.##..#..##.#", 'R':"####.#...##...#####.#.#..#..#.#...#", 'S':".#####....#.....###.....#....#####.", 'T':"#####..#....#....#....#....#....#..", 'U':"#...##...##...##...##...##...#.###.", 'V':"#...##...##...##...##...#.#.#...#..", 'W':"#...##...##...##.#.##.#.##.#.#.#.#.", 'X':"#...##...#.#.#...#...#.#.#...##...#", 'Y':"#...##...#.#.#...#....#....#....#..", 'Z':"#####....#...#...#...#...#....#####", '!':"..#....#....#....#....#.........#..", ':':".......#..............#............", '*':"..#..#.#.#.###.#####.###.#.#.#..#..",
  '?':".###.#...#....#...#...#.........#..", '/':".......#.......#####.......#.......", ' ':"..................................." };
 function glyphs(str, x, y, col, sc, c = ctx) {
+  if (HZT && c === ctx) return hzUp(x + (str.length * 6 * sc - sc) / 2, y + 3.5 * sc, () => glyphs(str, x, y, col, sc, c));
   c.fillStyle = col;
   for (const ch of str) {
     const g = FONT[ch];
@@ -1344,25 +1352,26 @@ const FRSH = 21, fracW = f => (f[0] < 0 ? 6 : 0) + Math.max(String(Math.abs(f[0]
 const labW = v => { const f = frac(v); return f ? fracW(f) + FRSH : tw(lab(v)); };
 function fracBox(f, y, col) { const a = String(Math.abs(f[0])), b = String(f[1]), n = Math.max(a.length, b.length), wd = n * 6 - 1, w = fracW(f), x = AX - 9 - FRSH - w, gy = y - 9;
   ctx.fillStyle = BLACK; ctx.fillRect(x + w + 3, y - 1, AX - (x + w + 3), 3); ctx.fillStyle = col; ctx.fillRect(x + w + 3, y, AX - (x + w + 3), 1);      // trait jusqu'à la droite graduée
-  ctx.fillStyle = BLACK; ctx.fillRect(x - 4, gy - 2, w + 8, 21); ctx.fillStyle = col; ctx.fillRect(x - 3, gy - 1, w + 6, 19);
+  hzUp(x + w / 2, y, () => { ctx.fillStyle = BLACK; ctx.fillRect(x - 4, gy - 2, w + 8, 21); ctx.fillStyle = col; ctx.fillRect(x - 3, gy - 1, w + 6, 19);
   const xd = x + (f[0] < 0 ? 6 : 0); if (f[0] < 0) glyphs('-', x, gy + 6, BLACK, 1);
-  glyphs(a, xd + ((wd - (a.length * 6 - 1)) >> 1), gy, BLACK, 1); ctx.fillStyle = BLACK; ctx.fillRect(xd, gy + 8, wd, 1); glyphs(b, xd + ((wd - (b.length * 6 - 1)) >> 1), gy + 10, BLACK, 1);
+  glyphs(a, xd + ((wd - (a.length * 6 - 1)) >> 1), gy, BLACK, 1); ctx.fillStyle = BLACK; ctx.fillRect(xd, gy + 8, wd, 1); glyphs(b, xd + ((wd - (b.length * 6 - 1)) >> 1), gy + 10, BLACK, 1); });
   disc(AX + 1, y, 3, BLACK); disc(AX + 1, y, 2, col); }
 function box(s, y, col, sc) {
-  const w = tw(s, sc), x = AX - 9 - w;
+  const w = tw(s, sc), x = HZT ? Math.round(AX - 16 - w / 2) : AX - 9 - w;
   const gy = y - Math.floor(3.5 * sc);
-  ctx.fillStyle = BLACK; ctx.fillRect(x - 3 - sc, gy - sc - 1, w + 6 + 2 * sc, 9 * sc + 2);
+  hzUp(x + w / 2, y, () => { ctx.fillStyle = BLACK; ctx.fillRect(x - 3 - sc, gy - sc - 1, w + 6 + 2 * sc, 9 * sc + 2);
   ctx.fillStyle = col; ctx.fillRect(x - 2 - sc, gy - sc, w + 4 + 2 * sc, 9 * sc);
-  glyphs(s, x, gy, BLACK, sc);
+  glyphs(s, x, gy, BLACK, sc); });
   disc(AX + 1, y, 3, BLACK); disc(AX + 1, y, 2, col);
 }
 function drawAxis() {
   const AOX = axORG(), dO = ORG - AOX;
   const dp = cs.stack.length, LC = dp ? (cs.stack[dp - 1].imp ? cs.stack[dp - 1].cc || WHITE : lvCol(dp)) : WHITE;      /* une suite de × et ÷ ne change pas la couleur de la droite graduée */                    // en sous-programme : graduations relatives au véhicule figé, dans la couleur du niveau
-  ctx.fillStyle = BLACK; ctx.fillRect(AX - 1, HUD, 4, H - HUD);
-  ctx.fillStyle = LC; ctx.fillRect(AX, HUD, 2, H - HUD);
-  const vTop = Math.ceil(vAt(HUD) - AOX), vBot = Math.floor(vAt(H) - AOX), syR = v => sy(v + AOX);
-  let step = 1; for (const k of [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]) { step = k; if (k * U >= 10) break; }
+  const Y0 = HZT ? -12 : HUD, Y1 = HZT ? Math.min(H + 12, sy(0) + 2) : H;      // à l'horizontale : la droite commence à 0 et traverse tout l'écran
+  ctx.fillStyle = BLACK; ctx.fillRect(AX - 1, Y0, 4, Y1 - Y0);
+  ctx.fillStyle = LC; ctx.fillRect(AX, Y0, 2, Y1 - Y0);
+  const vTop = Math.ceil(vAt(Y0) - AOX), vBot = Math.max(HZT ? -AOX : -1e9, Math.floor(vAt(HZT ? H + 12 : H) - AOX)), syR = v => sy(v + AOX);
+  let step = 1; for (const k of [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]) { step = k; if (k * U >= (HZT ? 13 : 10)) break; }
   const sc = 1, blinkR = ((T * 4) | 0) % 2 === 0;
   // nombres toujours bien visibles : 0, position en cours (en dézoom), résultat
   const big = [{ v: 0, col: C1 }];                                          // le 0 est toujours encadré en rouge, y compris dans un crochet
@@ -1376,13 +1385,13 @@ function drawAxis() {
     if (CEB.pred) { if (CEB.pred.guess != null) big.push({ v: CEB.pred.guess - AOX, col: blinkR ? '#F8D800' : '#F8B800' }); } else {
     const tv = CEB.cur[0] - AOX, yt = syR(tv), col = CEB.ok ? (blinkR ? '#F8D800' : CG) : CG;      /* le nombre visé, en vert ; il clignote en or quand le compte est bon */
     if (yt >= HUD + 10 && yt <= H - 10) { for (let k = big.length - 1; k >= 0; k--) if (big[k].v === tv && CEB.ok) big.splice(k, 1); big.push({ v: tv, col }); } else cOff = { s: lab(tv), up: yt < HUD + 10, col }; } }
-  const near = y => big.some(g => Math.abs(syR(g.v) - y) < (sc === 2 ? 14 : Number.isInteger(g.v) ? 1 : frac(g.v) ? 0 : 9));
+  const near = y => big.some(g => Math.abs(syR(g.v) - y) < (HZT ? labW(g.v) / 2 + 11 : sc === 2 ? 14 : Number.isInteger(g.v) ? 1 : frac(g.v) ? 0 : 9));
   for (let v = Math.ceil(vBot / step) * step; v <= vTop; v += step) {
     const y = syR(v);
     ctx.fillStyle = BLACK; ctx.fillRect(AX - 5, y - 1, 10, 3);
     ctx.fillStyle = LC; ctx.fillRect(AX - 4, y, 8, 1);
     if (near(y)) continue;
-    const s = lab(Math.round(v * 100) / 100); text(s, AX - 8 - tw(s), y - 3, LC);
+    const s = lab(Math.round(v * 100) / 100); text(s, HZT ? Math.round(AX - 15 - tw(s) / 2) : AX - 8 - tw(s), y - 3, LC);
   }
   for (const g of big) { const y = syR(g.v); if (y > HUD - 12 && y < H + 12) { const f = frac(g.v); if (f) fracBox(f, y, g.col); else box(labR(g.v), y, g.col, sc); } }
   if (cOff) { const y = cOff.up ? HUD + 16 : H - 16, w = tw(cOff.s), cx = Math.round(AX - 9 - w / 2); box(cOff.s, y, cOff.col, 1);      /* le nombre visé est hors de l'écran : il attend au bord, avec une flèche vers lui */
@@ -1435,8 +1444,8 @@ function drawVehicle() {
   let top;
   if (form === 'scan') {        // sous-programme : le véhicule reste le repère (le 0 est sur lui) ; chaque crochet a son drone, qui sort du véhicule quand son calcul commence
     const tp = cs.stack[cs.stack.length - 1], v0 = cs.stack[0], vy = sy(v0.ORG + v0.pos);
-    const pickD = a0 => { const ab = alt(a0); return ab >= SPACE - .5 ? DRONE.space : ab > .2 ? DRONE.air : ab <= (DES() ? -.2 : GROUND) - .01 ? DRONE.dig : DES() ? DRONE.car : DRONE.sea; };
-    { const m = { boat: [DES() ? D_CAR : BOAT, 18, DES() ? 19 : 17], sub: [SUB, 18, 12], heli: [HELI[0], 18, 11], rocket: [ROCKET, 12, 15], drill: [DRILL[0], 18, 18] }[v0.form] || [BOAT, 18, 17];
+    const pickD = a0 => { const ab = alt(a0); return ab >= SPACE - .5 ? DRONE.space : ab > .2 ? DRONE.air : ab <= (DES() ? -.2 : GROUND) - .01 ? DRONE.dig : DES() || (HZON() && !hWater(Math.max(0, pos + ORG))) ? DRONE.car : DRONE.sea; };
+    { const hs = HZON() ? (hWater(v0.ORG + v0.pos) ? BOAT : D_CAR) : null, m = hs ? [hs, hs.w >> 1, hs.h >> 1] : { boat: [DES() ? D_CAR : BOAT, 18, DES() ? 19 : 17], sub: [SUB, 18, 12], heli: [HELI[0], 18, 11], rocket: [ROCKET, 12, 15], drill: [DRILL[0], 18, 18] }[v0.form] || [BOAT, 18, 17];
       const dt0 = tp.out ? T - tp.tO : -9, door = dt0 < -.25 || dt0 > .95 ? 0 : dt0 < .8 ? Math.min(1, (dt0 + .25) / .13) : Math.max(0, 1 - (dt0 - .8) / .13);      // la trappe s'ouvre pour laisser sortir le drone
       const inv = v0.ORG + v0.pos < -ER; ctx.save(); ctx.translate(VX, vy); ctx.scale(ZS, inv ? -ZS : ZS); ctx.translate(-VX, -vy);
       spr(v0.form === 'rocket' && door > 0 ? ROCKET_OPEN : m[0], VX - m[1], vy - m[2]); if (door > 0) hatchArt(v0.form, VX, vy, vy - m[2], 0, door); ctx.restore(); }
@@ -1487,7 +1496,11 @@ function drawVehicle() {
     return;
   }
   const inv = pos + ORG < -ER; ctx.save(); ctx.translate(VX, y); ctx.scale(ZS, inv ? -ZS : ZS); ctx.translate(-VX, -y);      // de l'autre côté de la Terre, le véhicule est retourné, comme tout le reste
-  if (form === 'boat' && DES()) { top = y - 19; spr(D_CAR, VX - 18, top + (run && run.stage === 'move' ? ((T * 16) | 0) % 2 : 0));      // Sablia : une voiture sur le sable ; de la poussière derrière elle quand elle roule
+  if (HZON()) { const wat = hWater(pos + ORG), s = wat ? BOAT : D_CAR, mv = run && run.stage === 'move'; top = y - (s.h >> 1);      // à l'horizontale : un bateau sur l'eau, une voiture sur la terre, posés sur la droite graduée
+    spr(s, VX - (s.w >> 1) + (wat ? bob : mv ? ((T * 16) | 0) % 2 : 0), top);
+    if (wat) { const q = (T * 2) % 1; ctx.fillStyle = '#BCBCBC'; ctx.fillRect(VX + 13 + ((q * 9) | 0), y - 4 - ((q * 6) | 0), 3, 3); }
+    else if (mv) { const sg = segs[run.i], d = sg && sg.to < sg.from ? -1 : 1; for (let i = 0; i < 4; i++) { const q = (T * 3 + i / 4) % 1; ctx.globalAlpha = 1 - q; ctx.fillStyle = '#D8C8A8'; ctx.fillRect(Math.round(VX - 8 + q * 6 + i), Math.round(y + d * (20 + q * 12)), 2, 2 + ((q * 3) | 0)); } ctx.globalAlpha = 1; } }
+  else if (form === 'boat' && DES()) { top = y - 19; spr(D_CAR, VX - 18, top + (run && run.stage === 'move' ? ((T * 16) | 0) % 2 : 0));      // Sablia : une voiture sur le sable ; de la poussière derrière elle quand elle roule
     if (run && run.stage === 'move') for (let i = 0; i < 4; i++) { const q = (T * 3 + i / 4) % 1; ctx.globalAlpha = 1 - q; px(VX - 20 - q * 12, y - 2 - q * 6 + i, 2 + q * 3, 2, '#D8B080'); ctx.globalAlpha = 1; } }
   else if (form === 'boat') { top = y - 17 + bob; spr(BOAT, VX - 18, top);
     const k = (T * 2) % 1; ctx.fillStyle = '#BCBCBC'; ctx.fillRect(VX + 3 + ((k * 6) | 0), top - 3 - ((k * 9) | 0), 3, 3); }
@@ -1895,7 +1908,7 @@ function update(dt) {
     if (run && run.g && run.stage === 'flip') cols = Math.max(cols, run.g.ci + 1);
     // calculatrice : pas de va-et-vient ; le véhicule ne revient pas vers la droite graduée entre deux crochets, il garde la place déjà prise (et celle réservée à l'ouverture d'un scanner)
     if (calc && cs.phase !== 'edit') { colKeep = Math.max(colKeep, cols, cs.stack.length ? nextCi : 0); cols = colKeep; } else colKeep = 0;
-    let vT = AX0 + 13 + 11 * cols + 19, aT = AX0;                            // au départ le véhicule est collé à la droite graduée
+    let vT = HZON() ? AX0 + 8 : AX0 + 13 + 11 * cols + 19, aT = AX0;                            // au départ le véhicule est collé à la droite graduée
     if (vT > W - 26) { aT = Math.max(34, AX0 - (vT - (W - 26))); vT = W - 26; }
     const r = Math.min(1, dt * 5); axF += (aT - axF) * r; vxF += (vT - vxF) * r; AX = Math.round(axF); VX = Math.round(vxF); }
   // drone : sort par la trappe, trace la flèche transparente du mode différence, puis rentre
@@ -1919,16 +1932,16 @@ function update(dt) {
       beep(tr ? 1500 + 700 * gFrac(g, run.t) + (((T * 14) | 0) % 2) * 120 : 1300 + 900 * Math.sin(gAng(g, run.t)), .06, .03, 0, tr ? 'triangle' : 'sine'); }
   } else if (!done && CEB.coin && CEB.coin.c.some(c => c.st === 1)) {      // le véhicule s'est arrêté pile sur une pièce, en pleine suite : le drone sort la chercher
     if (!drone.on) { drone.on = true; drone.home = false; drone.x = hx; drone.v = hv; drone.dir = 0; beep(1300, .05, .04, 0, 'triangle'); beep(1750, .07, .04, .06, 'triangle'); }
-    const c = CEB.coin.c.find(c => c.st === 1); tx = CX(c.ci); tv = CEB.hz ? c.v : c.v + 9 / U;
+    const c = CEB.coin.c.find(c => c.st === 1); tx = CX(c.ci); tv = c.v + 9 / U;
     if (Math.abs(drone.x - tx) < 2.5 && Math.abs(drone.v - tv) * U < 2.5) { c.st = 2; beep(2093, .06, .04, 0, 'square'); beep(2637, .1, .04, .06, 'square'); }
   } else if (done) {                     // à l'arrivée, il ressort et va montrer le résultat sur la droite graduée
     drone.doneT = (drone.doneT || 0) + dt;
     if (!drone.on && drone.doneT >= .13) { drone.on = true; drone.home = false; drone.x = hx; drone.v = hv; drone.dir = 0;
       beep(1300, .05, .04, 0, 'triangle'); beep(1750, .07, .04, .06, 'triangle'); }
     if (drone.doneT < .3) tx = wx;
-    else if (CEB.heart && CEB.heart.st === 1) { const h = CEB.heart; tx = cebHeartX(h.v); tv = CEB.hz ? h.v : h.v + 13 / U;      // le drone va chercher le cœur
+    else if (CEB.heart && CEB.heart.st === 1) { const h = CEB.heart; tx = cebHeartX(h.v); tv = h.v + 13 / U;      // le drone va chercher le cœur
       if (Math.abs(drone.x - tx) < 2.5 && Math.abs(drone.v - tv) * U < 2.5) { h.st = 2; h.t2 = T; beep(1568, .06, .04, 0, 'square'); beep(2093, .1, .04, .06, 'square'); } }
-    else if (CEB.coin && CEB.coin.c.some(c => c.st === 1)) { const c = CEB.coin.c.find(c => c.st === 1); tx = CX(c.ci); tv = CEB.hz ? c.v : c.v + 9 / U;      // pièce pile atteinte : le drone va d'abord la chercher
+    else if (CEB.coin && CEB.coin.c.some(c => c.st === 1)) { const c = CEB.coin.c.find(c => c.st === 1); tx = CX(c.ci); tv = c.v + 9 / U;      // pièce pile atteinte : le drone va d'abord la chercher
       if (Math.abs(drone.x - tx) < 2.5 && Math.abs(drone.v - tv) * U < 2.5) { c.st = 2; beep(2093, .06, .04, 0, 'square'); beep(2637, .1, .04, .06, 'square'); } }
     else { const sc = 1; tx = AX - 9 - labW(endPos()) - 3 - sc - 15; tv = endPos() + Math.sin(T * 5) * 1.5 / U;
       if (!drone.pinged && Math.abs(drone.x - tx) < 3) { drone.pinged = true; beep(1760, .08, .04, 0, 'triangle'); beep(2093, .08, .04, .1, 'triangle'); beep(2637, .14, .04, .2, 'triangle'); } }
@@ -2013,9 +2026,10 @@ function draw() {
   const q = quakeT > 0 || sway;
   if (quakeT > 0) { ctx.save(); ctx.translate(Math.round((Math.random() - .5) * 4), Math.round((Math.random() - .5) * 3)); }
   else if (sway) { ctx.save(); if (amb.kind === 'wind') ctx.translate(Math.round(Math.sin(T * 11) * 1.6 * env), 0); else ctx.translate(Math.round(Math.sin(T * 4.2) * 2.4 * env), Math.round(Math.cos(T * 3.1) * 1.2 * env)); }      // le décor tangue : rafale ou courant
+  const hzOn = HZON(); if (hzOn) { if (q) ctx.restore(); hzWorld(); cebZoneAll(); ctx.save(); ctx.setTransform(0, -1, -1, 0, W / 2 + CY, GY + AX); HZT = true; } else {
   drawWorld();
-  if (q) ctx.restore();
-  if (amb) {                      // effets d'ambiance, derrière la droite graduée, les flèches et le véhicule
+  if (q) ctx.restore(); }
+  if (amb && !hzOn) {                      // effets d'ambiance, derrière la droite graduée, les flèches et le véhicule
     const p = amb.t / amb.dur, sd = amb.seed;
     if (amb.kind === 'wind') { ctx.fillStyle = WHITE; for (let i = 0; i < 9; i++) { const x = -70 + (p * 1.5 + hsh(i + sd) * .5) * (W + 140) - i * 12, y = 14 + Math.round(hsh(i * 3.7 + sd) * (H - 40)), l = 16 + ((hsh(i * 5.1 + sd) * 22) | 0);
         if (sy(.3) < y + 4) continue; ctx.globalAlpha = .55 * env; ctx.fillRect(Math.round(x), y, l, 1); ctx.globalAlpha = .3 * env; ctx.fillRect(Math.round(x) - 8, y + 2, l >> 1, 1); } }
@@ -2037,9 +2051,9 @@ function draw() {
     tp.lo += (lo - tp.lo) * .07; tp.hi += (hi - tp.hi) * .07;      /* le crochet grandit en douceur */
     for (let i = dp - 1, own = ORG, l = lo, h = hi; i > 0 && cs.stack[i].imp; i--) { const par = cs.stack[i - 1], dO = own - cs.stack[i].ORG; l += dO; h += dO; own = cs.stack[i].ORG;      /* suite de × et ÷ dans un crochet : le crochet grandit tout de suite pour contenir tous ses tracés, même transparents */
       par.keepLo = l = Math.min(l, par.keepLo !== undefined ? par.keepLo : 0); par.keepHi = h = Math.max(h, par.keepHi !== undefined ? par.keepHi : 0); par.lo += (l - par.lo) * .07; par.hi += (h - par.hi) * .07; }
-    drawBrackets();
+    if (hzOn) hzScreen(hzBrackets); else drawBrackets();
   }
-  if (cs.closing) { const q = cs.closing, t = (T - q.t0) / .45;          // retour : les crochets se referment sur le résultat
+  if (cs.closing && hzOn) hzScreen(hzClosing); else if (cs.closing) { const q = cs.closing, t = (T - q.t0) / .45;          // retour : les crochets se referment sur le résultat
     if (t >= 1) cs.closing = null; else { const e = t * t, yr = sy(q.O + q.v), y0 = sy(q.O + q.hi + 2.4), y1 = sy(q.O + q.lo - 2.4), xa = brX(q.i)[0], xb = brX(q.i)[1];
       brPair({ x0: Math.round(xa + (VX - 9 - xa) * e), x1: Math.round(xb + (VX + 9 - xb) * e), y0: Math.round(y0 + (yr - 7 - y0) * e), y1: Math.round(y1 + (yr + 7 - y1) * e), c: q.c }); } }
   drawVehicle();
@@ -2088,9 +2102,9 @@ function draw() {
   if (calc && cs.bret) { const r = cs.bret, e = (T - r.t0) / .35; if (e >= 1 || T - antT > .3) cs.bret = null; else { const k = ease(e), x0 = r.x, y0 = CY - (r.v - cam) * U; bubAt(Math.round(x0 + (antX - x0) * k), Math.round(y0 + (antY - y0) * k)); } }
   if (calc && cs.ret && snapLast === null) { const r = cs.ret, e = (T - r.t0) / .45; if (e >= 1) { cs.ret = null; beep(200, .04, .05); }      /* retour du drone vers la trappe du véhicule */
     else { const k = ease(e), base = cs.stack.length ? cs.stack[0] : null, vv = base ? base.ORG + base.pos : pos + ORG, hd = hatchOf(base ? base.form : form), hx = VX + hd[0], hy = sy(vv) + hd[1], x0 = r.x, y0 = Math.round(CY - (r.v - cam) * U), dv = alt(r.v),
-        d = dv >= SPACE - .5 ? DRONE.space : dv > .2 ? DRONE.air : dv <= (DES() ? -.2 : GROUND) - .01 ? DRONE.dig : DES() ? DRONE.car : DRONE.sea, im = r.tint ? tintSpr(d, r.tint) : d.c, sc = zsc() * (1 - .7 * k), w = Math.max(1, Math.round(im.width * sc)), h = Math.max(1, Math.round(im.height * sc));
+        d = dv >= SPACE - .5 ? DRONE.space : dv > .2 ? DRONE.air : dv <= (DES() ? -.2 : GROUND) - .01 ? DRONE.dig : DES() || (HZON() && !hWater(Math.max(0, pos + ORG))) ? DRONE.car : DRONE.sea, im = r.tint ? tintSpr(d, r.tint) : d.c, sc = zsc() * (1 - .7 * k), w = Math.max(1, Math.round(im.width * sc)), h = Math.max(1, Math.round(im.height * sc));
       if (!vHide()) ctx.drawImage(im, Math.round(x0 + (hx - x0) * k - w / 2), Math.round(y0 + (hy - y0) * k - Math.sin(Math.PI * e) * 5 - h / 2), w, h); } }
-  if (drone.on) { const dv = alt(drone.v + ORG), d = dv >= SPACE - .5 ? DRONE.space : dv > .2 ? DRONE.air : dv <= (DES() ? -.2 : GROUND) - .01 ? DRONE.dig : DES() ? DRONE.car : DRONE.sea, g = drone.ang || 0;
+  if (drone.on) { const dv = alt(drone.v + ORG), d = dv >= SPACE - .5 ? DRONE.space : dv > .2 ? DRONE.air : dv <= (DES() ? -.2 : GROUND) - .01 ? DRONE.dig : DES() || (HZON() && !hWater(Math.max(0, pos + ORG))) ? DRONE.car : DRONE.sea, g = drone.ang || 0;
     const dx = drone.x + drone.dir * 8 * Math.sin(g), dy = CY - (drone.v + ORG - cam) * U - drone.dir * 8 * Math.cos(g);
     if (!(form === 'scan' && cs.stack.length)) { dimg(d.c, dx, dy);
       if (run && run.stage === 'flip' && run.g && !run.g.kind && mode === 'prod' && !cs.comb && run.g.parts.length) { const gg = run.g, n = gg.parts.length, k = Math.min(n, Math.ceil(gFrac(gg, run.t) * n - 1e-6)), str = !gg.noRot && run.t >= gg.tr ? 'x' + sgP(-n) : k > 0 ? 'x' + sgP(k) : '';      /* multiplication simple : le drone compte ses sauts, le moins n'arrive qu'au demi-tour */
@@ -2108,7 +2122,7 @@ function draw() {
     for (let i = 0; i < 2; i++) { const rr = 2 + ((T * 10 + i * 3) % 6); ctx.globalAlpha = 1 - (rr - 2) / 7; ring(bx, by, rr, i ? WHITE : BUB); }
     ctx.globalAlpha = 1; disc(bx, by, 2, BLACK); ctx.fillStyle = BUB; ctx.fillRect(bx - 1, by - 1, 3, 3); ctx.fillStyle = WHITE; ctx.fillRect(bx - 1, by - 1, 1, 1);
   }
-  // plus de petite flèche verte à côté du nombre : il clignote déjà sur la droite graduée
+  if (hzOn) { HZT = false; ctx.restore(); if (hzE) { const s = 'ERREUR : NOMBRE NEGATIF', w = tw(s); px((W - w) / 2 - 6, 54, w + 12, 16, BLACK); px((W - w) / 2 - 5, 55, w + 10, 14, ((T * 3) | 0) % 2 ? '#F83800' : '#A81000'); text(s, (W - w) / 2, 59, WHITE); } }
   drawHUD();
 }
 let last = 0;
@@ -2127,7 +2141,7 @@ function drawSnap(sn) {
 }
 let snapCam = 0;
 function frame(ts) { const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; update(dt); if (CEB.on) { cebPads(); cebTick(dt); }
-  if (CEB.on && CEB.view !== 'level') cebDraw(); else { const sn = cs.snaps[snapSid()] || null; if (HZON()) { snapLast = null; drawH(); } else if (sn) drawSnap(sn); else { snapLast = null; snapCam = cam; draw(); }
+  if (CEB.on && CEB.view !== 'level') cebDraw(); else { const sn = cs.snaps[snapSid()] || null; if (sn) drawSnap(sn); else { snapLast = null; snapCam = cam; draw(); }
   if (CEB.on) { cebHud(cebWS(CEB.w).lives); if (CEB.tLeft > 0) { const s = String(Math.ceil(CEB.tLeft)), x = W - tw(s, 2) - 8; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x - 4, 20, tw(s, 2) + 8, 18); text(s, x, 22, CEB.tLeft < 10 && ((T * 4) | 0) % 2 ? '#F83800' : '#F8D800', 2); } } }
   requestAnimationFrame(frame); }
 
@@ -2219,89 +2233,6 @@ function hzWorld() {      // la même direction artistique que l'affichage verti
     if (k >= .4) { const sp = [SKULL, RIBS, BONE, BONE][n % 4], x = hzX(n * 20 + 10 + (hsh(n) - .5) * 8), y = FL + 14 + hsh(n * 3) * (H - FL - 26); hput(sp, x, y, k, n % 2);      // des ossements dans la roche, et parfois le grand fossile
       if (n % 5 === 2) { const w = Math.round(66 * k * .8), h = Math.round(34 * k * .8); ctx.drawImage(TREX, hzX(n * 20 + 17) - (w >> 1), H - h - 2, w, h); } } }
 }
-function hzAxis() {      // la droite graduée, exactement comme à la verticale, mais posée à plat
-  const AOX = axORG(), dO = ORG - AOX, dp = cs.stack.length, LC = dp ? (cs.stack[dp - 1].imp ? cs.stack[dp - 1].cc || WHITE : lvCol(dp)) : WHITE, x0 = Math.max(0, hzX(AOX));
-  px(x0, GY - 1, W - x0, 4, BLACK); px(x0, GY, W - x0, 2, LC);
-  let step = 1; for (const kk of [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]) { step = kk; if (kk * U >= 13) break; }
-  const blinkR = ((T * 4) | 0) % 2 === 0, big = [{ v: 0, col: C1 }];
-  const shown = !done ? false : form === 'scan' && calc && cs.stack.length ? (!!cs.res && 1 - cs.wait / cs.res.dur >= .3) : drone.pinged || drone.doneT > 4;
-  if (shown && endPos() + dO >= 0 && !(dO !== 0 && impTop())) { if (endPos() + dO === 0) big.length = 0; big.push({ v: endPos() + dO, col: blinkR ? CR : WHITE }); }
-  if (CEB.on && CEB.cur && CEB.view === 'level' && !dp) { if (shown && !CEB.judged && !CEB.backT && cs.phase === 'end' && cs.expr) cebJudge(endPos());
-    if (CEB.coin) for (const c of CEB.coin.c) big.push({ v: c.v, col: c.st === 3 ? '#A8A8A8' : '#F8D800' });
-    if (CEB.pred) { if (CEB.pred.guess != null) big.push({ v: CEB.pred.guess, col: blinkR ? '#F8D800' : '#F8B800' }); } else { for (let i = big.length - 1; i >= 0; i--) if (big[i].v === CEB.cur[0] && CEB.ok) big.splice(i, 1); big.push({ v: CEB.cur[0], col: CEB.ok ? (blinkR ? '#F8D800' : CG) : CG }); } }
-  const bx = g => hzX(g.v + AOX);
-  for (let v = Math.max(0, Math.ceil((hvAt(0) - AOX) / step) * step); v <= hvAt(W) - AOX; v += step) { const x = hzX(v + AOX); px(x - 1, GY - 4, 3, 10, BLACK); px(x, GY - 3, 1, 8, LC); if (big.some(g => Math.abs(bx(g) - x) < 6 + tw(labR(g.v)) / 2 + tw(lab(v)) / 2)) continue; const s = lab(v); text(s, x - (tw(s) >> 1) + 1, GY + 9, LC); }
-  for (const g of big) { const x = bx(g), s = labR(g.v), w = tw(s); if (x < -20 || x > W + 20) continue; px(x - (w >> 1) - 3, GY + 6, w + 7, 11, BLACK); px(x - (w >> 1) - 2, GY + 7, w + 5, 9, g.col); glyphs(s, x - (w >> 1) + 1, GY + 8, BLACK, 1); disc(x, GY + 1, 3, BLACK); disc(x, GY + 1, 2, g.col); }
-}
-// une flèche horizontale, au-dessus du sol
-function harrow(y, x0, x1, col) { const len = Math.abs(x1 - x0); if (len < 1) return; const d = Math.sign(x1 - x0), h = Math.min(6, Math.floor(len)), tip = Math.round(x1), base = Math.round(x0), sh = tip - d * h, l = Math.min(base, sh), wd = Math.abs(sh - base);
-  const pass = (c, o) => { ctx.fillStyle = c; if (wd > 0) ctx.fillRect(l - o, y - 1 - o, wd + 2 * o, 3 + 2 * o); for (let i = 0; i < h; i++) ctx.fillRect(tip - d * i - (d > 0 ? 1 : 0) - o, y - i - o, 1 + 2 * o, 2 * i + 1 + 2 * o); };
-  pass(BLACK, 1); pass(col, 0); }
-let hzCols = 1;
-const colY = ci => Math.round(GY - 42 - ci * Math.min(12, (GY - 70) / Math.max(1, hzCols)));
-const hA = (ci, v0, v1, col, o = ORG) => harrow(colY(ci), hzX(v0 + o), hzX(v1 + o), col);
-function hyOf(x) {      // la place du drone : au-dessus du véhicule, à la hauteur des flèches, ou sous la droite près des nombres
-  const nmax = hzCols - 1, K = [[AX - 30, GY + 26], [AX, GY + 22], [AX + 13, colY(0)], [CX(nmax), colY(nmax)], [Math.max(CX(nmax) + 4, VX), GY - 36], [VX + 9, GY - 24], [VX + 40, GY - 34]];
-  if (x <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (x <= K[i][0]) { const [a, ya] = K[i - 1], [b, yb] = K[i]; return ya + (yb - ya) * (b > a ? (x - a) / (b - a) : 1); } return K[K.length - 1][1]; }
-function drawH() {
-  arrowHits = [];
-  hzCols = Math.max(1, traces.reduce((m, q) => Math.max(m, q.ci + 1), 0), ...segs.map(q => q.ci + 1), run && run.g ? run.g.ci + 1 : 0, CEB.on && CEB.coin ? CEB.coin.c.length : 0);
-  hzWorld(); cebZoneAll();
-  const dp = cs.stack.length;
-  if (dp) {                      // mode scanner : de grands crochets isolent le morceau du monde où se calcule la parenthèse
-    const tp = cs.stack[dp - 1]; cs.stack.forEach(f => { if (f.lo === undefined) { f.lo = 0; f.hi = 0; f.t0 = T; } });
-    let lo = Math.min(0, pos), hi = Math.max(0, pos); const ex = v => { lo = Math.min(lo, v); hi = Math.max(hi, v); };
-    for (const q of segs) { ex(q.from); ex(q.to); } for (const q of traces) { ex(q.from); ex(q.to); } if (run && run.g) { for (const q of run.g.parts) { ex(q.from); ex(q.to); } if (run.g.pv !== undefined && isFinite(run.g.total)) { ex(run.g.pv); ex(run.g.pv + run.g.total); } }      /* les tracés provisoires et transparents comptent aussi (la grande flèche d'une division, par exemple) */
-    if (cs.guide && cs.guide.org === ORG && cs.guide.lvl === dp) { ex(cs.guide.from); ex(cs.guide.to); }
-    tp.keepLo = lo = Math.min(lo, tp.keepLo !== undefined ? tp.keepLo : 0); tp.keepHi = hi = Math.max(hi, tp.keepHi !== undefined ? tp.keepHi : 0);      /* un crochet garde la taille qu'il avait autour du crochet qu'il contenait : un crochet ne rétrécit jamais, il ne peut que grandir */
-    tp.lo += (lo - tp.lo) * .07; tp.hi += (hi - tp.hi) * .07;      /* le crochet grandit en douceur */
-    for (let i = dp - 1, own = ORG, l = lo, h = hi; i > 0 && cs.stack[i].imp; i--) { const par = cs.stack[i - 1], dO = own - cs.stack[i].ORG; l += dO; h += dO; own = cs.stack[i].ORG;      /* suite de × et ÷ dans un crochet : le crochet grandit tout de suite pour contenir tous ses tracés, même transparents */
-      par.keepLo = l = Math.min(l, par.keepLo !== undefined ? par.keepLo : 0); par.keepHi = h = Math.max(h, par.keepHi !== undefined ? par.keepHi : 0); par.lo += (l - par.lo) * .07; par.hi += (h - par.hi) * .07; }
-    hzBrackets();
-  }
-  hzAxis();
-  const SC = dp ? lvCol(dp) : null, GA = impTop() ? .45 : 1, GC = run && run.g && run.g.fuseT > T && ((T * 12) | 0) % 2 ? WHITE : (run && run.gc) || SC || C2, AC = (q, base) => q.col === C2 || q.col === C1 ? (base || q.col) : q.col;
-  const ci2 = x => Math.round((x - AX - 13) / 11);
-  // les flèches déjà tracées
-  if (calc) for (let i = cs.stack.length - 1; i >= 0 && cs.stack[i].imp; i--) for (const q of cs.stack[i].traces) { ctx.globalAlpha = q.alpha || 1; hA(q.ci, q.from, q.to, AC(q, SC), cs.stack[i].ORG); ctx.globalAlpha = 1; }
-  for (const q of traces) { ctx.globalAlpha = q.alpha ? (GA < 1 ? .22 : q.alpha) : GA; hA(q.ci, q.from, q.to, AC(q, SC)); ctx.globalAlpha = 1;
-    if (q.cuts) for (let j = 1; j <= q.cuts; j++) { const x = hzX(q.from + q.p1 * j + ORG), y = colY(q.ci); px(x - 1, y - 6, 3, 13, BLACK); px(x, y - 5, 1, 11, WHITE); } }
-  if (cs.guide && cs.guide.org === ORG && cs.guide.lvl === cs.stack.length && calc && cs.phase !== 'edit') { ctx.globalAlpha = .5; hA(cs.guide.ci, cs.guide.from, cs.guide.to, shade(cs.guide.col)); ctx.globalAlpha = 1; }
-  // la flèche que le drone manipule (demi-tour, coupe en parts)
-  if (run && run.ghost && run.g) { const g = run.g, t = run.stage === 'flip' ? run.t : 1e9, f = gFrac(g, t) * g.parts.length, ang = gAng(g, t), ci = ci2(g.px), y = colY(ci);
-    if (g.kind === 'quot' && t < g.td1) { const kk = t < g.td0 ? 0 : Math.min(1, (t - g.td0) / (g.td1 - g.td0)); ctx.globalAlpha = .45 - .23 * kk; harrow(y, hzX(g.o + ORG), hzX(g.o + g.a * gFrac(g, t) + ORG), g.col || GC); ctx.globalAlpha = 1;
-      for (let j = 1; j <= g.cuts; j++) { const x = hzX(g.o + g.p1 * j + ORG); px(x - 1, y - 6, 3, 13, BLACK); px(x, y - 5, 1, 11, WHITE); }
-      if (t >= g.td0) { ctx.globalAlpha = .45; harrow(y, hzX(g.o + ORG), hzX(g.o + g.a + (g.p1 - g.a) * ease(kk) + ORG), GC); ctx.globalAlpha = 1; } }
-    else if (!(g.hide && t < g.hide)) { ctx.globalAlpha = .45;
-      if (ang > 0 && ang < Math.PI) { ctx.save(); ctx.translate(hzX(g.pv + ORG), y); ctx.rotate(-ang); for (const q of g.parts) harrow(0, (q.from - g.pv) * U, (q.to - g.pv) * U, q.col || GC); ctx.restore(); }
-      else g.parts.forEach((q, j) => { const kk = Math.max(0, Math.min(1, f - j)); if (kk <= 0) return; const v0 = q.from, v1 = q.from + (q.to - q.from) * kk; if (ang <= 0) harrow(y, hzX(v0 + ORG), hzX(v1 + ORG), q.col || GC); else harrow(y, hzX(2 * g.pv - v0 + ORG), hzX(2 * g.pv - v1 + ORG), q.col || GC); });
-      ctx.globalAlpha = 1; } }
-  // la flèche en train d'être tracée par le véhicule
-  segs.forEach((q, i) => { if (ends[i] !== null && ends[i] !== undefined && !q.noArrow && !(q.wait && !q.fused)) { ctx.globalAlpha = GA; hA(q.ci, q.afrom !== undefined ? q.afrom : q.from, ends[i], q.fuseT > T && ((T * 12) | 0) % 2 ? WHITE : AC(q, SC)); ctx.globalAlpha = 1; } });
-  if (cs.closing) { const q = cs.closing, t = (T - q.t0) / .45, Xv = hzX(cs.stack.length ? cs.stack[0].ORG + cs.stack[0].pos : pos + ORG);      // les crochets se referment sur le résultat
-    if (t >= 1) cs.closing = null; else { const e = t * t, xr = hzX(q.O + q.v), x0 = hzX(q.O + q.lo - 2.4), x1 = hzX(q.O + q.hi + 2.4); brPair({ x0: Math.round(x0 + (xr - 7 - x0) * e), x1: Math.round(x1 + (xr + 7 - x1) * e), y0: Math.round(6 + (GY - 40 - 6) * e), y1: Math.round(H - 6 + (GY + 8 - H + 6) * e), c: q.c }); } }
-  for (const q of traces) if (q.src) arrowHits.push({ x: colY(q.ci), y0: hzX(q.from + ORG), y1: hzX(q.to + ORG), src: q.src, hz: true });      // les flèches qu'on peut toucher
-  segs.forEach((q, i) => { if (q.src && ends[i] !== null && ends[i] !== undefined && !q.noArrow) arrowHits.push({ x: colY(q.ci), y0: hzX((q.afrom !== undefined ? q.afrom : q.from) + ORG), y1: hzX(ends[i] + ORG), src: q.src, hz: true }); });
-  for (const h of arrowHits) { if (cs.flash && T < cs.flash.t && sameMove(h.src, cs.flash.src)) { if (((T * 5) | 0) % 2) harrow(h.x, h.y0, h.y1, WHITE); } else if (h.src === hovA) { ctx.globalAlpha = .55; harrow(h.x, h.y0, h.y1, WHITE); ctx.globalAlpha = 1; } }
-  // le véhicule : bateau sur l'eau, voiture sur la terre ; un pointillé le relie à la flèche en cours
-  const base = cs.stack.length ? cs.stack[0] : null, vv = base ? base.ORG + base.pos : pos + ORG, X = hzX(vv), boat = hWater(vv), mv = run && run.stage === 'move';
-  if (run && run.i < segs.length && !segs[run.i].noArrow) { const y = colY(segs[run.i].ci); ctx.fillStyle = WHITE; for (let y2 = y + 4; y2 < GY - 30; y2 += 4) ctx.fillRect(hzX(pos + ORG), y2, 1, 2); }
-  const ZS = zsc(); if (vHide()) { px(X - 2, GY - 6, 5, 5, BLACK); px(X - 1, GY - 5, 3, 3, '#FC7C5C'); }
-  else if (boat) { const s = BOAT; hput(s, X, GY + Math.round(4 * ZS) + Math.round(Math.sin(T * 3)), ZS); const q = (T * 2) % 1; px(X + 3 + ((q * 6) | 0), GY - 22 - ((q * 9) | 0), 3, 3, '#BCBCBC'); }
-  else { hput(D_CAR, X, GY + 1 + (mv ? ((T * 16) | 0) % 2 : 0), ZS); if (mv) for (let i = 0; i < 4; i++) { const q = (T * 3 + i / 4) % 1, d = run && segs[run.i] && segs[run.i].to < segs[run.i].from ? 1 : -1; ctx.globalAlpha = 1 - q; px(X + d * (18 + q * 12), GY - 3 - q * 6 + i, 2 + q * 3, 2, '#C8B89C'); ctx.globalAlpha = 1; } }
-  if (base) { const xs = hzX(pos + ORG); dimg(tintSpr(boat ? DRONE.sea : DRONE.car, lvCol(cs.stack.length)), xs, GY - 12); }      // dans un crochet : le petit scanner du calcul en cours
-  if (puff > 0) { const r = Math.round(4 + (.3 - puff) * 40); for (let i = 0; i < 6; i++) { const an = i * 1.047 + .4; disc(Math.round(X + Math.cos(an) * r), Math.round(GY - 10 + Math.sin(an) * r * .7), puff > .15 ? 3 : 2, WHITE); } }
-  if (run && run.stage !== 'flip' && run.i < segs.length) { const s = segs[run.i], d = Math.sign(s.to - s.from);
-    if (mode === 'prod') { const jn = s.jn === undefined ? run.i + 1 : s.jn, kk = run.stage === 'pre' ? jn - 1 : jn; if (kk > 0) text('x' + sgP(kk), X + 18, GY - 30, C2); }
-    else if (run.stage !== 'pre' && d && run.k > 0 && !s.quiet) text((d > 0 ? '+' : '-') + run.k, X + 18, GY - 30, s.col || C2); }
-  // le drone
-  if (drone.on) { const d = boat ? DRONE.sea : DRONE.car, dx = hzX(drone.v + ORG), dy = hyOf(drone.x); dimg(d.c, dx, dy);
-    if (run && run.stage === 'flip' && run.g && !run.g.kind && mode === 'prod' && !cs.comb && run.g.parts.length) { const gg = run.g, n = gg.parts.length, kk = Math.min(n, Math.ceil(gFrac(gg, run.t) * n - 1e-6)), str = kk > 0 ? 'x' + sgP(kk) : ''; if (str) text(str, dx + 11, dy - 3, WHITE); }
-    if (run && run.stage === 'flip' && run.g && run.g.kind === 'quot' && run.t >= run.g.td0) text('/' + sgP(run.g.nb), dx + 11, dy - 3, WHITE); }
-  cebCoins(); cebHeartFx();
-  if (hzE) { const s = 'ERREUR : NOMBRE NEGATIF', w = tw(s); px((W - w) / 2 - 6, 34, w + 12, 16, BLACK); px((W - w) / 2 - 5, 35, w + 10, 14, ((T * 3) | 0) % 2 ? '#F83800' : '#A81000'); text(s, (W - w) / 2, 39, WHITE); }
-  drawHUD();
-}
 function hzBrackets() {      // les mêmes crochets qu'à la verticale, couchés : ils encadrent le morceau de la droite où se calcule le crochet, le reste du décor passe en gris
   const zs = cs.stack.map((f, i) => { const O = i + 1 < cs.stack.length ? cs.stack[i + 1].ORG : ORG, e = (1 - Math.min(1, (T - f.t0) / .45)) * 80, ni = cs.stack.slice(0, i).filter(q => !q.imp).length;
     return { x0: hzX(O + f.lo - 2.4), x1: hzX(O + f.hi + 2.4), y0: Math.round(6 + 8 * ni - e), y1: Math.round(H - 6 - 8 * ni + e), c: f.c }; });
@@ -2312,6 +2243,7 @@ function hzBrackets() {      // les mêmes crochets qu'à la verticale, couchés
   ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = '#000'; around(zs[0], all, F); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = .5; around(zs[0], all, F);
   for (let i = 1; i < zs.length; i++) { ctx.globalAlpha = .38; ctx.fillStyle = '#000'; around(zs[i], zs[i - 1], F); }
   zs.forEach((z, i) => { ctx.globalAlpha = i === zs.length - 1 ? .13 : .05; ctx.fillStyle = z.c; ctx.fillRect(z.x0, z.y0, z.x1 - z.x0, z.y1 - z.y0); ctx.globalAlpha = 1; brPair(z); }); }
+function hzClosing() { const q = cs.closing, t = (T - q.t0) / .45; if (t >= 1) { cs.closing = null; return; } const e = t * t, xr = hzX(q.O + q.v), x0 = hzX(q.O + q.lo - 2.4), x1 = hzX(q.O + q.hi + 2.4); brPair({ x0: Math.round(x0 + (xr - 7 - x0) * e), x1: Math.round(x1 + (xr + 7 - x1) * e), y0: Math.round(6 + (GY - 40 - 6) * e), y1: Math.round(H - 6 + (GY + 8 - H + 6) * e), c: q.c }); }
 function hzErr() {      // une étape donnerait un nombre négatif : le calcul s'arrête
   hzE = { t: T }; run = null; segs = []; ends = []; drone.on = false; cs.wait = 0; done = false; beep(330, .15, .05); beep(220, .25, .05, .15);
   if (calc) cs.phase = 'end'; }
@@ -3191,6 +3123,7 @@ const cebBest = (w, id) => (CEB.st.cb || {})[w + id] || 0;
 const cebCoinDone = (w, id) => cebG(w).N[id][2] === 'coin' && cebBest(w, id) >= cebCoinPz(w, id).coins.length;
 function cebPadMode(on) { const b = $('cmap'); if (on) $('pad').insertBefore(b, $('pad').querySelector('[data-k="("]')); else $('cpad').insertBefore(b, $('clv')); document.body.classList.toggle('cebcoin', on); }
 function cebCoinPx(x, y, r, ph, c) {      // une pièce qui tourne sur elle-même
+  if (HZT) return hzUp(x, y, () => cebCoinPx(x, y, r, ph, c));
   c = c || ['#F8B800', '#FCE4A0', '#C87C00']; const k = Math.max(.18, Math.abs(Math.cos(ph)));
   for (let dy = -r - 1; dy <= r + 1; dy++) { const h = Math.sqrt(Math.max(0, (r + 1) * (r + 1) - dy * dy)) * k; ctx.fillStyle = BLACK; ctx.fillRect(Math.round(x - h - .5), y + dy, Math.round(2 * h + 1), 1); }
   for (let dy = -r; dy <= r; dy++) { const h = Math.sqrt(Math.max(0, r * r - dy * dy)) * k; if (h < .4) continue; ctx.fillStyle = c[0]; ctx.fillRect(Math.round(x - h), y + dy, Math.max(1, Math.round(2 * h)), 1); }
@@ -3198,22 +3131,21 @@ function cebCoinPx(x, y, r, ph, c) {      // une pièce qui tourne sur elle-mêm
 function cebCoins() {      // les pièces, dans leurs colonnes ; celle que le drone emporte le suit
   const C = CEB.coin; if (!CEB.on || !C || CEB.view !== 'level') return;
   C.c.forEach((c, i) => { if (c.st === 3) return; let x = CX(c.ci), y = Math.round(sy(c.v + ORG)); if (c.st === 2) { x = Math.round(drone.x); y = Math.round(sy(drone.v + ORG)) + 9; }
-    if (CEB.hz) { x = hzX(c.v + ORG); y = colY(c.ci); if (c.st === 2) { x = hzX(drone.v + ORG); y = Math.round(hyOf(drone.x)) + 9; } if (x < -8 || x > W + 8) return; if (c.st === 0) { ctx.globalAlpha = .55; for (let yy = y + 6; yy < GY - 4; yy += 4) { ctx.fillStyle = '#F8D800'; ctx.fillRect(x, yy, 1, 2); } ctx.globalAlpha = 1; } cebCoinPx(x, y, 4, T * 4 + i * .7); if (c.st < 2) { const t = String(i + 1); text(t, x - (tw(t) >> 1) + 1, y - 13, '#F8D800'); } return; }
     if (y < HUD - 8 || y > H + 8) return;
     if (c.st === 0) { ctx.globalAlpha = .55; for (let xx = AX + 6; xx < x - 6; xx += 4) { ctx.fillStyle = '#F8D800'; ctx.fillRect(xx, y, 2, 1); } ctx.globalAlpha = 1; }      // un pointillé doré jusqu'à la droite graduée
-    cebCoinPx(x, y, 4, T * 4 + i * .7); if (c.st < 2) { const t = String(i + 1); text(t, x - (tw(t) >> 1) + 1, y - 13, '#F8D800'); } });      // le numéro de la pièce : l'ordre où il faut la ramasser
-  { const n = C.c.length; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(4, HUD + 3, n * 9 + 5, 13); C.c.forEach((c, i) => cebCoinPx(11 + i * 9, HUD + 9, 3, 0, c.st === 3 ? null : ['#3C3C3C', '#5C5C5C', '#2C2C2C'])); } }      // une pièce grisée par pièce à ramasser
+    cebCoinPx(x, y, 4, T * 4 + i * .7); if (c.st < 2) { const t = String(i + 1); if (HZT) text(t, x + 9, y - 3, '#F8D800'); else text(t, x - (tw(t) >> 1) + 1, y - 13, '#F8D800'); } });      // le numéro de la pièce : l'ordre où il faut la ramasser
+  hzScreen(() => { const n = C.c.length; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(4, HUD + 3, n * 9 + 5, 13); C.c.forEach((c, i) => cebCoinPx(11 + i * 9, HUD + 9, 3, 0, c.st === 3 ? null : ['#3C3C3C', '#5C5C5C', '#2C2C2C'])); }); }      // une pièce grisée par pièce à ramasser
 const cebHold = () => !!(CEB.coin && CEB.coin.c.some(c => c.st === 1 || (c.st === 2 && drone.on)));
 const cebHeartX = v => AX - 9 - labW(v) - 3 - 1 - 15 - 22;
-function cebBigHeart(x, y, sc, col) { for (const [c, o] of [[BLACK, 1], [col, 0]]) HEART.forEach((r, j) => { for (let i = 0; i < 7; i++) if (r[i] === '#') { ctx.fillStyle = c; ctx.fillRect(Math.round(x + (i - 3.5) * sc - o), Math.round(y + (j - 3) * sc - o), Math.ceil(sc) + 2 * o, Math.ceil(sc) + 2 * o); } });
+function cebBigHeart(x, y, sc, col) { if (HZT) return hzUp(x, y, () => cebBigHeart(x, y, sc, col)); for (const [c, o] of [[BLACK, 1], [col, 0]]) HEART.forEach((r, j) => { for (let i = 0; i < 7; i++) if (r[i] === '#') { ctx.fillStyle = c; ctx.fillRect(Math.round(x + (i - 3.5) * sc - o), Math.round(y + (j - 3) * sc - o), Math.ceil(sc) + 2 * o, Math.ceil(sc) + 2 * o); } });
   if (sc >= 2) { ctx.fillStyle = '#FCC4D8'; ctx.fillRect(Math.round(x - 2.5 * sc), Math.round(y - 2 * sc), Math.ceil(sc), Math.ceil(sc)); } }
 function cebHeartFx() {      // case cœur réussie : un gros cœur apparaît au nombre prédit, le drone va le chercher, puis il rejoint les vies
   const h = CEB.heart; if (!CEB.on || !h || CEB.view !== 'level') return; const dt = T - h.t;
   if (h.st === 0 && dt > .7) h.st = 1;
-  let x = cebHeartX(h.v), y = sy(h.v + ORG), sc = 3; if (CEB.hz) { x = hzX(h.v + ORG); y = GY + 44; }
+  let x = cebHeartX(h.v), y = sy(h.v + ORG), sc = 3;
   if (h.st === 0) sc = 3 * Math.min(1, dt / .25) * (1 + .25 * Math.sin(Math.min(1, dt / .5) * Math.PI));
   else if (h.st === 1) sc = 3 + .3 * Math.sin(T * 9);
-  else if (h.st === 2) { const p = Math.min(1, (T - h.t2) / .8), e = p * p * (3 - 2 * p), x0 = CEB.hz ? hzX(drone.v + ORG) : drone.x, y0 = CEB.hz ? hyOf(drone.x) + 10 : sy(drone.v + ORG) + 10; x = x0 + (W - 27 - x0) * e; y = y0 + (10 - y0) * e - Math.sin(p * Math.PI) * 30; sc = 3 - 2 * e;
+  else if (h.st === 2) { const p = Math.min(1, (T - h.t2) / .8), e = p * p * (3 - 2 * p), x0 = drone.x, y0 = sy(drone.v + ORG) + 10; x = x0 + (W - 27 - x0) * e; y = y0 + (10 - y0) * e - Math.sin(p * Math.PI) * 30; sc = 3 - 2 * e;
     if (p >= 1) { h.st = 3; const S = cebWS(CEB.w); S.lives = Math.min(9, S.lives + 1); cebSave(); cebMsg('+1 vie !', true); [784, 1047, 1319, 1568].forEach((f, n) => beep(f, .1, .05, n * .08, 'triangle')); } }
   if (h.st < 3) cebBigHeart(x, y, sc, '#F83858'); }
 function cebCoinTick() {      // à chaque arrêt du véhicule : la pièce de cette colonne est-elle pile à sa hauteur ?
@@ -3818,7 +3750,7 @@ function snapSid() { return !calc || !cs.view.length || cs.noSnap ? null : cs.sn
 function pickArrow(e) { if (!calc || !arrowHits.length) return null;
   const r = cv.getBoundingClientRect(), t = matchMedia('(orientation: portrait) and (max-width: 700px)').matches;
   let x = (t ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width) * W, y = (t ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height) * H;
-  if (HZON()) [x, y] = [y, x];      // affichage horizontal : les flèches sont couchées
+  if (HZON()) [x, y] = [GY + AX - y, CY + W / 2 - x];      // affichage horizontal : on revient aux coordonnées du dessin vertical
   let best = null, bd = 9; for (const h of arrowHits) { const lo = Math.min(h.y0, h.y1), hi = Math.max(h.y0, h.y1), d = Math.hypot(x - h.x, Math.max(lo - y, 0, y - hi)); if (d < bd || (best && d === bd && Math.abs(h.y1 - h.y0) < Math.abs(best.y1 - best.y0))) { bd = d; best = h; } }      /* deux flèches superposées : la plus courte, posée par-dessus, l'emporte */
   return best; }
 cv.addEventListener('pointermove', e => { if (drag && drag.moved) return; const h = e.pointerType === 'mouse' ? pickArrow(e) : null; hovA = h ? h.src : null; cv.style.cursor = h ? 'pointer' : ''; });
