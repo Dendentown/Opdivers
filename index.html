@@ -183,7 +183,7 @@
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
   <button class="wide" id="m-hz">Affichage : vertical ⇅</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 13 h 50<span id="devtag"></span></div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 14 h 40<span id="devtag"></span></div>
 </div>
 <script>
 "use strict";
@@ -1210,7 +1210,7 @@ function disc(cx, cy, r, col) {
 }
 
 // espace lointain : au-dessus de +35 une planète avec ses soucoupes en orbite, puis, bien plus loin, le Soleil : une boule plus grosse que la Terre, de +200 à +600
-const SUN = 200, SUNR = 200;
+let SUN = 200; const SUNR = 200;
 function drawCosmos(onlySun) {
   if (onlySun && SKIN && SKIN.noSun) return;
   const k = Math.min(1, U / 10);
@@ -1312,9 +1312,19 @@ function drawMoonPlanet() {
 // Le monde est une boule : la Terre, de 0 (le dessus) à -300 (le dessous), avec son noyau au centre.
 // La moitié du bas est dessinée retournée, avec un autre paysage : la banquise, la nuit, une aurore, une épave, des cristaux.
 const offc = document.createElement('canvas'); offc.width = W; offc.height = H; const offx = offc.getContext('2d'); offx.imageSmoothingEnabled = false;
+// dans l'espace, devant nous : les planètes qu'il reste à visiter, de la plus proche (en bas) à la plus lointaine, sur le chemin du Soleil
+const cebAheadL = () => { if (!CEB.on || CEB.hz || CEB.view !== 'level') return null; const mo = CEBMOON.find(m => m[0] === CEB.w), j = CEBORD.indexOf(mo ? mo[1] : CEB.w); return j < 0 ? null : CEBORD.slice(j + 1).filter(i => i !== 5); };
+const AHEAD0 = () => CEB.w === 0 ? 70 : 50;      // la première planète, puis une tous les 100 ; le Soleil vient après la dernière
+function cebAhead() { const L = cebAheadL(), k = Math.min(1.5, U / 10); if (!L || !L.length || k < .2) return;
+  L.forEach((i, q) => { const r = SYS.rad[i], img = planetImg(i, r, false), sc = 1.8 * k, w = Math.round(img.width * sc), y = sy(AHEAD0() + q * 100), x = q % 2 && r < 12 ? 22 + ((q * 53) % 30) : 170 + ((q * 37 + i * 11) % 84); if (y < -w - 40 || y > H + w + 40) return;
+    if (i === 8) for (let t = -r * 2.1; t <= r * 2.1; t += .5) if (Math.abs(t) > r * 1.02 || t < 0) px(x + t * 2 * sc, y - t * .44 * sc, 2, 1, '#D8C49C');      // l'anneau de Saturne, derrière puis devant
+    ctx.drawImage(img, Math.round(x - w / 2), Math.round(y - w / 2), w, w);
+    if (i === 8) for (let t = 0; t <= r * 1.02; t += .5) px(x + t * 2 * sc, y - t * .44 * sc + 1, 2, 1, '#B89C74'); }); }
 function drawWorld() {
+  { const L = cebAheadL(); SUN = L && L.length ? Math.max(200, AHEAD0() + L.length * 100) : 200; }
   ctx.fillStyle = '#000008'; ctx.fillRect(0, 0, W, H);
   drawStars(); if (DES()) { desBack(); drawCosmos(true); } else if (SKIN && SKIN.back) { SKIN.back(); drawCosmos(true); } else drawCosmos(); if (SKIN && SKIN.space) SKIN.space(); else drawMoonPlanet();
+  cebAhead();
   const vT = vAt(0), vB = vAt(H), ecx = AX0 + .5 + DXC * U, yc = sy(-ER), main = ctx, o = mod(Math.round(cam * U), 32), flat = U >= 5;      // vu de près, la Terre paraît plate ; la courbure n'apparaît qu'en dézoomant
   // tout est rond : l'air, l'océan et les strates de roche et de lave sont des disques emboîtés autour du centre de la Terre
   const edisc = (v, fill, far, px = 0) => { if (ER + v <= 0) return; const R = (flat ? ER + v : Math.sqrt((ER + v) * (ER + v) + DXC * DXC)) * U - px; /* vu de près : des bandes plates, exactement aux graduations */ ctx.fillStyle = fill;
