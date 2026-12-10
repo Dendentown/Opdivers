@@ -182,7 +182,7 @@
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
   <button class="wide" id="m-hz">Affichage : vertical ⇅</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 0 h 20</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 0 h 35</div>
 </div>
 <script>
 "use strict";
@@ -2598,7 +2598,7 @@ function cebTopImg(w) {      // le terrain est calculé une fois par monde
       [["..k.....k..", ".kGk...kGk.", ".krk.k.krk.", ".krkkGkkrk.", ".krk.r.krk.", "BkrkBrBkrkB"], 'sea'],      // les aiguilles
       [["....kyk....", "....kwk....", "...krrrk...", "...krrrk...", "..krrrrrk..", ".krrrmrrrk.", "krrrmmmrrrk"], 'land'],      // le piton
       [["w...w.....", ".w.w...gg.", "..k...gGGg", ".w.w.gGGGg", "w.kbk.GGG.", "..kbk....."], 'land']];      // les collines au moulin
-    const ids = Object.keys(GN).filter(id => id !== 'S'), taken = [];
+    const ids = [], taken = [];      /* plus d'îlots à part : seulement les terres du chemin */
     ids.forEach((id, n) => { const [rows, where] = IC[n % 10], [nx, ny] = cebP(id), ww = rows[0].length, hh = rows.length; let best = null;
       for (const [dx, dy] of [[-24, -23], [24, -23], [-24, 23], [24, 23]]) { const x = nx + dx, y = ny + dy; if (x < 14 || x > W - 14 || y < 36 || y > H - 12 || taken.some(([a, b]) => Math.hypot(x - a, y - b) < 26) || nodes.some(([a, b]) => Math.hypot(x - a, y - b) < 24) || [[-9, 0], [9, 0], [0, -7], [0, 7], [0, 0]].some(([i, j]) => near(x + i, y + j))) continue;
         const v = val(x, y), sc = where === 'land' ? v : 1 - v; if (!best || sc > best[0]) best = [sc, x, y]; }
@@ -2614,7 +2614,12 @@ function cebTopImg(w) {      // le terrain est calculé une fois par monde
       else if (v > .74 && z < .04) put([".gg.", "gGGg", ".gg."], K, x, y); }
   }
   return TOPC[hzk] = c; }
+let SEAPT = null;
 function cebTop(w) { ctx.drawImage(cebTopImg(w), 0, 0); const p = CEB.hz ? TOPE[w] : TOP[w];
+  if (w === 0 && !CEB.hz) {      // Lagonia : de temps en temps, un petit poisson saute hors de l'eau
+    if (!SEAPT) { SEAPT = []; const g = cebTopImg(0).getContext('2d'); for (let i = 0; i < 80 && SEAPT.length < 14; i++) { const x = 16 + ((hsh(i * 3.7) * (W - 32)) | 0), y = 40 + ((hsh(i * 9.1) * (H - 60)) | 0); let ok = true; for (const [dx, dy] of [[0, 0], [-9, 0], [9, 0], [0, -10], [0, 5]]) { const d = g.getImageData(x + dx, y + dy, 1, 1).data; if (!(d[2] > 150 && d[0] < 90)) ok = false; } if (ok) SEAPT.push([x, y]); } }
+    if (SEAPT.length) { const per = 3.5, n = Math.floor(T / per), t = (T % per) / .8, [fx, fy] = SEAPT[(n * 5) % SEAPT.length]; if (t < 1) { const x = fx - 7 + t * 14, y = fy - Math.sin(t * Math.PI) * 10; px(x - 2, y - 1, 6, 4, BLACK); px(x - 1, y, 4, 2, '#F8A030'); px(x - 2, y, 1, 2, '#F87800'); px(x + 2, y, 1, 1, BLACK); }
+      if (t < .25 || (t > .9 && t < 1.25)) { const sx = t < .5 ? fx - 7 : fx + 7; px(sx - 3, fy - 1, 2, 1, WHITE); px(sx + 2, fy - 1, 2, 1, WHITE); px(sx, fy - 3, 1, 2, WHITE); } } }
   for (let k = 0; k < 14; k++) { const x = (nz(k, 3) * W) | 0, y = 26 + ((nz(k, 9) * (H - 30)) | 0), ph = (T * .8 + nz(k, 5)) % 1; if (ph < .3) px(x, y, ph < .15 ? 3 : 1, 1, w === 5 ? '#FCFC78' : w === 2 ? '#5C4C40' : '#FCFCFC'); } }      // reflets qui scintillent
 // ---- un phare sur la côte, dans « Cap sur le nombre »
 const LIGHTH = mkSpr(["..kkk..", ".kyyyk.", ".kkkkk.", "..krk..", "..kwk..", "..krk..", ".kwwwk.", ".krrrk.", ".kwwwk.", ".krrrk.", "kkkkkkk"], { k: '#141414', y: '#F8D800', r: '#D82800', w: '#FCFCFC' });
@@ -3074,29 +3079,41 @@ const O_SEAH = oS(["..kkk.", ".kyoyk", "kyyk..", ".kyok.", "..kyok", "..kyk.", "
 const O_ICE = oS(["....kkk.....", "...kwwlk....", "..kwwwlkk...", ".kwwwwlllk..", "kwwwwwllllk.", "kllllllllllk"]);
 const O_SPWH = oS(["......kkkkkkk......k", "...kkkvvvvvvvkk...kk", ".kkvvvvvvvvvvvvkkkvk", "kvwkvvvvvvvvvvvvvvvk", "kvvvvvvvvvvvvvvkkkvk", ".kkllllllllvvkk...kk", "...kkkkkkkkkk......k"]);
 const O_BSAT = oS(["tt..kkk..tt", "ttkkwwwkktt", "tt.kwrwk.tt", "ttkkwwwkktt", "tt..kkk..tt", ".....k.....", "....kyk...."]);
+const A_EYE = [oS(["..kkk..", ".kvvvk.", "kvwwwvk", "kvwkwvk", "kvwwwvk", ".kvvvk.", "..k.k..", ".k.k.k.", "k..k..k"]), oS(["..kkk..", ".kvvvk.", "kvwwwvk", "kvwkwvk", "kvwwwvk", ".kvvvk.", "..k.k..", "k..k..k", ".k.k.k."])];      // les habitants d'Aqualis : pas des poissons, des créatures étranges
+const A_TRI = oS(["..y.....y..", "...k...k...", "..kkkkkkk..", ".kGGGGGGGk.", "kGwkGwkGwkk", "kGGGGGGGGGk", ".kGGpppGGk.", "..kk.k.kk.."]);
+const A_LEVI = oS(["......y...y...y", "......k...k...k", "...kkkkkkkkkkkkkkk...k", ".kkvvvvvvvvvvvvvvvkk.kk", "kvwkvvwkvvwkvvvvvvvvkkvk", "kvvvvvvvvvvvvvvvvvvvvvvk", ".kkTTTTTTTTTvvvvvvvkk.kk", "...kkkkkkkkkkkkkkk...k", "....k..k..k..k..k"]);
+const A_MANTA = oS(["k..............k", "kk....y..y....kk", ".kkk..k..k..kkk", "..kpppkkkkpppk", "...kppwkkwppk", "....kppppppk", ".....kkkkkk"]);
+const A_STAR = oS(["....k....", "...kok...", "k..kok..k", "kokkokkok", ".kokwkok.", "kokkokkok", "k..kok..k", "...kok...", "....k...."]);
+const A_SQUIDA = [oS(["...kkk...", "..kvvvk..", ".kvwvwvk.", ".kvkvkvk.", ".kvvwvvk.", "..kvkvk..", ".k.k.k.k.", "k..k.k..k", "k.k...k.k", ".k.....k."]), oS(["...kkk...", "..kvvvk..", ".kvwvwvk.", ".kvkvkvk.", ".kvvwvvk.", "..kvkvk..", "..k.k.k..", ".k.k.k.k.", ".k.k.k.k.", "..k...k.."])];
+const A_FLY = [oS(["kk.....kk", ".kkkkkkk.", "..kwkwk..", "..kTTTk..", "...kkk..."]), oS([".........", "..kkkkk..", "kkkwkwkkk", "..kTTTk..", "...kkk..."])];
+const A_GAS = oS(["..kkkkk..", ".kpppppk.", "kpRpppRpk", "kpppppppk", "kpppppppk", ".kpppppk.", "..kkkkk..", "...k.k...", "..kwkwk..", "...k.k...", "..k...k.."]);
+const A_FROG = [oS(["y.....y", ".k.k.k.", "kwkwkwk", "kvvvvvk", "kvpppvk", "kk...kk"]), oS(["y.....y", ".k.k.k.", "kwkwkwk", "kvvvvvk", "kvpppvk", "k.k.k.k"])];
+const A_PERI = oS(["kkk..", "kwk..", "kkk..", ".k...", ".k...", ".kkk.", "kvvvk", "kkkkk"]);
+function aBlob(x, y, r) { const p = 1 + .12 * Math.sin(T * 3), rx = Math.round(r * p), ry = Math.round(r * .7 / p); ctx.globalAlpha = .55; for (let d = -ry; d <= ry; d++) { const w = Math.round(rx * Math.sqrt(1 - d * d / (ry * ry + .01))); px(x - w, y + d, 2 * w, 1, d < 0 ? '#8CF0E8' : '#3CC8C8'); } ctx.globalAlpha = 1; disc(Math.round(x + Math.sin(T * 2) * 2), Math.round(y), Math.max(2, r >> 2), '#8C68E8'); px(x + Math.sin(T * 2) * 2 - 1, y - 1, 1, 1, WHITE); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28 + T; px(x + Math.cos(a) * (rx + 2), y + Math.sin(a) * (ry + 2), 1, 1, '#D8F4FC'); } }
+function aWorm(x, y, s) { for (let i = 8; i >= 0; i--) { const t = T * 1.4 - i * .4, xx = x + 30 - i * 7 + Math.sin(t) * 3, yy = y + Math.sin(t * 1.2) * 7, r = Math.round((i ? 4 : 5) * s / 1.5); disc(Math.round(xx), Math.round(yy), r + 1, '#04202C'); disc(Math.round(xx), Math.round(yy), r, i % 2 ? '#18B0B8' : '#8C68E8'); px(xx - 1, yy - 1, 2, 2, i % 2 ? '#FCFCFC' : '#F8D048'); } }
 function oput(sp, x, yb, sc, flip) { if (!sp) return; const w = Math.round(sp.w * sc), h = Math.round(sp.h * sc); ctx.drawImage(flip ? sp.f : sp.c, Math.round(x - w / 2), Math.round(yb - h + 1), w, h); }
 let OP = 0;
 const OPROFS = ['le radeau', 'les nénuphars géants', 'la trombe', 'la plateforme', 'le serpent de mer', "l'iceberg", 'le souffle de la baleine', 'le voilier', 'la bouée-phare', 'la forêt de varech'];
 function oceSurface(k) {      // à la surface : une seule grande scène par disposition, et un petit objet flottant à gauche
   const y0 = sy(0); if (y0 < HUD - 90 || y0 > H + 40) return; const s = k * 1.5, bob = Math.round(Math.sin(T * 2)), P = OP;
   if (P === 0) oput(O_RAFT, 226 + Math.sin(T * .3) * 6, y0 + 3 + bob, s * 1.5);
-  else if (P === 1) { oput(O_LILY, 222, y0 + 2, s * 1.8); const j = (T * .5) % 1, up = j < .3 ? Math.sin(j / .3 * Math.PI) * 14 * k : 0; oput(O_FROG[up > 2 ? 1 : 0], 222, y0 - 3 * k - up, s); }
+  else if (P === 1) { oput(O_LILY, 222, y0 + 2, s * 1.8); const j = (T * .5) % 1, up = j < .3 ? Math.sin(j / .3 * Math.PI) * 14 * k : 0; oput(A_FROG[up > 2 ? 1 : 0], 222, y0 - 3 * k - up, s * 1.2); }
   else if (P === 2) { const cx = 230 + Math.sin(T * .4) * 8; for (let j = 0; j < Math.round(96 * k); j++) { const w = (3 + j * .22) * k, xx = cx + Math.sin(T * 5 + j * .22) * (1.5 + j * .05); ctx.globalAlpha = .7; px(xx - w, y0 - j, 2 * w, 1, j % 4 === 0 ? '#FCFCFC' : j % 2 ? '#8CE0E8' : '#5CC8D8'); } ctx.globalAlpha = 1; for (let i = 0; i < 6; i++) px(cx - 12 + i * 5 + Math.sin(T * 6 + i) * 2, y0 - 2 - (i % 2) * 2, 2, 2, WHITE); }
   else if (P === 3) { oput(O_PLAT, 228, y0 + Math.round(8 * s), s * 1.8); if (((T * 2) | 0) % 2) px(213, y0 - Math.round(26 * s) + 1, 2, 2, '#F83800'); }
   else if (P === 4) { oput(O_SERP, 258, y0 + 2, s * 1.6); oput(O_HUMP, 222 + Math.sin(T) * 2, y0 + 2 + Math.round(Math.sin(T * 1.5) * 2), s * 1.5); }
-  else if (P === 5) { oput(O_ICE, 230, y0 + 3 + bob, s * 2.6); { const n = Math.round(46 * k); for (let j = 0; j < n; j++) { const t = j / n, w = Math.round((24 - 22 * t * t + 2 * Math.sin(j * .7)) * k); px(230 - w - 1, y0 + 2 + j, 2 * w + 2, 1, '#0C6C84'); px(230 - w, y0 + 2 + j, 2 * w, 1, (j + ((230 - w) & 1)) % 5 === 0 ? '#8CD8E8' : '#4CB8CC'); px(230 - w + 2, y0 + 2 + j, Math.max(1, w >> 2), 1, '#A8E8F0'); } } /* la partie immergée : une seule masse, plus grosse, qui s'effile vers le bas */ oput(PENGUIN[((T * 2) | 0) % 2], 222, y0 - Math.round(15 * s) + bob, k); }
+  else if (P === 5) { oput(O_ICE, 230, y0 + 3 + bob, s * 2.6); { const n = Math.round(46 * k); for (let j = 0; j < n; j++) { const t = j / n, w = Math.round((24 - 22 * t * t + 2 * Math.sin(j * .7)) * k); px(230 - w - 1, y0 + 2 + j, 2 * w + 2, 1, '#0C6C84'); px(230 - w, y0 + 2 + j, 2 * w, 1, (j + ((230 - w) & 1)) % 5 === 0 ? '#8CD8E8' : '#4CB8CC'); px(230 - w + 2, y0 + 2 + j, Math.max(1, w >> 2), 1, '#A8E8F0'); } } /* la partie immergée : une seule masse, plus grosse, qui s'effile vers le bas */ oput(A_TRI, 226, y0 - Math.round(13 * s) + bob, k); }
   else if (P === 6) { const cx = 228; for (let d = -3; d <= 0; d++) { const w = Math.round(26 * k * Math.sqrt(1 - d * d / 10)); px(cx - w, y0 + d - 1, 2 * w, 1, d === -3 ? '#04202C' : '#2C5C8C'); } const q = (T * .4) % 1; if (q < .6) for (let i = 0; i < 14; i++) { const a = -1.57 + (i - 6.5) * .09, l = (10 + q * 40) * k; ctx.globalAlpha = 1 - q / .6; px(cx - 6 * k + Math.cos(a) * l * (i % 3 ? 1 : .7), y0 - 4 + Math.sin(a) * l * (i % 3 ? 1 : .7), 2, 2, '#D8F4FC'); } ctx.globalAlpha = 1; }
   else if (P === 7) oput(SAILB, 224 + Math.sin(T * .35) * 14, y0 + 3 + bob, s * 2);
   else if (P === 8) { oput(BUOY, 226, y0 + 4 + bob, s * 2.4); const w = Math.round(LIGHTH.w * s), h = Math.round(LIGHTH.h * s); ctx.drawImage(LIGHTH.c, 226 - (w >> 1), y0 - Math.round(12 * s) - h + bob, w, h); }
-  else { for (let i = 0; i < 5; i++) { const x = 190 + i * 19, n = Math.round((30 + hsh(i) * 30) * k); for (let j = 0; j < n; j++) px(x + Math.sin(T * 1.2 + j * .15 + i) * (1 + j / n * 3), y0 + 1 + j, 2, 1, j % 6 < 3 ? '#1C8C4C' : '#58C868'); px(x - 2, y0 - 1, 6, 2, '#58C868'); } oput(SEAL, 226 + Math.sin(T * .5) * 5, y0 + 3, k * 1.2); }
-  [() => oput(BUOY, 26, y0 + 3 + bob, s), () => oput(H_DUCK, 26 + Math.sin(T * .4) * 4, y0 + 2, s * .9), () => { px(18, y0 - 1, 14, 2, '#8C5C34'); px(18, y0 - 2, 14, 1, '#04202C'); }, () => oput(H_CANOE, 26, y0 + 3 + bob, s * .9), () => oput(BOUTEILLE, 26, y0 + 2 + bob, s), () => oput(H_DUCK, 24, y0 + 2, s * .9), () => oput(BUOY, 24, y0 + 3 + bob, s), () => oput(BOUTEILLE, 24, y0 + 2 + bob, s), () => oput(H_CANOE, 26, y0 + 3 + bob, s * .9), () => { px(18, y0 - 1, 14, 2, '#8C5C34'); px(18, y0 - 2, 14, 1, '#04202C'); }][P]();
+  else { for (let i = 0; i < 5; i++) { const x = 190 + i * 19, n = Math.round((30 + hsh(i) * 30) * k); for (let j = 0; j < n; j++) px(x + Math.sin(T * 1.2 + j * .15 + i) * (1 + j / n * 3), y0 + 1 + j, 2, 1, j % 6 < 3 ? '#1C8C4C' : '#58C868'); px(x - 2, y0 - 1, 6, 2, '#58C868'); } oput(A_PERI, 226 + Math.sin(T * .5) * 5, y0 + 3 + Math.round(Math.sin(T * 1.5) * 2), s); }
+  [() => oput(BUOY, 26, y0 + 3 + bob, s), () => oput(A_PERI, 26 + Math.sin(T * .4) * 4, y0 + 3, s * .9), () => { px(18, y0 - 1, 14, 2, '#8C5C34'); px(18, y0 - 2, 14, 1, '#04202C'); }, () => oput(H_CANOE, 26, y0 + 3 + bob, s * .9), () => oput(BOUTEILLE, 26, y0 + 2 + bob, s), () => oput(A_EYE[((T * 2) | 0) % 2], 24, y0 + 6, s * .8), () => oput(BUOY, 24, y0 + 3 + bob, s), () => oput(BOUTEILLE, 24, y0 + 2 + bob, s), () => oput(H_CANOE, 26, y0 + 3 + bob, s * .9), () => { px(18, y0 - 1, 14, 2, '#8C5C34'); px(18, y0 - 2, 14, 1, '#04202C'); }][P]();
 }
 const OSKY = [
-  (x, y, s) => { for (let i = 0; i < 3; i++) { const q = ((T * .5 + i * .33) % 1), xx = x - 30 + q * 60, yy = y + 14 - Math.sin(q * Math.PI) * 22; oput(O_FLY[((T * 10) | 0) % 2], xx, yy, s, false); } },      // des poissons volants
+  (x, y, s) => { for (let i = 0; i < 3; i++) { const q = ((T * .5 + i * .33) % 1), xx = x - 30 + q * 60, yy = y + 14 - Math.sin(q * Math.PI) * 22; oput(A_FLY[((T * 10) | 0) % 2], xx, yy, s, false); } },      // des yeux ailés qui bondissent
   (x, y, s) => oput(O_SEAP[((T * 12) | 0) % 2], x + ((T * 16) % 110) - 55, y + Math.sin(T) * 3, s * 1.3),      // un hydravion
   (x, y, s) => { for (const [dx, r] of [[0, 9], [11, 7], [-11, 6], [4, -5]]) disc(Math.round(x + dx), Math.round(y + (r < 0 ? -5 : 0)), Math.abs(r) * s / 1.5 | 0, '#5C7C8C'); for (let i = 0; i < 14; i++) px(x - 14 + i * 2.2, y + 8 + ((T * 60 + i * 13) % 26), 1, 3, '#BCE8F0'); },      // un nuage de pluie
   (x, y, s) => { const C = ['#E84848', '#F89038', '#F8D048', '#3CA85C', '#18B0B8', '#8C68E8']; C.forEach((c, i) => { const r = (30 - i * 2.2) * s / 1.5; for (let a = Math.PI; a < 2 * Math.PI; a += .035) px(x + Math.cos(a) * r, y + 14 + Math.sin(a) * r * .8, 2, 2, c); }); },      // un arc-en-ciel
-  (x, y, s) => oput(O_PELI[((T * 4) | 0) % 2], x + Math.sin(T * .5) * 22, y + Math.cos(T * .7) * 5, s * 1.3),      // un pélican
+  (x, y, s) => oput(A_GAS, x + Math.sin(T * .5) * 22, y + Math.cos(T * .7) * 5, s * 1.4),      // une outre volante, gonflée de gaz
   (x, y, s) => { oput(D_KITE, x + Math.sin(T * 1.3) * 6, y + Math.cos(T * 1.7) * 4, s * 1.2); },      // un cerf-volant échappé
 ];
 const OSPACE = [
@@ -3110,19 +3127,19 @@ const OSPACE = [
   (x, y, s) => { for (let i = 0; i < 12; i++) { const q = (T * .2 + i / 12) % 1; ctx.globalAlpha = 1 - q; disc(Math.round(x + Math.sin(i * 2.4) * 14), Math.round(y + 16 - q * 34), 1 + (i % 3), '#BCE8F0'); } ctx.globalAlpha = 1; },      // des gouttes qui flottent
 ];
 const OUND = [
-  (x, y, s) => { for (let i = 0; i < 7; i++) { const sp = (i % 2 ? GJELLY : JELLY)[((T * 2 + i) | 0) % 2]; oput(sp, x - 26 + (i % 4) * 17 + Math.sin(T + i) * 3, y + (i >> 2) * 14 + Math.sin(T * 1.3 + i * 2) * 4, s * .8); } },      // un banc de méduses
-  (x, y, s) => oput(WHALE, x + Math.sin(T * .15) * 16, y + Math.sin(T * .6) * 3, s * 1.1, Math.cos(T * .15) < 0),      // une baleine
+  (x, y, s) => { for (let i = 0; i < 6; i++) oput(A_EYE[((T * 2 + i) | 0) % 2], x - 24 + (i % 3) * 22 + Math.sin(T + i) * 3, y + (i > 2 ? 16 : 0) + Math.sin(T * 1.3 + i * 2) * 4, s * .9); },      // un essaim d'yeux flottants
+  (x, y, s) => oput(A_LEVI, x + Math.sin(T * .15) * 16, y + Math.sin(T * .6) * 3, s * 1.4, Math.cos(T * .15) < 0),      // un léviathan à trois yeux
   (x, y, s) => { oput(O_BATHY, x, y + Math.sin(T * .8) * 3, s * 1.4); for (let i = 0; i < 4; i++) { const q = (T * .6 + i / 4) % 1; px(x + 2, y - 16 * s / 1.5 - q * 22, 2, 2, '#D8F4FC'); } },      // un bathyscaphe
-  (x, y, s) => oput(MANTA[((T * 2) | 0) % MANTA.length], x + Math.sin(T * .3) * 20, y + Math.cos(T * .5) * 5, s * 1.3, Math.cos(T * .3) < 0),      // une raie manta
-  (x, y, s) => { oput(ANGLER, x + Math.sin(T * .4) * 10, y, s * 1.5); ctx.globalAlpha = .25 + .15 * Math.sin(T * 4); disc(Math.round(x + Math.sin(T * .4) * 10 - 8 * s / 1.5), Math.round(y - 9 * s / 1.5), Math.round(7 * s / 1.5), '#F8F878'); ctx.globalAlpha = 1; },      // un poisson-lanterne des abysses
+  (x, y, s) => oput(A_MANTA, x + Math.sin(T * .3) * 20, y + Math.cos(T * .5) * 5 + Math.sin(T * 3) * 1.5, s * 1.5),      // une aile rose aux yeux pédonculés
+  (x, y, s) => { const xx = x + Math.sin(T * .4) * 10; oput(A_TRI, xx, y + 4, s * 1.6); ctx.globalAlpha = .25 + .15 * Math.sin(T * 4); disc(Math.round(xx - 4 * s), Math.round(y - 9 * s / 1.5), Math.round(5 * s / 1.5), '#F8F878'); disc(Math.round(xx + 4 * s), Math.round(y - 9 * s / 1.5), Math.round(5 * s / 1.5), '#F8F878'); ctx.globalAlpha = 1; },      // un gobeur à trois yeux, aux antennes lumineuses
   (x, y, s) => { oput(O_DOME, x, y + 6, s * 1.7); for (let i = 0; i < 3; i++) if (((T * 1.5 + i) | 0) % 2) px(x - 8 + i * 8, y - 4, 2, 2, '#F8D048'); },      // une cité sous bulle
-  (x, y, s) => oput(TURTLE[((T * 2) | 0) % TURTLE.length], x + Math.sin(T * .25) * 18, y + Math.sin(T * .7) * 4, s * 1.2, Math.cos(T * .25) > 0),      // une tortue
-  (x, y, s) => { for (let i = 0; i < 16; i++) { const r = i >> 1, up = i % 2 ? 1 : -1; oput(FISH[2], x + 22 - r * 6 + Math.sin(T * 2 + i) * 1.5 + ((T * 8) % 20), y + up * r * 3.2, s * .45); } },      // un banc de poissons en flèche
+  (x, y, s) => { const w = Math.round(A_STAR.w * s * 1.5); ctx.save(); ctx.translate(Math.round(x + Math.sin(T * .25) * 18), Math.round(y)); ctx.rotate(Math.floor(T * 2) * .785); ctx.drawImage(A_STAR.c, -(w >> 1), -(w >> 1), w, w); ctx.restore(); },      // une étoile cyclope qui tourne sur elle-même
+  (x, y, s) => { for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28 + T * .8, r = (14 + 4 * Math.sin(T * 2)) * s / 1.5; disc(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * .6), 2, i % 2 ? '#F880C0' : '#8CF0E8'); px(x + Math.cos(a) * r, y + Math.sin(a) * r * .6, 1, 1, '#04202C'); } },      // une ronde de petites créatures qui pulse
   (x, y, s) => oput(O_NAUT, x + Math.sin(T * .3) * 8, y + Math.sin(T) * 4, s * 1.5),      // un nautile
-  (x, y, s) => oput(SQUID[((T * 2) | 0) % SQUID.length], x, y + Math.sin(T * .9) * 8, s * 2),      // un calmar géant
+  (x, y, s) => oput(A_SQUIDA[((T * 2) | 0) % 2], x, y + Math.sin(T * .9) * 8, s * 2),      // une pieuvre violette aux nombreux yeux
   (x, y, s) => { for (let i = 0; i < 26; i++) { const xx = x + Math.cos(i * 2.4 + T * .2) * (6 + i * 1.2), yy = y + Math.sin(i * 2.4 + T * .2) * (4 + i * .7); if (Math.sin(T * 3 + i) > -.3) px(xx, yy, 1, 1, i % 3 ? '#8CF0E8' : '#FCFCFC'); } },      // un nuage de plancton lumineux
-  (x, y, s) => oput(O_SEAH, x, y + Math.sin(T * 1.1) * 5, s * 1.8),      // un hippocampe géant
-  (x, y, s) => oput(SHARK, x + ((T * 10) % 120) - 60, y, s * 1.2, true),      // un requin qui passe
+  (x, y, s) => aWorm(x, y, s),      // un ver annelé, un œil par anneau
+  (x, y, s) => aBlob(Math.round(x + Math.sin(T * .3) * 14), Math.round(y), Math.round(13 * s / 1.5)),      // une amibe géante, translucide, qui palpite
 ];
 function oceLayout(p) { const L = { sky: [], space: [], und: [] }, perm = (n, sd) => { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = (hsh(i * 3.7 + sd) * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }, slots = { und: [], sky: [], space: [] };
   for (let i = 0; i < 23; i++) { const v = -140 + 15 * i + (hsh(p * 6 + i + 40) - .5) * 4, x = i % 3 === ((p + 1) % 3) ? 26 : 180 + hsh(p * 8 + i + 3) * 78; if (Math.abs(v) < 6) continue; slots[v < 0 ? 'und' : v < 20 ? 'sky' : 'space'].push([v, x]); }
