@@ -182,7 +182,7 @@
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
   <button class="wide" id="m-hz">Affichage : vertical ⇅</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 23 h 55</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 0 h 05</div>
 </div>
 <script>
 "use strict";
@@ -2802,11 +2802,11 @@ const D_CART2 = dS([".kkkkkkkk.", "kbyYyyYybk", "kbbbbbbbbk", ".kkkkkkkk.", "..k
 const D_HOODOO = (x, yb, h, k) => { const w = Math.round(6 * k); for (let j = 0; j < h; j++) { const ww = Math.round(w * (.55 + .45 * Math.abs(Math.sin(j * .35)))); px(x - ww - 1, yb - j, 2 * ww + 2, 1, '#1C1008'); px(x - ww, yb - j, 2 * ww, 1, (j >> 2) % 2 ? '#C06838' : '#D88848'); }
   const cw = Math.round(w * 1.6); px(x - cw - 1, yb - h - Math.round(4 * k), 2 * cw + 2, Math.round(5 * k) + 1, '#1C1008'); px(x - cw, yb - h - Math.round(3 * k), 2 * cw, Math.round(3 * k), '#7C5C4C'); };
 // la voiture et le drone scarabée
-const D_CAR = S([      // une Cadillac de la fin des années 50 : très longue et très basse, grands ailerons pointus à l'arrière avec leur feu, petit habitacle rouge et plein (le pare-brise n'est qu'un trait), longue baguette chromée, doubles phares, pneus à flancs blancs
+const D_CAR = S([      // une Cadillac de la fin des années 50 : très longue et très basse, grands ailerons pointus à l'arrière avec leur feu, habitacle vitré : deux vitres de côté séparées par un montant, et le pare-brise, longue baguette chromée, doubles phares, pneus à flancs blancs
   "k..........kkkkkkkkkk...............",
   "kk........krrrrrrrrrrk..............",
-  "krk......krrrrrrrrrrrck.............",
-  "krrk....krrrrrrrrrrrrrck............",
+  "krk......krcccckcccccck.............",
+  "krrk....krrcccckcccccccck...........",
   "krrrkkkkkrrrrrrrrrrrrrrkkkkkkkkkkkk.",
   "kyrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrk",
   "krrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrwwk",
