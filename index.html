@@ -181,7 +181,7 @@
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">Cap sur le nombre</button>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 19 h 45</div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 10 déc. 2026, 20 h 15</div>
 </div>
 <script>
 "use strict";
@@ -1067,7 +1067,7 @@ let digMin = 0, quakeT = 0, quakeNext = 5;
 let amb = null, ambNext = 6;       // ambiance des autres milieux : rafale de vent (air), courant et chant lointain (eau), étoiles filantes (espace)
 function drawGround() {
   if (sy(GROUND) >= H) return;
-  { const yg = sy(GROUND); if (yg > HUD - 8 && yg < H + 8) { for (let x = 0; x < W; x++) { const yt = sy(floorTop(x)); if (yt >= yg) continue;      // le fond n'est pas plat
+  { const yg = sy(GROUND); if (yg > HUD - 8 && yg < H + 8 && !DES()) { for (let x = 0; x < W; x++) { const yt = sy(floorTop(x)); if (yt >= yg) continue;      // le fond n'est pas plat
       ctx.fillStyle = MIR ? '#2C3444' : SKIN ? SKIN.floor[1] : '#4A3020'; ctx.fillRect(x, yt, 1, yg - yt + 1); ctx.fillStyle = BLACK; ctx.fillRect(x, yt - 1, 1, 1); ctx.fillStyle = MIR ? '#3C4860' : SKIN ? SKIN.floor[0] : '#5C4030'; ctx.fillRect(x, yt, 1, 1); }
     if (U >= 5 && !MIR) [W - 66, W - 30].forEach((x, i) => { const c = CRAB[((T * 3 + i) | 0) % 2], xx = x + Math.round(Math.sin(T * .9 + i * 2) * 3); ctx.drawImage(c.c, xx, sy(floorTop(xx + 4)) - c.h + 1); }); } }
   const k = Math.min(1, U / 10), vTop = Math.min(GROUND, vAt(HUD)), vBot = vAt(H);
@@ -1107,7 +1107,7 @@ function drawGround() {
   }
   { const fr = cs.stack.length ? cs.stack[0] : null, fm = fr ? fr.form : form, pv = fr ? fr.pos : pos, px = fr ? fr.vx : VX;
     // l'engin de forage : pas de galerie autour de lui, juste des éclats de roche qui giclent de la tête qui creuse
-    if (fm === 'drill' && (pv < -ER) === MIR) { const yc = sy(alt(pv)), yMin = Math.max(HUD, sy(GROUND)), z = zsc();
+    if (fm === 'drill' && (pv < -ER) === MIR) { const yc = sy(alt(pv)), yMin = Math.max(HUD, sy(DES() ? 0 : GROUND)), z = zsc();
       const e0 = digTail || [pv, pv], ends = MIR ? [alt(e0[1]), alt(e0[0])] : e0, lagU = Math.abs(sy(ends[1]) - yc), lagD = Math.abs(sy(ends[0]) - yc);
       if (Math.max(lagU, lagD) > 2) { const down = lagU >= lagD, yh = yc + (down ? 19 : -19) * z;      // tête du côté où il avance
         for (let i = 0; i < 18; i++) { const q = (T * (1.6 + hsh(i) * 1.2) + hsh(i * 3.1)) % 1, side = i % 2 ? 1 : -1, xx = px + side * Math.round((3 + q * (8 + hsh(i * 5.3) * 10)) * z), yy = Math.round(yh - (down ? 1 : -1) * (q * (6 + hsh(i * 7.7) * 12) - 2) * z);
@@ -1291,7 +1291,7 @@ function drawMoonPlanet() {
 const offc = document.createElement('canvas'); offc.width = W; offc.height = H; const offx = offc.getContext('2d'); offx.imageSmoothingEnabled = false;
 function drawWorld() {
   ctx.fillStyle = '#000008'; ctx.fillRect(0, 0, W, H);
-  drawStars(); drawCosmos(); if (SKIN && SKIN.space) SKIN.space(); else drawMoonPlanet();
+  drawStars(); if (DES()) desBack(); else drawCosmos(); if (SKIN && SKIN.space) SKIN.space(); else drawMoonPlanet();
   const vT = vAt(0), vB = vAt(H), ecx = AX0 + .5 + DXC * U, yc = sy(-ER), main = ctx, o = mod(Math.round(cam * U), 32), flat = U >= 5;      // vu de près, la Terre paraît plate ; la courbure n'apparaît qu'en dézoomant
   // tout est rond : l'air, l'océan et les strates de roche et de lave sont des disques emboîtés autour du centre de la Terre
   const edisc = (v, fill, far, px = 0) => { if (ER + v <= 0) return; const R = (flat ? ER + v : Math.sqrt((ER + v) * (ER + v) + DXC * DXC)) * U - px; /* vu de près : des bandes plates, exactement aux graduations */ ctx.fillStyle = fill;
@@ -1309,7 +1309,7 @@ function drawWorld() {
     const camS = cam; ctx = offx; ctx.save(); ctx.clearRect(0, 0, W, H);
     if (mir) { cam = -2 * ER - cam; ctx.translate(0, 2 * CY); ctx.scale(1, -1); }
     if (mir) drawFarSky();      // plus de petit soleil dans le ciel : le vrai Soleil est la grosse boule, loin dans l'espace
-    drawPlankton(); drawEnts(true); drawRock(); drawGround(); if (SKIN && !MIR) SKIN.deco(); drawLand(); drawMagma(); drawEnts(false); drawBubbles(); drawWaves(); if (!MIR) cebZone();
+    if (!DES()) drawPlankton(); drawEnts(true); if (!DES()) drawRock(); drawGround(); if (SKIN && !MIR) SKIN.deco(); drawLand(); drawMagma(); drawEnts(false); if (DES()) desFront(); else { drawBubbles(); drawWaves(); } if (!MIR) cebZone();
     ctx.restore(); cam = camS; ctx = main;
     ctx.save(); ctx.beginPath(); if (mir) ctx.rect(0, yc, W, 1e5); else ctx.rect(0, yc - 1e5, W, 1e5); ctx.clip();
     for (let x = 0; x < W; x++) { const d = sag(x); if (d === null) continue; const dy = mir ? -d : d;
@@ -1318,7 +1318,7 @@ function drawWorld() {
       else if (d < 0 && d > -60) { if (mir) ctx.drawImage(offc, x, 0, 1, 1, x, 0, 1, -d); else ctx.drawImage(offc, x, H - 1, 1, 1, x, H + d, 1, -d); } }      // le bord de l'écran laissé vide par la courbure
     ctx.restore();
   }
-  MIR = false;
+  MIR = false; cebZoneAll();
   // le noyau de la Terre, au centre
   { const yc = sy(-ER), rr = 24 * U; if (yc > -rr * 1.4 && yc < H + rr * 1.4) { const pu = 1 + .03 * Math.sin(T * 2.2);
       [[1.3, '#F83800', .35], [1.1, '#F87800', 1], [.94, '#F8B800', 1], [.64, '#F8F878', 1], [.3, '#FCFCFC', 1]].forEach(([f, c, al]) => { ctx.globalAlpha = al; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(AX0 + .5 + DXC * U, yc, Math.max(1, rr * f * pu), 0, 6.2832); ctx.fill(); });
@@ -1434,8 +1434,8 @@ function drawVehicle() {
   let top;
   if (form === 'scan') {        // sous-programme : le véhicule reste le repère (le 0 est sur lui) ; chaque crochet a son drone, qui sort du véhicule quand son calcul commence
     const tp = cs.stack[cs.stack.length - 1], v0 = cs.stack[0], vy = sy(v0.ORG + v0.pos);
-    const pickD = a0 => { const ab = alt(a0); return ab >= SPACE - .5 ? DRONE.space : ab > .2 ? DRONE.air : ab <= GROUND - .01 ? DRONE.dig : DRONE.sea; };
-    { const m = { boat: [BOAT, 18, 17], sub: [SUB, 18, 12], heli: [HELI[0], 18, 11], rocket: [ROCKET, 12, 15], drill: [DRILL[0], 18, 18] }[v0.form] || [BOAT, 18, 17];
+    const pickD = a0 => { const ab = alt(a0); return ab >= SPACE - .5 ? DRONE.space : ab > .2 ? DRONE.air : ab <= (DES() ? -.2 : GROUND) - .01 ? DRONE.dig : DES() ? DRONE.car : DRONE.sea; };
+    { const m = { boat: [DES() ? D_CAR : BOAT, 18, DES() ? 19 : 17], sub: [SUB, 18, 12], heli: [HELI[0], 18, 11], rocket: [ROCKET, 12, 15], drill: [DRILL[0], 18, 18] }[v0.form] || [BOAT, 18, 17];
       const dt0 = tp.out ? T - tp.tO : -9, door = dt0 < -.25 || dt0 > .95 ? 0 : dt0 < .8 ? Math.min(1, (dt0 + .25) / .13) : Math.max(0, 1 - (dt0 - .8) / .13);      // la trappe s'ouvre pour laisser sortir le drone
       const inv = v0.ORG + v0.pos < -ER; ctx.save(); ctx.translate(VX, vy); ctx.scale(ZS, inv ? -ZS : ZS); ctx.translate(-VX, -vy);
       spr(v0.form === 'rocket' && door > 0 ? ROCKET_OPEN : m[0], VX - m[1], vy - m[2]); if (door > 0) hatchArt(v0.form, VX, vy, vy - m[2], 0, door); ctx.restore(); }
@@ -1486,7 +1486,9 @@ function drawVehicle() {
     return;
   }
   const inv = pos + ORG < -ER; ctx.save(); ctx.translate(VX, y); ctx.scale(ZS, inv ? -ZS : ZS); ctx.translate(-VX, -y);      // de l'autre côté de la Terre, le véhicule est retourné, comme tout le reste
-  if (form === 'boat') { top = y - 17 + bob; spr(BOAT, VX - 18, top);
+  if (form === 'boat' && DES()) { top = y - 19; spr(D_CAR, VX - 18, top + (run && run.stage === 'move' ? ((T * 16) | 0) % 2 : 0));      // Sablia : une voiture sur le sable ; de la poussière derrière elle quand elle roule
+    if (run && run.stage === 'move') for (let i = 0; i < 4; i++) { const q = (T * 3 + i / 4) % 1; ctx.globalAlpha = 1 - q; px(VX - 20 - q * 12, y - 2 - q * 6 + i, 2 + q * 3, 2, '#D8B080'); ctx.globalAlpha = 1; } }
+  else if (form === 'boat') { top = y - 17 + bob; spr(BOAT, VX - 18, top);
     const k = (T * 2) % 1; ctx.fillStyle = '#BCBCBC'; ctx.fillRect(VX + 3 + ((k * 6) | 0), top - 3 - ((k * 9) | 0), 3, 3); }
   else if (form === 'sub') { top = y - 12 + bob;
     if (pos <= -9.5) { ctx.globalAlpha = .3; ctx.fillStyle = '#F8F878';          // phare allumé dans le noir
@@ -1938,9 +1940,9 @@ function update(dt) {
   drone.door = Math.max(0, Math.min(1, drone.door + (want ? dt : -dt) / .13));
   const dr = snap ? 1 : Math.min(1, dt * 16); drone.x += (tx - drone.x) * dr; drone.v += (tv - drone.v) * dr; drone.dir += (td - drone.dir) * Math.min(1, dt * 12); drone.ang = ta;
   if (drone.on && !flying && !waitQ && drone.home && Math.abs(drone.x - hx) < 1.5 && Math.abs(drone.v - hv) * U < 1.5) drone.on = false;
-  const ap = alt(pos), f = form === 'scan' ? 'scan' : ap >= SPACE - .5 ? 'rocket' : ap > .3 ? 'heli' : ap <= GROUND - .01 ? 'drill' : ap < -.3 ? 'sub' : 'boat';
+  const ap = alt(pos), f = form === 'scan' ? 'scan' : ap >= SPACE - .5 ? 'rocket' : ap > .3 ? 'heli' : ap <= (DES() ? -.3 : GROUND) - .01 ? 'drill' : ap < -.3 ? 'sub' : 'boat';
   if (form !== 'scan' && pos < digMin) digMin = pos;
-  if (form === 'drill') { if (digTail === null) digTail = [pos, Math.max(pos, GROUND)]; const mx = 66 / U, st = 5 / U * dt, e = digTail;      // les deux bouts du tunnel se referment doucement vers l'engin
+  if (form === 'drill') { if (digTail === null) digTail = [pos, Math.max(pos, DES() ? 0 : GROUND)]; const mx = 66 / U, st = 5 / U * dt, e = digTail;      // les deux bouts du tunnel se referment doucement vers l'engin
     e[0] = Math.max(pos - mx, Math.min(pos, e[0] + st)); e[1] = Math.min(pos + mx, Math.max(pos, e[1] - st)); }
   else if (form !== 'scan') digTail = null;
   if (f !== form) { form = f; puff = .3; beep(990, .05, .03); beep(1320, .07, .03, .05); }
@@ -2084,9 +2086,9 @@ function draw() {
   if (calc && cs.bret) { const r = cs.bret, e = (T - r.t0) / .35; if (e >= 1 || T - antT > .3) cs.bret = null; else { const k = ease(e), x0 = r.x, y0 = CY - (r.v - cam) * U; bubAt(Math.round(x0 + (antX - x0) * k), Math.round(y0 + (antY - y0) * k)); } }
   if (calc && cs.ret && snapLast === null) { const r = cs.ret, e = (T - r.t0) / .45; if (e >= 1) { cs.ret = null; beep(200, .04, .05); }      /* retour du drone vers la trappe du véhicule */
     else { const k = ease(e), base = cs.stack.length ? cs.stack[0] : null, vv = base ? base.ORG + base.pos : pos + ORG, hd = hatchOf(base ? base.form : form), hx = VX + hd[0], hy = sy(vv) + hd[1], x0 = r.x, y0 = Math.round(CY - (r.v - cam) * U), dv = alt(r.v),
-        d = dv >= SPACE - .5 ? DRONE.space : dv > .2 ? DRONE.air : dv <= GROUND - .01 ? DRONE.dig : DRONE.sea, im = r.tint ? tintSpr(d, r.tint) : d.c, sc = zsc() * (1 - .7 * k), w = Math.max(1, Math.round(im.width * sc)), h = Math.max(1, Math.round(im.height * sc));
+        d = dv >= SPACE - .5 ? DRONE.space : dv > .2 ? DRONE.air : dv <= (DES() ? -.2 : GROUND) - .01 ? DRONE.dig : DES() ? DRONE.car : DRONE.sea, im = r.tint ? tintSpr(d, r.tint) : d.c, sc = zsc() * (1 - .7 * k), w = Math.max(1, Math.round(im.width * sc)), h = Math.max(1, Math.round(im.height * sc));
       if (!vHide()) ctx.drawImage(im, Math.round(x0 + (hx - x0) * k - w / 2), Math.round(y0 + (hy - y0) * k - Math.sin(Math.PI * e) * 5 - h / 2), w, h); } }
-  if (drone.on) { const dv = alt(drone.v + ORG), d = dv >= SPACE - .5 ? DRONE.space : dv > .2 ? DRONE.air : dv <= GROUND - .01 ? DRONE.dig : DRONE.sea, g = drone.ang || 0;
+  if (drone.on) { const dv = alt(drone.v + ORG), d = dv >= SPACE - .5 ? DRONE.space : dv > .2 ? DRONE.air : dv <= (DES() ? -.2 : GROUND) - .01 ? DRONE.dig : DES() ? DRONE.car : DRONE.sea, g = drone.ang || 0;
     const dx = drone.x + drone.dir * 8 * Math.sin(g), dy = CY - (drone.v + ORG - cam) * U - drone.dir * 8 * Math.cos(g);
     if (!(form === 'scan' && cs.stack.length)) { dimg(d.c, dx, dy);
       if (run && run.stage === 'flip' && run.g && !run.g.kind && mode === 'prod' && !cs.comb && run.g.parts.length) { const gg = run.g, n = gg.parts.length, k = Math.min(n, Math.ceil(gFrac(gg, run.t) * n - 1e-6)), str = !gg.noRot && run.t >= gg.tr ? 'x' + sgP(-n) : k > 0 ? 'x' + sgP(k) : '';      /* multiplication simple : le drone compte ses sauts, le moins n'arrive qu'au demi-tour */
@@ -2196,38 +2198,38 @@ function setSkin(w) {      // le décor du monde w (ou celui de la Terre)
 }
 // ---- « Cap sur le nombre » (sur le principe du « compte est bon ») : une carte de mondes ; dans chaque monde, un chemin de cases jusqu'à l'arrivée (chaque case est un compte), avec raccourci, bonus, pièges et passage secret
 // chaque compte : [nombre visé (100 au plus), plaques, une solution, nombre d'opérations] ; tirés selon les règles du jeu et vérifiés par ordinateur, de plus en plus difficiles
-const CEBW = [{"name":"LAGONIA","veh":"boat","main":[[7,[2,3,5],"5+2",1],[19,[2,7,10],"10+7+2",2],[12,[4,7,8],"8+4",1],[16,[4,6,8,9],"6x4-8",2],[18,[4,6,9,10],"9x(6-4)",2],[38,[2,5,8,9],"8x5-2",2],[31,[1,5,6,10],"6x5+1",2]],"short":[33,[4,6,7,9],"6x4+9",2],"bonus":[30,[3,5,7,9],"7x3+9",2],"trapT":[8,[1,4,5],"5+4-1",2],"trapR":[16,[4,6,7,8],"6x4-8",2],"secret":null,"sec":null},{"name":"CORALIS","veh":"sub","main":[[27,[3,5,6,7],"7x3+6",2],[29,[2,7,9,10],"10x2+9",2],[72,[6,8,8,10],"10x8-8",2],[93,[4,5,5,7],"5x4x5-7",3],[50,[3,3,5,7],"(7+3)x5",2],[45,[1,3,5,5],"(5+3+1)x5",3],[87,[2,7,10,10],"10x(10-2)+7",3]],"short":[45,[4,6,8,8,9],"9x(4+8/8)",3],"bonus":[66,[2,5,7,8],"8x7+5x2",3],"trapT":[13,[3,5,6,9],"6x3-5",2],"trapR":[70,[2,3,4,8],"(8+2)x(4+3)",3],"secret":[75,[4,6,7,8,9],"(7+4)x6+9",3],"sec":"S1"},{"name":"CAVERNIA","veh":"drill","main":[[53,[1,7,8,10],"(8+1)x7-10",3],[85,[2,5,7,10],"(10+7)x5",2],[71,[2,3,5,7,10],"10x7+3-2",3],[60,[2,2,3,8,25],"(25+3+2)x2",3],[86,[1,1,10,25,50],"50+25+10+1",3],[69,[4,5,6,8,25],"8x5+25+4",3],[52,[3,5,6,9,10],"10x6-(5+3)",3]],"short":[57,[2,2,7,8,10],"8x7+2/2",3],"bonus":[82,[6,7,8,10,25],"(25-10)x6-8",3],"trapT":[96,[2,3,4,10],"4x3x(10-2)",3],"trapR":[70,[1,2,3,5,8],"5x2x(8-1)",3],"secret":[43,[1,1,7,8,100],"100/(1+1)-7",3],"sec":"W5"},{"name":"NIMBIA","veh":"heli","main":[[69,[3,5,5,8,10],"8x(5+3)+5",3],[99,[2,2,3,9,50],"50x2-(3-2)",3],[94,[2,5,7,25,100],"100-(7+5)/2",3],[68,[1,6,7,8,100],"100x6/8-7",3],[40,[3,3,6,9,10],"10x(9+3)/3",3],[86,[2,5,7,7,9,10],"9x(7+2)+5",3],[83,[1,3,5,6,7,8],"5x3x6-7",3]],"short":[83,[1,3,3,5,6,25],"(25+1)x3+5",3],"bonus":[37,[1,3,4,7,100],"(100-1)/3+4",3],"trapT":[51,[3,4,6,7,25],"25x3-6x4",3],"trapR":[65,[5,8,8,9,75],"75-9-8/8",3],"secret":null,"sec":null},{"name":"ASTRALIS","veh":"rocket","main":[[41,[1,7,25,50,75],"(75+7)/(50/25)",3],[79,[1,2,4,7,10,25],"25x(2+1)+4",3],[86,[5,5,8,9,10,10],"10x10-(9+5)",3],[96,[1,3,5,5,8,50],"8x3x(5-1)",3],[93,[1,4,5,6,6,7],"(6x6-5)x(4-1)",4],[74,[1,2,3,4,4,7],"7x2x(4+1)+4",4],[97,[1,5,5,6,7,7],"(7+6)x7+5+1",4]],"short":[67,[1,3,3,5,5,10],"(10+3+1)x5-3",4],"bonus":[62,[1,1,5,8,8,9],"8x8-(1+1)",3],"trapT":[83,[4,5,6,9,9,75],"75+9-(5-4)",3],"trapR":[98,[1,4,4,6,8,9],"(6+4)x9+8",3],"secret":[93,[1,5,8,9,9,25],"(9+8)x(5+1)-9",4],"sec":"S2"},{"name":"MAGMARA","veh":"drill","main":[[82,[1,2,4,4,9,10],"10x(9-1)+2",3],[87,[2,4,4,8,8,10],"10x8+8-4/4",4],[75,[1,2,4,4,6,10],"10x4x2-(4+1)",4],[87,[2,4,5,5,7,7],"(5+5)x4x2+7",4],[93,[2,2,6,6,10,10],"10x10-(6+2/2)",4],[97,[1,4,6,8,9,75],"(6+4+1)x8+9",4],[63,[1,1,4,4,5,10],"10x(5+1)+4-1",4]],"short":[53,[4,5,6,10,10,25],"(5+4)x6-10/10",4],"bonus":[83,[1,2,4,6,6,9],"9x(6+4-1)+2",4],"trapT":[94,[1,1,2,3,7,7],"(7x7-2)x(1+1)",4],"trapR":[67,[2,2,4,4,5,5],"(5+4)x4x2-5",4],"secret":null,"sec":null},{"name":"ABYSSA","veh":"sub","main":[[68,[5,5,6,7,10],"(10+5)x5-7",3],[59,[2,6,6,8,50],"50+6+6/2",3],[68,[6,7,8,9,100],"100x6/8-7",3],[45,[2,2,3,4,4,100],"100/2-(3+2)",3],[84,[2,2,4,4,5,8],"(8+4)x(5+2)",3],[89,[1,2,2,6,8,8],"6x2x8-(8-1)",4],[41,[1,1,2,3,3,6],"(3+1+3)x6-1",4]],"short":[94,[1,3,3,5,6,6],"5x3x6+3+1",4],"bonus":[47,[1,1,2,3,6,9],"9x(6-1)+2",3],"trapT":[34,[5,6,6,7,9],"7x5-6/6",3],"trapR":[68,[3,5,6,8,9,100],"(9+3)x5+8",3],"secret":null,"sec":null},{"name":"PRISMIA","veh":"rocket","main":[[70,[4,8,8,9,10,100],"9x8-8/4",3],[82,[1,4,4,6,6,10],"6x4x(4-1)+10",4],[93,[1,2,2,3,5,8],"8x2x(5+1)-3",4],[87,[1,4,5,6,10,25],"(10+5)x6-(4-1)",4],[93,[1,3,4,4,7,10],"(10+4)x7-(4+1)",4],[67,[1,2,4,9,10,10],"10x4+9x(2+1)",4],[96,[1,1,3,7,8,50],"(7+3+1+1)x8",4]],"short":[79,[1,1,2,4,6,7],"6x4x(2+1)+7",4],"bonus":[69,[2,3,4,4,10,10],"(10+4x2)x4-3",4],"trapT":[57,[2,4,4,6,8,10],"8x6+10/2+4",4],"trapR":[67,[1,5,5,6,10,10],"10x5+10+6+1",4],"secret":null,"sec":null}];
+const CEBW = [{"name":"LAGONIA","veh":"boat","main":[[7,[2,3,5],"5+2",1],[19,[2,7,10],"10+7+2",2],[12,[4,7,8],"8+4",1],[16,[4,6,8,9],"6x4-8",2],[18,[4,6,9,10],"9x(6-4)",2],[38,[2,5,8,9],"8x5-2",2],[31,[1,5,6,10],"6x5+1",2]],"short":[33,[4,6,7,9],"6x4+9",2],"bonus":[30,[3,5,7,9],"7x3+9",2],"trapT":[8,[1,4,5],"5+4-1",2],"trapR":[16,[4,6,7,8],"6x4-8",2],"secret":null,"sec":null},{"name":"SABLIA","veh":"car","main":[[27,[3,5,6,7],"7x3+6",2],[29,[2,7,9,10],"10x2+9",2],[72,[6,8,8,10],"10x8-8",2],[93,[4,5,5,7],"5x4x5-7",3],[50,[3,3,5,7],"(7+3)x5",2],[45,[1,3,5,5],"(5+3+1)x5",3],[87,[2,7,10,10],"10x(10-2)+7",3]],"short":[45,[4,6,8,8,9],"9x(4+8/8)",3],"bonus":[66,[2,5,7,8],"8x7+5x2",3],"trapT":[13,[3,5,6,9],"6x3-5",2],"trapR":[70,[2,3,4,8],"(8+2)x(4+3)",3],"secret":[75,[4,6,7,8,9],"(7+4)x6+9",3],"sec":"S1"},{"name":"CAVERNIA","veh":"drill","main":[[53,[1,7,8,10],"(8+1)x7-10",3],[85,[2,5,7,10],"(10+7)x5",2],[71,[2,3,5,7,10],"10x7+3-2",3],[60,[2,2,3,8,25],"(25+3+2)x2",3],[86,[1,1,10,25,50],"50+25+10+1",3],[69,[4,5,6,8,25],"8x5+25+4",3],[52,[3,5,6,9,10],"10x6-(5+3)",3]],"short":[57,[2,2,7,8,10],"8x7+2/2",3],"bonus":[82,[6,7,8,10,25],"(25-10)x6-8",3],"trapT":[96,[2,3,4,10],"4x3x(10-2)",3],"trapR":[70,[1,2,3,5,8],"5x2x(8-1)",3],"secret":[43,[1,1,7,8,100],"100/(1+1)-7",3],"sec":"W5"},{"name":"NIMBIA","veh":"heli","main":[[69,[3,5,5,8,10],"8x(5+3)+5",3],[99,[2,2,3,9,50],"50x2-(3-2)",3],[94,[2,5,7,25,100],"100-(7+5)/2",3],[68,[1,6,7,8,100],"100x6/8-7",3],[40,[3,3,6,9,10],"10x(9+3)/3",3],[86,[2,5,7,7,9,10],"9x(7+2)+5",3],[83,[1,3,5,6,7,8],"5x3x6-7",3]],"short":[83,[1,3,3,5,6,25],"(25+1)x3+5",3],"bonus":[37,[1,3,4,7,100],"(100-1)/3+4",3],"trapT":[51,[3,4,6,7,25],"25x3-6x4",3],"trapR":[65,[5,8,8,9,75],"75-9-8/8",3],"secret":null,"sec":null},{"name":"ASTRALIS","veh":"rocket","main":[[41,[1,7,25,50,75],"(75+7)/(50/25)",3],[79,[1,2,4,7,10,25],"25x(2+1)+4",3],[86,[5,5,8,9,10,10],"10x10-(9+5)",3],[96,[1,3,5,5,8,50],"8x3x(5-1)",3],[93,[1,4,5,6,6,7],"(6x6-5)x(4-1)",4],[74,[1,2,3,4,4,7],"7x2x(4+1)+4",4],[97,[1,5,5,6,7,7],"(7+6)x7+5+1",4]],"short":[67,[1,3,3,5,5,10],"(10+3+1)x5-3",4],"bonus":[62,[1,1,5,8,8,9],"8x8-(1+1)",3],"trapT":[83,[4,5,6,9,9,75],"75+9-(5-4)",3],"trapR":[98,[1,4,4,6,8,9],"(6+4)x9+8",3],"secret":[93,[1,5,8,9,9,25],"(9+8)x(5+1)-9",4],"sec":"S2"},{"name":"MAGMARA","veh":"drill","main":[[82,[1,2,4,4,9,10],"10x(9-1)+2",3],[87,[2,4,4,8,8,10],"10x8+8-4/4",4],[75,[1,2,4,4,6,10],"10x4x2-(4+1)",4],[87,[2,4,5,5,7,7],"(5+5)x4x2+7",4],[93,[2,2,6,6,10,10],"10x10-(6+2/2)",4],[97,[1,4,6,8,9,75],"(6+4+1)x8+9",4],[63,[1,1,4,4,5,10],"10x(5+1)+4-1",4]],"short":[53,[4,5,6,10,10,25],"(5+4)x6-10/10",4],"bonus":[83,[1,2,4,6,6,9],"9x(6+4-1)+2",4],"trapT":[94,[1,1,2,3,7,7],"(7x7-2)x(1+1)",4],"trapR":[67,[2,2,4,4,5,5],"(5+4)x4x2-5",4],"secret":null,"sec":null},{"name":"ABYSSA","veh":"sub","main":[[68,[5,5,6,7,10],"(10+5)x5-7",3],[59,[2,6,6,8,50],"50+6+6/2",3],[68,[6,7,8,9,100],"100x6/8-7",3],[45,[2,2,3,4,4,100],"100/2-(3+2)",3],[84,[2,2,4,4,5,8],"(8+4)x(5+2)",3],[89,[1,2,2,6,8,8],"6x2x8-(8-1)",4],[41,[1,1,2,3,3,6],"(3+1+3)x6-1",4]],"short":[94,[1,3,3,5,6,6],"5x3x6+3+1",4],"bonus":[47,[1,1,2,3,6,9],"9x(6-1)+2",3],"trapT":[34,[5,6,6,7,9],"7x5-6/6",3],"trapR":[68,[3,5,6,8,9,100],"(9+3)x5+8",3],"secret":null,"sec":null},{"name":"PRISMIA","veh":"rocket","main":[[70,[4,8,8,9,10,100],"9x8-8/4",3],[82,[1,4,4,6,6,10],"6x4x(4-1)+10",4],[93,[1,2,2,3,5,8],"8x2x(5+1)-3",4],[87,[1,4,5,6,10,25],"(10+5)x6-(4-1)",4],[93,[1,3,4,4,7,10],"(10+4)x7-(4+1)",4],[67,[1,2,4,9,10,10],"10x4+9x(2+1)",4],[96,[1,1,3,7,8,50],"(7+3+1+1)x8",4]],"short":[79,[1,1,2,4,6,7],"6x4x(2+1)+7",4],"bonus":[69,[2,3,4,4,10,10],"(10+4x2)x4-3",4],"trapT":[57,[2,4,4,6,8,10],"8x6+10/2+4",4],"trapR":[67,[1,5,5,6,10,10],"10x5+10+6+1",4],"secret":null,"sec":null}];
 // trois lunes de plus, des mondes spéciaux : Ecumia (lune de Lagonia), Brumia (lune de Nimbia), Givria (près de l'étoile) ; chacune s'ouvre par un passage secret
 CEBW.push({ name: 'ECUMIA', veh: 'boat', main: CEBW[1].main, sec: null }, { name: 'BRUMIA', veh: 'heli', main: CEBW[4].main, sec: null }, { name: 'GIVRIA', veh: 'rocket', main: CEBW[5].main, sec: null });
-CEBW[3].sec = 'L2';      /* des lunes sur deux planètes seulement : Coralis et Nimbia ; Ecumia et Givria restent de côté */
+CEBW[3].sec = 'L2'; CEBW[0].sec = 'L0'; for (const w of [5, 6, 7, 9]) CEBW[w].sec = 'X';      /* un passage secret dans chaque monde ; là où il n'y a pas de monde à ouvrir, il cache un trésor */      /* le passage secret de Lagonia ouvre Sablia sans passer par l'arrivée */      /* des lunes sur deux planètes seulement : Coralis et Nimbia ; Ecumia et Givria restent de côté */
 const CEBOFF = [8, 10];
 const CG = '#58F898', CEBK = 'opdivers.ceb2', CEBVIES = 5, CEBTIME = [90, 80, 75, 70, 60, 55, 70, 60, 75, 60, 55];
 const CEBTH = [['#1C6CD0', '#3C8CF0', '#A8D8F8'], ['#08307C', '#14489C', '#3CBCFC'], ['#5C3418', '#7C4C2C', '#C89C6C'], ['#5CACF0', '#8CC8F8', '#FCFCFC'], ['#06061C', '#14143C', '#FCFCFC'], ['#300808', '#601810', '#F87800'], ['#06283C', '#0C4458', '#58D8B8'], ['#240838', '#401860', '#F8B8F8']];
-const CEBNAME = 'CAP SUR LE NOMBRE', CEBPOS = [[40, 214], [104, 232], [168, 212], [238, 178], [204, 116], [130, 92], [42, 140], [254, 62]], CEBLINK = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]], CEBSEC = { S1: 6, S2: 7, W5: 4, L1: 8, L2: 9, L3: 10 }, CEBSECL = [[1, 6, 'S1'], [4, 7, 'S2'], [2, 4, 'W5'], [0, 8, 'L1'], [3, 9, 'L2'], [5, 10, 'L3']];
+const CEBNAME = 'CAP SUR LE NOMBRE', CEBPOS = [[40, 214], [104, 232], [168, 212], [238, 178], [204, 116], [130, 92], [42, 140], [254, 62]], CEBLINK = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]], CEBSEC = { L0: 1, S1: 6, S2: 7, W5: 4, L1: 8, L2: 9, L3: 10 }, CEBSECL = [[1, 6, 'S1'], [4, 7, 'S2'], [2, 4, 'W5'], [0, 8, 'L1'], [3, 9, 'L2'], [5, 10, 'L3']];
 // les cases d'un monde : [x, y, genre, cases suivantes]
 // chaque monde a son propre réseau de cases, avec plusieurs routes vers l'arrivée : des routes plus sûres mais plus longues, des raccourcis plus durs, des pièges à éviter ou non, des bonus dans des impasses, un passage secret
 // [colonne, rangée, genre] sur une grille de 6 × 5 ; les routes relient des cases voisines, dans le sens du voyage
 const CEBT = [
-  { n: { S: [0, 4, 'start'], a: [1, 4, 'n'], b: [2, 4, 'n'], c: [2, 3, 'n'], d: [2, 2, 'trapR'], e: [3, 2, 'n'], f: [4, 2, 'n'], g: [3, 4, 'trapT'], h: [4, 4, 'n'], i: [4, 3, 'n'], k: [5, 2, 'n'], E: [5, 1, 'end'], bo: [1, 3, 'pred'], z: [3, 1, 'secret'] , pc: [5, 3, 'coin'] },
-    e: 'S-a a-b a-bo b-c c-d d-e e-f b-g g-h h-i i-f f-k k-E e-z i-pc' },      // Lagonia : deux routes, chacune avec son piège
+  { n: { S: [0, 4, 'start'], a: [1, 4, 'n'], b: [2, 4, 'n'], c: [2, 3, 'n'], d: [2, 2, 'trapR'], e: [3, 2, 'n'], f: [4, 2, 'n'], g: [3, 4, 'trapT'], h: [4, 4, 'n'], i: [4, 3, 'n'], k: [5, 2, 'n'], E: [5, 1, 'end'], bo: [1, 3, 'pred'], z: [3, 1, 'secret'] , pc: [5, 3, 'coin'], s: [3, 3, 'short'] },
+    e: 'S-a a-b a-bo b-c c-d d-e e-f b-g g-h h-i i-f f-k k-E e-z i-pc c-s s-i' },      // Lagonia : deux routes, chacune avec son piège
   { n: { S: [0, 0, 'start'], a: [1, 0, 'n'], b: [1, 1, 'n'], bo: [0, 1, 'pred'], c: [2, 1, 'n'], d: [2, 2, 'n'], e: [3, 2, 'trapT'], f: [3, 3, 'trapR'], g: [4, 3, 'n'], h: [4, 4, 'n'], E: [5, 4, 'end'], s1: [3, 1, 'short'], s2: [4, 1, 'short'], s3: [4, 2, 'n'], z: [3, 4, 'secret'] , pc: [2, 0, 'coin'] },
     e: 'S-a a-b b-bo b-c c-d d-e e-f f-g g-h h-E c-s1 s1-s2 s2-s3 s3-g h-z c-pc' },      // Coralis : un zigzag piégé, ou une route sans piège mais plus dure
-  { n: { S: [0, 2, 'start'], a: [1, 2, 'n'], b: [2, 2, 'n'], c: [2, 1, 'trapR'], d: [3, 1, 'n'], e: [4, 1, 'n'], f: [2, 3, 'n'], g: [3, 3, 'trapT'], h: [4, 3, 'n'], i: [4, 2, 'n'], j: [5, 2, 'n'], E: [5, 1, 'end'], bo: [3, 0, 'pred'], bo2: [1, 3, 'pred'], z: [5, 3, 'secret'] , pc: [4, 4, 'coin'] },
-    e: 'S-a a-b b-c c-d d-e e-i b-f f-g g-h h-i i-j j-E d-bo a-bo2 j-z h-pc' },      // Cavernia : deux galeries autour d'un pilier
+  { n: { S: [0, 2, 'start'], a: [1, 2, 'n'], b: [2, 2, 'n'], c: [2, 1, 'trapR'], d: [3, 1, 'n'], e: [4, 1, 'n'], f: [2, 3, 'n'], g: [3, 3, 'trapT'], h: [4, 3, 'n'], i: [4, 2, 'n'], j: [5, 2, 'n'], E: [5, 1, 'end'], bo: [3, 0, 'pred'], bo2: [1, 3, 'pred'], z: [5, 3, 'secret'] , pc: [4, 4, 'coin'] , sc: [3, 2, 'short'] },
+    e: 'S-a a-b b-c c-d d-e e-i b-f f-g g-h h-i i-j j-E d-bo a-bo2 j-z h-pc b-sc sc-i' },      // Cavernia : deux galeries autour d'un pilier
   { n: { S: [0, 4, 'start'], a: [0, 3, 'n'], b: [0, 2, 'n'], c: [0, 1, 'n'], d: [1, 1, 'trapT'], e: [2, 1, 'n'], f: [2, 2, 'n'], g: [2, 3, 'n'], h: [3, 3, 'n'], i: [4, 3, 'trapR'], j: [4, 2, 'n'], k: [4, 1, 'n'], E: [5, 1, 'end'], s: [1, 2, 'short'], t: [3, 2, 'short'], bo: [3, 4, 'pred'], z: [4, 0, 'secret'] , pc: [2, 0, 'coin'] },
     e: 'S-a a-b b-c c-d d-e e-f f-g g-h h-i i-j j-k k-E b-s s-f f-t t-j h-bo k-z e-pc' },      // Nimbia : un long serpent, avec deux sauts possibles
   { n: { S: [2, 4, 'start'], a: [2, 3, 'n'], b: [1, 3, 'n'], c: [0, 3, 'n'], d: [0, 2, 'trapT'], e: [0, 1, 'n'], f: [1, 1, 'n'], n1: [1, 0, 'n'], g: [2, 2, 'short'], h: [2, 1, 'short'], i: [3, 3, 'n'], j: [4, 3, 'n'], k: [4, 2, 'trapR'], l: [4, 1, 'n'], m: [3, 1, 'n'], o: [3, 0, 'n'], E: [2, 0, 'end'], bo: [0, 4, 'pred'], bo2: [5, 3, 'pred'], z: [5, 1, 'secret'] , pc: [3, 2, 'coin'] },
     e: 'S-a a-b b-c c-d d-e e-f f-n1 n1-E a-g g-h h-E a-i i-j j-k k-l l-m m-o o-E c-bo j-bo2 l-z m-pc' },      // Astralis : trois routes vers le sommet
-  { n: { S: [0, 2, 'start'], a: [1, 2, 'n'], b: [1, 1, 'n'], c: [2, 1, 'trapT'], d: [3, 1, 'n'], e: [4, 1, 'n'], f: [1, 3, 'n'], g: [2, 3, 'n'], h: [3, 3, 'trapR'], i: [4, 3, 'n'], j: [4, 2, 'n'], E: [5, 2, 'end'], bo: [2, 2, 'pred'], z: [2, 4, 'secret'] , pc: [4, 4, 'coin'] },
-    e: 'S-a a-b b-c c-d d-e e-j a-f f-g g-h h-i i-j j-E c-bo g-z i-pc' },      // Magmara : un anneau autour du cœur de l'étoile
-  { n: { S: [0, 0, 'start'], a: [1, 0, 'n'], b: [2, 0, 'n'], c: [2, 1, 'n'], d: [2, 2, 'trapT'], e: [2, 3, 'trapR'], f: [3, 3, 'n'], g: [4, 3, 'n'], h: [4, 4, 'n'], E: [5, 4, 'end'], p: [3, 0, 'short'], q: [4, 0, 'n'], r: [4, 1, 'n'], u: [4, 2, 'n'], bo: [1, 1, 'pred'] , pc: [5, 2, 'coin'] },
-    e: 'S-a a-b b-c c-d d-e e-f f-g g-h h-E b-p p-q q-r r-u u-g a-bo u-pc' },      // Abyssa : la fosse, ou le long détour
-  { n: { S: [0, 2, 'start'], p: [1, 2, 'n'], q: [1, 1, 'n'], r: [1, 3, 'n'], s: [2, 1, 'trapT'], t: [2, 2, 'short'], u: [2, 3, 'trapR'], v: [3, 1, 'n'], x: [3, 2, 'n'], y: [3, 3, 'n'], E: [4, 2, 'end'], bo: [2, 0, 'pred'], bo2: [2, 4, 'pred'] , pc: [4, 1, 'coin'] },
-    e: 'S-p p-q p-r p-t q-s r-u s-t u-t s-v t-x u-y v-x y-x x-E s-bo u-bo2 v-pc' },
+  { n: { S: [0, 2, 'start'], a: [1, 2, 'n'], b: [1, 1, 'n'], c: [2, 1, 'trapT'], d: [3, 1, 'n'], e: [4, 1, 'n'], f: [1, 3, 'n'], g: [2, 3, 'n'], h: [3, 3, 'trapR'], i: [4, 3, 'n'], j: [4, 2, 'n'], E: [5, 2, 'end'], bo: [2, 2, 'pred'], z: [2, 4, 'secret'] , pc: [4, 4, 'coin'] , sc: [3, 2, 'short'] },
+    e: 'S-a a-b b-c c-d d-e e-j a-f f-g g-h h-i i-j j-E c-bo g-z i-pc d-sc sc-j' },      // Magmara : un anneau autour du cœur de l'étoile
+  { n: { S: [0, 0, 'start'], a: [1, 0, 'n'], b: [2, 0, 'n'], c: [2, 1, 'n'], d: [2, 2, 'trapT'], e: [2, 3, 'trapR'], f: [3, 3, 'n'], g: [4, 3, 'n'], h: [4, 4, 'n'], E: [5, 4, 'end'], p: [3, 0, 'short'], q: [4, 0, 'n'], r: [4, 1, 'n'], u: [4, 2, 'n'], bo: [1, 1, 'pred'] , pc: [5, 2, 'coin'] , z: [5, 1, 'secret'] },
+    e: 'S-a a-b b-c c-d d-e e-f f-g g-h h-E b-p p-q q-r r-u u-g a-bo u-pc r-z' },      // Abyssa : la fosse, ou le long détour
+  { n: { S: [0, 2, 'start'], p: [1, 2, 'n'], q: [1, 1, 'n'], r: [1, 3, 'n'], s: [2, 1, 'trapT'], t: [2, 2, 'short'], u: [2, 3, 'trapR'], v: [3, 1, 'n'], x: [3, 2, 'n'], y: [3, 3, 'n'], E: [4, 2, 'end'], bo: [2, 0, 'pred'], bo2: [2, 4, 'pred'] , pc: [4, 1, 'coin'] , z: [3, 0, 'secret'] },
+    e: 'S-p p-q p-r p-t q-s r-u s-t u-t s-v t-x u-y v-x y-x x-E s-bo u-bo2 v-pc v-z' },
   { n: { S: [0, 2, 'start'], a: [1, 2, 'n'], b: [2, 2, 'n'], c: [2, 1, 'trapT'], d: [3, 1, 'n'], g: [3, 2, 'n'], e: [2, 3, 'trapR'], f: [3, 3, 'n'], E: [4, 2, 'end'], bo: [1, 1, 'pred'] , pc: [4, 3, 'coin'] },
     e: 'S-a a-b b-c c-d d-g b-e e-f f-g g-E a-bo f-pc' },      // Ecumia : une petite boucle, deux pièges à choisir
-  { n: { S: [0, 0, 'start'], a: [1, 0, 'n'], b: [2, 0, 'n'], c: [3, 0, 'trapT'], d: [4, 0, 'n'], e: [1, 1, 'n'], f: [2, 1, 'trapR'], g: [3, 1, 'short'], h: [4, 1, 'n'], E: [5, 1, 'end'], bo: [2, 2, 'pred'] , pc: [4, 2, 'coin'] },
-    e: 'S-a a-b b-c c-d d-h a-e e-f f-g g-h h-E b-f c-g f-bo h-pc' },      // Brumia : une échelle, on change de rang quand on veut
+  { n: { S: [0, 0, 'start'], a: [1, 0, 'n'], b: [2, 0, 'n'], c: [3, 0, 'trapT'], d: [4, 0, 'n'], e: [1, 1, 'n'], f: [2, 1, 'trapR'], g: [3, 1, 'short'], h: [4, 1, 'n'], E: [5, 1, 'end'], bo: [2, 2, 'pred'] , pc: [4, 2, 'coin'] , z: [5, 0, 'secret'] },
+    e: 'S-a a-b b-c c-d d-h a-e e-f f-g g-h h-E b-f c-g f-bo h-pc d-z' },      // Brumia : une échelle, on change de rang quand on veut
   { n: { S: [0, 4, 'start'], a: [1, 4, 'n'], b: [2, 4, 'n'], c: [3, 4, 'n'], d: [3, 3, 'trapT'], e: [3, 2, 'n'], f: [2, 2, 'n'], g: [1, 2, 'trapR'], E: [1, 1, 'end'], s: [2, 3, 'short'], bo: [4, 3, 'pred'] , pc: [4, 2, 'coin'] },
     e: 'S-a a-b b-c c-d d-e e-f f-g g-E b-s s-f d-bo e-pc' }];      // Givria : une spirale, ou un saut par le milieu      // Prismia : un réseau de cristal, à toi de choisir
 const CEBGC = {};
@@ -2285,7 +2287,7 @@ const nz = (x, y) => { const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453
 const vnoise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, a = nz(xi, yi), b = nz(xi + 1, yi), c = nz(xi, yi + 1), d = nz(xi + 1, yi + 1), u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
 const fbm = (x, y) => vnoise(x, y) * .6 + vnoise(x * 2.1, y * 2.1) * .3 + vnoise(x * 4.3, y * 4.3) * .1;
 // chaque planète : [teinte de fond (clair, moyen, sombre), teinte des détails (clair, moyen, sombre), seuil des détails, échelle]
-const PLP = [[['#5C94FC', '#2C5CC8', '#18307C'], ['#7CC85C', '#3C8C34', '#24541C'], .56, 2.4], [['#5CD8D8', '#1C9CB0', '#0C5C70'], ['#FCF0C8', '#E8D49C', '#A89C6C'], .7, 3.5],
+const PLP = [[['#5C94FC', '#2C5CC8', '#18307C'], ['#7CC85C', '#3C8C34', '#24541C'], .56, 2.4], [['#F0C880', '#D09450', '#8C5428'], ['#C87838', '#A85C28', '#6C3418'], .55, 3],
   [['#A8907C', '#7C6858', '#4C3C34'], ['#3C302C', '#28201C', '#140E0C'], .62, 3], [['#F0E4C8', '#D0B890', '#8C7454'], ['#B89468', '#946C48', '#5C4430'], 0, 0],
   [['#F8FCFC', '#C4D8E8', '#7C98B8'], ['#7CA8D0', '#5C88B8', '#3C5C88'], .6, 4], null, [['#2C5C9C', '#183C6C', '#0C2040'], ['#58F8D8', '#38B8A0', '#1C6C5C'], .78, 5],
   [['#E8DCF8', '#B8A0E0', '#7C64B0'], ['#FCFCFC', '#D8C8F8', '#9C88D0'], .55, 6],
@@ -2338,7 +2340,7 @@ function cebWorldMap() {
 }
 // ---- la carte d'un monde, vue de dessus : des îles (ou des plateaux) autour des cases, des plages, la mer, et ce qui fait la planète
 // [mer profonde, mer peu profonde, rivage, terre, terre sombre, décor]
-const TOP = [['#2C5CC8', '#3C8CF0', '#F0DCA0', '#58B040', '#3C8C34', 'palm'], ['#0C8CA8', '#3CC8C8', '#FCF0D0', '#E8D8A8', '#D0BC88', 'coral'], ['#140E0C', '#28201C', '#5C4C40', '#7C6858', '#6C5848', 'crystal'],
+const TOP = [['#2C5CC8', '#3C8CF0', '#F0DCA0', '#58B040', '#3C8C34', 'palm'], ['#B87838', '#C88C48', '#E8B870', '#F0CC90', '#E0B878', 'cactus'], ['#140E0C', '#28201C', '#5C4C40', '#7C6858', '#6C5848', 'crystal'],
   ['#5CA8F0', '#7CBCF8', '#C8D8E8', '#F8FCFC', '#DCE8F0', 'bird'], ['#081428', '#183048', '#7C98B8', '#E8F0F8', '#C4D8E8', 'crater'], ['#F85800', '#F89C18', '#7C1C0C', '#302020', '#201414', 'ember'],
   ['#040C1C', '#0C2040', '#1C4C5C', '#2C6C6C', '#245C5C', 'glow'], ['#24103C', '#3C2464', '#9C88D0', '#D8C8F8', '#B8A0E0', 'shard'],
   ['#1C4C8C', '#3C7CC8', '#FCFCFC', '#D8E8F0', '#B8CCE0', 'bird'], ['#5C6478', '#7C849C', '#B8BCC8', '#D8D8E0', '#C0C0CC', 'bird'], ['#0C1C30', '#1C3858', '#A8C8E8', '#E8F4FC', '#C8DCEC', 'crater']];
@@ -2356,10 +2358,10 @@ function cebTopImg(w) {      // le terrain est calculé une fois par monde
   const near = (x, y) => nodes.some(([a, b]) => Math.hypot(x - a, y - b) < 13) || roads.some(([[a, b], [c2, d]]) => (a === c2 ? Math.abs(x - a) < 7 && y > Math.min(b, d) - 7 && y < Math.max(b, d) + 7 : Math.abs(y - b) < 7 && x > Math.min(a, c2) - 7 && x < Math.max(a, c2) + 7));
   const D = { palm: [[".g.g.", "ggGgg", ".gbg.", "ggGgg", ".g.g."], { g: '#2C7C24', G: '#5CB840', b: '#7C5428' }, 'land'], coral: [["p.p", ".P.", "p.p"], { p: '#F87878', P: '#F8B8A8' }, 'shallow'],
     crystal: [[".c.", "cCc", ".c."], { c: '#38B8D8', C: '#C8F8FC' }, 'land'], bird: [["k...k", ".k.k.", "..k.."], { k: '#5C6C80' }, 'any'], crater: [[".kkk.", "kddlk", "kd.lk", "kllll", ".kkk."], { k: '#7C98B8', d: '#5C7898', l: '#FCFCFC' }, 'land'],
-    ember: [[".y.", "yYy", ".y."], { y: '#F8B800', Y: '#FCFC78' }, 'sea'], glow: [["g"], { g: '#58F8D8' }, 'sea'], shard: [["..w", ".wC", "wCc"], { w: '#FCFCFC', C: '#D8C8F8', c: '#9C88D0' }, 'land'] }[p[5]];
+    ember: [[".y.", "yYy", ".y."], { y: '#F8B800', Y: '#FCFC78' }, 'sea'], glow: [["g"], { g: '#58F8D8' }, 'sea'], shard: [["..w", ".wC", "wCc"], { w: '#FCFCFC', C: '#D8C8F8', c: '#9C88D0' }, 'land'], cactus: [[".g.", "ggg", ".g."], { g: '#3C7C2C' }, 'land'] }[p[5]];
   for (let k = 0; k < 260; k++) { const x = (r() * (W - 8)) | 0, y = 26 + ((r() * (H - 32)) | 0), v = val(x, y); if (near(x, y)) continue;
     const ok = D[2] === 'any' || (D[2] === 'land' ? v > .7 : D[2] === 'shallow' ? v > .47 && v < .58 : v < .45); if (ok && r() < .45) put(D[0], D[1], x, y); }
-  if (w === 0 || w === 1) for (let k = 0; k < 3; k++) { const x = 30 + ((r() * (W - 60)) | 0), y = 40 + ((r() * (H - 60)) | 0); if (val(x, y) < .44 && !near(x, y)) put(["..w...", ".wkw..", "kkkkkk", ".kkkk."], { w: '#FCFCFC', k: '#8C5428' }, x, y); }      // petits voiliers
+  if (w === 0) for (let k = 0; k < 3; k++) { const x = 30 + ((r() * (W - 60)) | 0), y = 40 + ((r() * (H - 60)) | 0); if (val(x, y) < .44 && !near(x, y)) put(["..w...", ".wkw..", "kkkkkk", ".kkkk."], { w: '#FCFCFC', k: '#8C5428' }, x, y); }      // petits voiliers
   if (w === 0) {      // Lagonia : la carte reprend les décors des niveaux ; près de chaque case, un repère de ce qu'on y trouvera
     const K = { k: '#1C1008', r: '#C84C0C', R: '#F83800', y: '#F8D800', g: '#2C7C24', G: '#5CB840', s: '#F0DCA0', S: '#FCF0C8', w: '#FCFCFC', b: '#8C5428', d: '#7C3008', B: '#3C8CF0', m: '#A83800' };
     const IC = [
@@ -2534,6 +2536,201 @@ for (const w in VAR) { const V = VAR[w], sk = CEBSK[w]; if (!sk) continue;
   sk.wall = V.wall; sk.space = V.space; sk.under = V.under; if (V.pat) sk.pat = [[-33, mkPat(V.pat, [V.pat, '#000000', V.pat, '#FCFCFC'], 90)], PAT[1], PAT[2]]; else sk.pat = [[-33, PAT[2][1]], PAT[1], PAT[2]];
   const L = sk.land; sk.land = L; }
 function drawUnder(k) { if (!SKIN || !SKIN.under) return; for (const [sp, x, v] of SKIN.under) { const s = Array.isArray(sp) ? sp[((T * 2) | 0) % sp.length] : sp, w = Math.round(s.w * k * 1.6), h = Math.round(s.h * k * 1.6), y = sy(v); if (y > HUD - 20 && y < H + 20) ctx.drawImage(s.c, Math.round(x - w / 2), y - (h >> 1), w, h); } }
+// ---- monde 2 : SABLIA, la planète désert. Pas d'eau : à 0 c'est la surface du sable (une voiture, avec son drone scarabée), au-dessus l'hélicoptère puis la fusée, en dessous l'engin de forage.
+// tout le long de la droite graduée, des scènes : en surface un paysage (10 dispositions, une par niveau), dans le ciel jusqu'au soleil (vers +100), et sous le sable
+const DES = () => !!(SKIN && SKIN.desert && !MIR);
+const DK = { k: '#1C1008', s: '#E8C080', S: '#F8DCA8', d: '#C08848', D: '#8C5C2C', g: '#4C8C3C', G: '#7CB858', w: '#FCFCFC', l: '#BCBCBC', r: '#C83818', R: '#F86838', y: '#F8B800', Y: '#FCE070', b: '#6C4424', B: '#3C2414', p: '#F878B8', c: '#58C8E8', v: '#8C5CC8', o: '#F88828', n: '#5C5C6C', m: '#E8E0D0' };
+const dS = rows => mkSpr(rows, DK);
+// les sprites du désert
+const D_CACTUS = dS(["...kk....", "..kGgk...", "..kGgk.kk", "kk.kGgkkGk", "kGkkGgkGgk", "kGgkGgkGk.", ".kGgGgGk..", "..kkGgk...", "....kGgk..", "....kGgk..", "....kGgk..", "....kGgk..", "...kkkkkk."]);
+const D_CACTUS2 = dS(["..kk..", ".kGgk.", "kGggGk", "kGgpgk", "kGggGk", ".kGgk.", "kkkkkk"]);
+const D_CAMEL = [dS(["....kk........", "...kddk.......", "...kdkk..kk...", "..kddk..kddk..", "...kdk.kddddk.", "...kddddddddk.", "....kddddddddk", ".....kdkkkkdk.", ".....kdk..kdk.", ".....kk...kk.."]), dS(["....kk........", "...kddk.......", "...kdkk..kk...", "..kddk..kddk..", "...kdk.kddddk.", "...kddddddddk.", "....kddddddddk", "....kdk.kdkdk.", "...kdk...kdkk.", "...kk.....kk.."])];
+const D_TENT = dS(["......k......", ".....krk.....", "....krwrk....", "...krwrwrk...", "..krwrwrwrk..", ".krwrwkwrwrk.", "krwrwkBkwrwrk", "kkkkkkkkkkkkk"]);
+const D_SKULL = dS([".m...m.", "kmmkmmk", ".kmmmk.", "..kmk..", "...k..."]);
+const D_TUMBLE = dS(["..kbk..", ".kbdbk.", "kbdbdbk", "kdbkbdk", "kbdbdbk", ".kbdbk.", "..kbk.."]);
+const D_LIZARD = [dS(["k.....k..", ".kGGGGGk.", "kGkGGGGGk", ".kk.k.kk."]), dS([".k...k...", ".kGGGGGk.", "kGkGGGGGk", "k.kk.kk.k"])];
+const D_SCORP = [dS(["......kk...", ".......kk..", "........k..", "kk.kkkkkk..", "kokoooook..", "kk.kkkkk...", "..k.k.k...."]), dS(["......kk...", ".......kk..", "........k..", "kk.kkkkkk..", "kokoooook..", "kk.kkkkk...", ".k.k.k....."])];
+const D_FENNEC = dS(["k...k....", "kSk.kSk..", ".kSSSk...", "kSkSSSk.k", ".kSSSSSkSk", "..kSSSSSk.", "..k.k.kk.."]);
+const D_COLUMN = dS(["kkkkkkk", ".kmmmk.", ".kmlmk.", ".kmlmk.", ".kmlmk.", ".kmlmk.", "kkmmmkk", "kmmmmmk"]);
+const D_STHEAD = dS(["....kkkkkk....", "...kmmmmmmk...", "..kmmllmmmmk..", ".kmmkkmmkkmmk.", ".kmmmmmmmmmmk.", ".kmmmmkkmmmmk.", "kmmmmmmmmmmmmk", "kmmmkkkkkkmmmk", "kmmmmmmmmmmmmk", ".kmmmmmmmmmmk."]);
+const D_DERRICK = dS(["....k....", "...kyk...", "...kbk...", "..kb.bk..", "..kbkbk..", ".kb...bk.", ".kbkkkbk.", ".kb...bk.", "kb.....bk", "kbkkkkkbk", "kb.....bk", "kkkkkkkkk"]);
+const D_WINDP = [dS(["l...l....", ".l.l.....", "..k......", ".l.l.....", "l..kl....", "...k.....", "...k.....", "..k.k....", "..k.k....", ".k...k...", "kkkkkkk.."]), dS(["...l.....", "...l.....", "lllklll..", "...l.....", "...kl....", "...k.....", "...k.....", "..k.k....", "..k.k....", ".k...k...", "kkkkkkk.."])];
+const D_CRASH = dS([".........kkkkk............", "......kkknnnnnkkk.........", "....kknnnnnncccnnkk.......", "..kknnnnnnnnnccnnnnkkk....", "kknnnnnnnnnnnnnnnnnnnnkkk.", "knnlnnlnnlnnlnnlnnlnnnnnok", ".kknnnnnnnnnnnnnnnnnnkkko.", "...kkkkkkkkkkkkkkkkkkk..o."]);
+const D_WELL = dS(["kkkkkkkkk", ".kb...bk.", ".kb.k.bk.", ".kb.k.bk.", "kkkkkkkkk", "kdmdmdmdk", "kmdmdmdmk", "kkkkkkkkk"]);
+const D_FIRE = [dS(["..y..", ".yoy.", "yoroy", ".ror.", "bbbbb"]), dS([".y...", "..yo.", ".oroy", "yror.", "bbbbb"])];
+const D_VULT = [dS(["kk.......kk", ".kkk...kkk.", "..kkkkkkk..", "....kmk....", ".....k....."]), dS([".....k.....", "....kmk....", "..kkkkkkk..", ".kk.....kk.", "k.........k"])];
+const D_DBALLOON = dS(["...kkkkk...", "..krYrYrk..", ".krYrYrYrk.", "krYrYrYrYrk", "krYrYrYrYrk", ".krYrYrYrk.", "..krYrYrk..", "...kkkkk...", "...k...k...", "....k.k....", "....kbk....", "....kkk...."]);
+const D_CARPET = [dS(["......kk.......", ".....kSSk......", ".....kvvk......", "kkkkkkkkkkkkkkk", "krYrYrYrYrYrYrk", ".kkkkkkkkkkkkk."]), dS(["......kk.......", ".....kSSk......", ".....kvvk......", ".kkkkkkkkkkkkkk", "krYrYrYrYrYrYrk", "kkkkkkkkkkkkkk."])];
+const D_GLIDER = dS(["......kk......", "....kkyykk....", "..kkyyyyyykk..", "kkyyyyyyyyyykk", "......kk......", ".....k..k.....", ".....kkkk....."]);
+const D_ZEPP = dS(["....kkkkkkkkkkkk.....", "..kkddddddddddddkk.k.", ".kddDdddddddddddddkdk", "kdddddddddddddddddddk", ".kddddddddddddddddkdk", "..kkddddddddddddkk.k.", "......kkbbbbk........", ".......kwkwk........."]);
+const D_KITE = dS(["...k...", "..kyk..", ".kyrrk.", "kyyrrrk", ".kyrrk.", "..kyk..", "...k...", "...k...", "..k....", "...k...", "..k...."]);
+const D_MINER = dS(["......w.........", "......wrr.......", "......w.........", "....kkkkk.......", "..kknnnnnkk.....", ".knnlnnnnnnkk...", "knnnnnnnnlnnnk..", "knnlnnnnnnnnnk..", ".knnnnnnlnnnk...", "..kkknnnnkkk....", ".....kkkk......."]);
+const D_SAILSHIP = dS(["kkkkkkkkkk........", "kYYYYYYYYk........", "kYyYYyYYYk........", "kYYYYYYyYk........", "kYyYYYYYYk........", "kkkkkkkkkk........", "....k.............", "....k.............", "..kkkkkkk.........", ".knnccnnnk........", "..kkkkkkk........."]);
+const D_POD = dS([".kkkkkk.", "knnnnnnk", "knccnnnk", "knnnnnnk", ".kkkkkk."]);
+const D_DOMEST = dS(["....kkkkk....", "..kkcccccck..", ".kccwccccccck.", "kkkkkkkkkkkkk", "knnnnnnnnnnnk", ".kkkkkkkkkkk.", "...l.....l...", "..lll...lll.."]);
+const D_PANEL = dS(["kkkkkkkkk", "kcvcvcvck", "kvcvcvcvk", "kcvcvcvck", "kkkkkkkkk"]);
+const D_ANT = [dS([".k.k.", "kkkkk", ".k.k."]), dS(["k...k", "kkkkk", "k...k"])];
+const D_SARCO = dS(["..kkkkkkkkkkk..", ".kyYyyyyyyyyyk.", "kyykkyyyyyyyyyk", "kyYkkYyyrryyyyk", "kyykkyyyyyyyyyk", ".kyYyyyyyyyyyk.", "..kkkkkkkkkkk.."]);
+const D_OILB = dS([".kk.", "kBBk", "kBBk", ".kk."]);
+const D_FOSSIL2 = dS(["kk............................", "kmmk..........................", ".kmmk.........................", "..kmk.........................", "...kmk...kkkkkkkkkk...........", "....kmkkkmkmkmkmkmmkk.........", ".....kmmmmmmmmmmmmmmmmkk......", "......kmkmkkmkkmkkmkkmmmkkk...", "......kmk.kmk.....kmk..kkmmmkk", ".....kmk..kmk....kmk......kkmk", "....kk....kk.....kk.........kk"]);
+const D_SALTX = dS(["..w..", ".wmw.", "wmlmw", ".wmw.", "..w.."]);
+const D_GOLD = dS([".kk.", "kyYk", "kyyk", ".kk."]);
+const D_CART2 = dS([".kkkkkkkk.", "kbyYyyYybk", "kbbbbbbbbk", ".kkkkkkkk.", "..kl..kl.."]);
+const D_HOODOO = (x, yb, h, k) => { const w = Math.round(6 * k); for (let j = 0; j < h; j++) { const ww = Math.round(w * (.55 + .45 * Math.abs(Math.sin(j * .35)))); px(x - ww - 1, yb - j, 2 * ww + 2, 1, '#1C1008'); px(x - ww, yb - j, 2 * ww, 1, (j >> 2) % 2 ? '#C06838' : '#D88848'); }
+  const cw = Math.round(w * 1.6); px(x - cw - 1, yb - h - Math.round(4 * k), 2 * cw + 2, Math.round(5 * k) + 1, '#1C1008'); px(x - cw, yb - h - Math.round(3 * k), 2 * cw, Math.round(3 * k), '#7C5C4C'); };
+// la voiture et le drone scarabée
+const D_CAR = S([
+  "..............kk........",
+  ".............kyyk.......",
+  "......kkkkkkkkkkk.......",
+  ".....k.........k.k......",
+  "....k..........k..k.....",
+  "...k...........k...k....",
+  "..kkkkkkkkkkkkkkkkkkkk..",
+  ".kyyyyyyyyyyyyyyyyyyyyk.",
+  "krrrrrrrrrrrrrrrrrrrrrrk",
+  "krrwwrrrrrrrrrrrrrrrrrRk",
+  "kRRRRkkkkRRRRRRRkkkkRRRk",
+  "kkkkkdlldkkkkkkkdlldkkkk",
+  "....kdkkldk...kkdkkldk..",
+  ".....kddk.......kddk...."]);
+[D_CAR].forEach(sp => { const w = Math.round(sp.w * VS), h = Math.round(sp.h * VS), mk = src => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0, w, h); return c; }; sp.c = mk(sp.c); sp.f = mk(sp.f); sp.w = w; sp.h = h; });
+DRONE.car = S([
+  "...k.....k.....",
+  "....k...k......",
+  ".llllkkkllll...",
+  "..kkkkkkkkkk...",
+  ".kgggGgggggggk.",
+  "kggGGgggggkcgk.",
+  ".kggggggggggkk.",
+  "..k.k.k.k.k...."], { g: 'y', G: 'o' });
+// les 10 dispositions des niveaux : un paysage de surface, puis un ordre et des places différents pour les scènes du ciel et du sous-sol
+const DPROFS = ['les grandes dunes', 'la pyramide', "l'oasis", 'le canyon', 'la cité en ruines', 'le camp nomade', 'le lac salé', "l'épave du vaisseau", 'les cheminées de fée', 'la mine'];
+let DP = 0;
+const dr = (n) => hsh(n * 7.31 + DP * 13.7 + 2.1);
+function dput(sp, x, yb, sc, flip) { if (!sp) return; const w = Math.round(sp.w * sc), h = Math.round(sp.h * sc); ctx.drawImage(flip ? sp.f : sp.c, Math.round(x - w / 2), Math.round(yb - h + 1), w, h); }
+function dduneLine(x0, x1, yb, hgt, ph, c1, c2) { for (let x = Math.max(0, x0); x < Math.min(W, x1); x++) { const t = (x - x0) / (x1 - x0), h = Math.round(hgt * Math.sin(t * Math.PI) * (.85 + .15 * Math.sin(x * .2 + ph))); if (h <= 0) continue;
+    px(x, yb - h - 1, 1, 1, '#1C1008'); px(x, yb - h, 1, h, t < .5 ? c1 : c2); if (t < .5 && (x + ph * 3) % 5 === 0) px(x, yb - h + 2, 1, 1, '#FCECC0'); } }
+// le paysage de surface d'un niveau (sol à 0)
+function desSurface(k) {
+  const yb = sy(0); if (yb < HUD - 80 || yb > H + 40) return;
+  // le sol : une bande de sable, puis le ciel derrière les reliefs du fond
+  const far = (x0, x1, h, c) => { for (let x = x0; x < x1; x++) { const hh = Math.round(h * (.6 + .4 * Math.sin(x * .05 + DP))); px(x, yb - hh, 1, hh, c); } };
+  far(0, W, 7 * k, '#D8A060');
+  const P = DP, s = k * 1.5;
+  if (P === 0) { dduneLine(150, 290, yb, 26 * k, 1, '#F0C888', '#D09850'); dduneLine(200, 330, yb, 16 * k, 3, '#E8BC78', '#C88C48'); dduneLine(-30, 50, yb, 22 * k, 2, '#F0C888', '#D09850');
+    for (let i = 0; i < 4; i++) { const x = ((T * 6 + i * 20) % (W + 80)) - 40; if (x > 150) dput(D_CAMEL[((T * 3 + i) | 0) % 2], x, yb - 1, s * .9, true); } dput(D_SKULL, 222, yb, s); }
+  else if (P === 1) { const cx = 226, hh = Math.round(62 * k); for (let j = 0; j < hh; j++) { const ww = Math.round((hh - j) * 1.05); px(cx - ww - 1, yb - j, 2 * ww + 2, 1, '#1C1008'); px(cx - ww, yb - j, ww, 1, '#F0C888'); px(cx, yb - j, ww, 1, '#C08848'); if (j % 5 === 0) px(cx - ww, yb - j, 2 * ww, 1, '#A87038'); }
+    px(cx - 4, yb - 8, 8, 8, '#3C2414'); dduneLine(-20, 46, yb, 14 * k, 2, '#F0C888', '#D09850'); dput(D_CACTUS, 170, yb, s); dput(D_CAMEL[0], 280, yb, s * .8, true); }
+  else if (P === 2) { const cx = 222; for (let i = -40; i <= 40; i++) { const h = Math.round(4 * Math.sqrt(1 - (i / 41) ** 2)); px(cx + i, yb - 1, 1, h + 1, i % 9 === 0 ? '#9CE8F8' : '#3CB8E0'); }
+    dput(PALM, 180, yb - 1, s); dput(PALM, 268, yb - 1, s * 1.1, true); dput(PALM, 205, yb - 1, s * .8); dput(D_TENT, 250, yb, s); dput(D_CAMEL[0], 168, yb, s * .8); dduneLine(-20, 46, yb, 18 * k, 2, '#F0C888', '#D09850'); }
+  else if (P === 3) { const mesa = (x0, x1, h) => { for (let x = x0; x < x1; x++) { const e = Math.min(x - x0, x1 - x) < 6 ? Math.min(x - x0, x1 - x) * h / 6 : h; px(x, yb - e - 1, 1, 1, '#1C1008'); for (let j = 0; j < e; j++) px(x, yb - e + j, 1, 1, ((j / 4) | 0) % 3 === 0 ? '#A84C28' : ((j / 4) | 0) % 3 === 1 ? '#C86838' : '#D88848'); } };
+    mesa(168, 214, Math.round(44 * k)); mesa(246, 300, Math.round(58 * k)); mesa(-10, 40, Math.round(36 * k)); for (let x = 214; x < 246; x++) px(x, yb - 2, 1, 2, '#8C5C2C');
+    dput(D_VULT[((T * 4) | 0) % 2], 230, yb - 70 * k, s * .8); }
+  else if (P === 4) { dput(D_COLUMN, 176, yb, s * 1.6); dput(D_COLUMN, 196, yb, s * 1.2); dput(D_STHEAD, 244, yb + 4, s * 1.4); for (let i = 0; i < 4; i++) px(210 + i * 22, yb - 3, 10, 3, '#B8A890'); dput(D_COLUMN, 282, yb, s); dput(D_LIZARD[((T * 4) | 0) % 2], 222, yb, s); dduneLine(-20, 46, yb, 14 * k, 2, '#F0C888', '#D09850'); }
+  else if (P === 5) { dput(D_TENT, 186, yb, s * 1.4); dput(D_TENT, 266, yb, s * 1.2, true); dput(D_FIRE[((T * 6) | 0) % 2], 226, yb, s * 1.2); dput(D_CAMEL[0], 166, yb, s * .8); dput(D_CAMEL[1], 290, yb, s * .8, true);
+    for (let i = 0; i < 5; i++) { const q = (T * .5 + i / 5) % 1; ctx.globalAlpha = 1 - q; px(226 + Math.sin(q * 9 + i) * 2, yb - 8 - q * 30, 2, 2, '#BCBCBC'); ctx.globalAlpha = 1; } dduneLine(-20, 46, yb, 18 * k, 2, '#F0C888', '#D09850'); }
+  else if (P === 6) { px(150, yb - 2, W - 150, 3, '#F0ECE0'); for (let i = 0; i < 18; i++) { const x = 156 + i * 7; px(x, yb - 2, 1, 2, '#C8C0B0'); px(x + 3, yb - 1, 3, 1, '#C8C0B0'); }
+    for (let j = 0; j < 6; j++) { const a = .35 * (.5 + .5 * Math.sin(T * 2 + j)); ctx.globalAlpha = a; px(160, yb - 10 - j * 3 + Math.sin(T * 3 + j) * 1, W - 160, 1, '#FCFCFC'); } ctx.globalAlpha = 1;      // le mirage
+    ctx.globalAlpha = .45; dput(PALM, 250, yb - 16 * k, s * .9); ctx.globalAlpha = 1; dput(D_SALTX, 180, yb - 2, s); dput(D_SALTX, 270, yb - 2, s); dput(D_SKULL, 210, yb - 1, s); }
+  else if (P === 7) { ctx.save(); ctx.translate(232, yb + 2); ctx.rotate(-.12); const w = Math.round(D_CRASH.w * s * 1.3), h = Math.round(D_CRASH.h * s * 1.3); ctx.drawImage(D_CRASH.c, -(w >> 1), -h, w, h); ctx.restore();
+    for (let i = 0; i < 5; i++) { const q = (T * .4 + i / 5) % 1; ctx.globalAlpha = (1 - q) * .8; px(250 + Math.sin(q * 7 + i) * 3, yb - 14 - q * 40, 3, 3, '#5C5C6C'); ctx.globalAlpha = 1; }
+    if (((T * 2) | 0) % 2) px(208, yb - 14, 2, 2, '#F83800'); dduneLine(150, 210, yb, 10 * k, 2, '#F0C888', '#D09850'); dduneLine(-20, 46, yb, 14 * k, 2, '#F0C888', '#D09850'); }
+  else if (P === 8) { D_HOODOO(172, yb, Math.round(34 * k), k); D_HOODOO(206, yb, Math.round(48 * k), k); D_HOODOO(246, yb, Math.round(30 * k), k); D_HOODOO(276, yb, Math.round(42 * k), k); D_HOODOO(20, yb, Math.round(28 * k), k); dput(D_FENNEC, 226, yb, s); }
+  else { dput(D_DERRICK, 192, yb, s * 1.5); dput(D_WINDP[((T * 5) | 0) % 2], 262, yb, s * 1.4); for (let x = 150; x < W; x += 6) { px(x, yb - 1, 4, 1, '#5C5C6C'); } px(150, yb - 2, W - 150, 1, '#3C3C3C'); const cx = 160 + ((T * 10) % (W - 160)); dput(D_CART2, cx, yb - 2, s); dput(D_WELL, 232, yb, s); }
+  // près de l'axe, à gauche : un petit élément différent
+  [() => dput(D_CACTUS2, 20, yb, s), () => dput(D_SKULL, 26, yb, s), () => dput(D_TUMBLE, 18 + ((T * 12) % 30), yb, s), () => dput(D_LIZARD[((T * 4) | 0) % 2], 24, yb, s), () => dput(D_FENNEC, 22, yb, s)][P % 5]();
+  // la ligne du sol
+  for (let x = 0; x < W; x++) { px(x, yb, 1, 1, '#8C5C2C'); if ((x * 7 + P) % 11 === 0) px(x, yb + 1, 1, 1, '#FCE0A8'); }
+}
+// les scènes du ciel (0 à 20) et de l'espace (20 à 100) : une liste de petits dessins animés, placés selon la disposition
+const DSKY = [
+  (x, y, s) => { for (let i = 0; i < 3; i++) { const a = T * .8 + i * 2.1; dput(D_VULT[((T * 4 + i) | 0) % 2], x + Math.cos(a) * 22, y + Math.sin(a) * 7, s); } },      // des vautours qui tournent
+  (x, y, s) => dput(D_DBALLOON, x + Math.sin(T * .4) * 8, y + Math.sin(T * .9) * 3, s * 1.3),      // une montgolfière rayée
+  (x, y, s) => dput(D_CARPET[((T * 3) | 0) % 2], x + Math.sin(T * .6) * 20, y + Math.sin(T * 2) * 3, s * 1.2),      // un tapis volant
+  (x, y, s) => dput(D_GLIDER, x + ((T * 14) % 80) - 40, y + Math.sin(T) * 4, s * 1.2),      // un deltaplane
+  (x, y, s) => dput(D_ZEPP, x + Math.sin(T * .2) * 14, y, s * 1.3),      // un dirigeable
+  (x, y, s) => { dput(D_KITE, x + Math.sin(T * 1.3) * 6, y + Math.cos(T * 1.7) * 4, s * 1.2); ctx.globalAlpha = .6; for (let j = 0; j < 40; j++) px(x + Math.sin(T * 1.3) * 6 * (1 - j / 40) + j * .6, y + 4 + j * 1.4, 1, 1, '#FCFCFC'); ctx.globalAlpha = 1; },      // un cerf-volant
+  (x, y, s) => { for (let j = 0; j < 30; j++) { const w = 3 + j * .5, xx = x + Math.sin(T * 6 + j * .4) * (2 + j * .15); ctx.globalAlpha = .55; px(xx - w, y + 18 - j * 1.3, 2 * w, 1, j % 3 ? '#D8A868' : '#B88448'); } ctx.globalAlpha = 1; },      // un tourbillon de sable
+  (x, y, s) => { for (let i = 0; i < 3; i++) { const xx = ((x + T * (6 + i * 3) + i * 60) % (W - 150)) + 150; for (const [dx, r] of [[0, 6], [8, 5], [-8, 4]]) disc(Math.round(xx + dx), Math.round(y + i * 9), Math.round(r * s / 1.5), i % 2 ? '#F0D8B0' : '#E8C898'); } },      // des nuages de poussière
+];
+const DSPACE = [
+  (x, y, s) => { const t = (T * .15) % 1, xx = x + 40 - t * 80; for (let j = 0; j < 22; j++) { ctx.globalAlpha = 1 - j / 22; px(xx + j * 2, y - j, 2, 1, j < 4 ? '#FCFCFC' : '#F8B800'); } ctx.globalAlpha = 1; disc(Math.round(xx), Math.round(y), 2, '#FCFCFC'); },      // une comète
+  (x, y, s) => dput(D_MINER, x, y + Math.sin(T * .7) * 2, s * 1.4),      // un astéroïde et son petit drapeau
+  (x, y, s) => dput(D_SAILSHIP, x + Math.sin(T * .3) * 10, y, s * 1.4),      // un vaisseau à voile solaire
+  (x, y, s) => { const xx = ((x + T * 10) % (W - 140)) + 140; for (let i = 0; i < 4; i++) dput(D_POD, xx - i * 13, y, s * 1.2); px(xx - 45, y - 3, 40, 1, '#BCBCBC'); },      // un train de cargos
+  (x, y, s) => { const r = Math.round(13 * s / 1.5); for (let a = 0; a < 80; a++) { const t = a / 80 * 6.28; if (Math.sin(t) > 0) continue; px(x + Math.cos(t) * r * 1.9, y + Math.sin(t) * r * .35, 2, 1, '#C8A068'); } disc(x, y, r + 1, '#1C1008'); disc(x, y, r, '#D8A868'); for (let d = -r; d < r; d += 3) px(x - Math.sqrt(r * r - d * d), y + d, 2 * Math.sqrt(r * r - d * d), 1, '#B88448'); for (let a = 0; a < 80; a++) { const t = a / 80 * 6.28; if (Math.sin(t) <= 0) continue; px(x + Math.cos(t) * r * 1.9, y + Math.sin(t) * r * .35, 2, 1, '#E8C898'); } },      // une géante à anneaux
+  (x, y, s) => dput(D_DOMEST, x, y + Math.sin(T * .5) * 2, s * 1.4),      // un observatoire en orbite
+  (x, y, s) => { for (let i = 0; i < 7; i++) { const a = T * .3 + i, xx = x + Math.cos(a * .7 + i) * 30, yy = y + Math.sin(a + i * 2) * 10; disc(Math.round(xx), Math.round(yy), 1 + (i % 3), '#7C6858'); } },      // des cailloux qui dérivent
+  (x, y, s) => { const r = Math.round(7 * s / 1.5); disc(x, y, r + 1, '#1C1008'); disc(x, y, r, '#C8B8A0'); disc(x - 2, y - 2, 2, '#A89880'); disc(x + 3, y + 2, 1, '#A89880'); },      // une petite lune
+];
+// les scènes sous le sable
+const DUND = [
+  (x, y, s) => dput(D_FOSSIL2, x, y + 8, s * 1.2),      // un grand fossile
+  (x, y, s) => { const R = 16 * s / 1.5; for (let i = 0; i < 4; i++) { const cx = x + (i - 1.5) * 18 * s / 1.5, cy = y + (i % 2) * 8; for (let a = 0; a < 6.28; a += .2) px(cx + Math.cos(a) * R * .5, cy + Math.sin(a) * R * .25, 2, 2, '#5C3418'); disc(Math.round(cx), Math.round(cy), Math.round(R * .35), '#3C2414'); }
+    for (let i = 0; i < 6; i++) { const t = (T * .3 + i / 6) % 1, cx = x - 30 + t * 60; dput(D_ANT[((T * 8 + i) | 0) % 2], cx, y + Math.sin(t * 9) * 4 + 2, s); } },      // une fourmilière
+  (x, y, s) => { const L = 9; for (let i = L - 1; i >= 0; i--) { const t = T * 1.2 - i * .35, xx = x + 34 - i * 8 + Math.sin(t) * 4, yy = y + Math.sin(t * 1.3) * 8, r = Math.round((i ? 5 : 6) * s / 1.5); disc(Math.round(xx), Math.round(yy), r + 1, '#1C1008'); disc(Math.round(xx), Math.round(yy), r, i % 2 ? '#C89C6C' : '#B88858'); if (!i) { px(xx + 2, yy - 2, 2, 2, '#F83800'); } } },      // le ver des sables
+  (x, y, s) => { const w = Math.round(48 * s / 1.5), h = Math.round(24 * s / 1.5); px(x - w / 2 - 2, y - h / 2 - 2, w + 4, h + 4, '#1C1008'); px(x - w / 2, y - h / 2, w, h, '#3C2C1C'); dput(D_SARCO, x, y + h / 2 - 1, s); for (let i = 0; i < 5; i++) dput(D_GOLD, x - w / 2 + 5 + i * 4, y + h / 2 - 1, s * .8); if (((T * 3) | 0) % 2) px(x + w / 2 - 6, y - h / 2 + 3, 2, 2, '#F8B800'); },      // une tombe et son sarcophage
+  (x, y, s) => { const w = Math.round(60 * s / 1.5); for (let j = -5; j <= 5; j++) { const ww = Math.round(w / 2 * Math.sqrt(1 - j * j / 30)); px(x - ww, y + j, 2 * ww, 1, j < -3 ? '#1C1008' : (j + ((T * 4) | 0)) % 4 === 0 ? '#9CE8F8' : '#3CA8D8'); } for (let i = 0; i < 3; i++) { const q = (T + i / 3) % 1; px(x - 10 + i * 10, y - 14 + q * 9, 1, 2, '#9CE8F8'); } },      // une nappe d'eau souterraine
+  (x, y, s) => { for (let i = 0; i < 6; i++) { const q = (T * .4 + i / 6) % 1; dput(D_OILB, x - 14 + i * 6, y + 6 - q * 14, s); } px(x - 22, y + 6, 44, 6, '#141010'); },      // une poche de pétrole qui bulle
+  (x, y, s) => { dput(D_SCORP[((T * 4) | 0) % 2], x + Math.sin(T * .7) * 10, y, s * 1.3); for (let a = 0; a < 6.28; a += .15) px(x + Math.cos(a) * 18, y - 3 + Math.sin(a) * 7, 1, 1, '#5C3418'); },      // le terrier du scorpion
+  (x, y, s) => { for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28, r = 10 * s / 1.5; dput(D_SALTX, x + Math.cos(a) * r, y + Math.sin(a) * r * .6 + 3, s * (.8 + (i % 3) * .2)); } },      // une géode de sel
+  (x, y, s) => { px(x - 40, y + 4, 80, 2, '#5C5C6C'); for (let i = -40; i < 40; i += 6) px(x + i, y + 6, 3, 1, '#8C5C2C'); dput(D_CART2, x + Math.sin(T * .4) * 30, y + 4, s * 1.2); },      // une galerie de mine
+];
+// placement des scènes : chaque disposition a son ordre et ses places
+function desLayout(p) { const L = { sky: [], space: [], und: [] }, perm = (n, sd) => { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = (hsh(i * 3.7 + sd) * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  perm(DSKY.length, p * 1.9).forEach((id, n) => L.sky.push([id, 3.5 + n * 2.2 + hsh(p + n) * .8, 170 + hsh(p * 5 + n) * 90]));
+  perm(DSPACE.length, p * 2.3 + 1).concat(perm(DSPACE.length, p * 4.1 + 3)).forEach((id, n) => { L.space.push([id, 23 + n * 4.7 + hsh(p * 3 + n) * 1.5, (n + p) % 3 === 2 ? 26 : 175 + hsh(p * 7 + n) * 85]); });
+  perm(DUND.length, p * 3.1 + 2).forEach((id, n) => L.und.push([id, -4 - n * 5 - hsh(p * 2 + n) * 1.5, (n + p) % 4 === 3 ? 24 : 180 + hsh(p * 9 + n) * 70]));
+  return L; }
+const DLAY = []; for (let p = 0; p < 10; p++) DLAY.push(desLayout(p));
+function desScenes(k) { const L = DLAY[DP], s = k * 1.5;
+  for (const [id, v, x] of L.sky) { const y = sy(v); if (y > HUD - 50 && y < H + 50) DSKY[id](x, y, s); }
+  for (const [id, v, x] of L.space) { const y = sy(v); if (y > HUD - 50 && y < H + 50) DSPACE[id](x, y, s); }
+  for (const [id, v, x] of L.und) { const y = sy(v); if (y > HUD - 40 && y < H + 40) DUND[id](x, y, s); } }
+// le sable en strates sous la surface, avec des cailloux, des racines et des petits terriers
+function desStrata(k) { const y0 = sy(0); if (y0 > H) return;
+  for (let n = 0; n < 24; n++) { const v = -1 - n * .85, y = sy(v); if (y < HUD || y > H) continue; for (let x = 0; x < W; x += 2) { const dy = Math.round(Math.sin(x * .04 + n * 1.7 + DP) * 2); if ((x + n * 5) % 9 < 6) px(x, y + dy, 2, 1, n % 2 ? 'rgba(60,30,10,.18)' : 'rgba(255,230,180,.2)'); } }
+  for (let i = 0; i < 40; i++) { const v = -.6 - hsh(i * 1.3 + DP) * 19, x = hsh(i * 2.9 + DP) * W, y = sy(v); if (y > HUD && y < H) px(x, y, 2 + (i % 3), 1 + (i % 2), i % 4 ? '#8C5C2C' : '#E8D0A0'); }
+  if (y0 > HUD && y0 < H) { for (let i = 0; i < 4; i++) { const x = 160 + i * 34 + DP * 3 % 20; for (let j = 0; j < 14; j++) px(x + Math.sin(j * .7 + i) * 3, y0 + 2 + j, 1, 1, '#5C3418'); } } }      // des racines
+// le soleil de Sablia, tout en haut (vers +100) ; et deux lunes
+function desSpace(k) { orb(W - 30, 30, 8, '#C8B8A0', '#E8DCC8', '#8C7C68'); orb(46, 52, 5, '#D87848', '#F8A878', '#984828');
+  const yb = sy(100); if (yb < HUD - 10) { } if (yb > H + 400) return; const R = Math.round(60 * Math.min(1.6, U / 10)), cy = yb - R; if (cy - R > H || cy + R < HUD) return;
+  for (const [r, c] of [[R + 1 + 8 * k, 'rgba(248,184,0,.25)'], [R + 1, '#A81000'], [R, '#F87800'], [R - 3, '#F8B800'], [R - 8, '#F8E070']]) disc(W - 70, cy, Math.round(r), c);
+  for (let i = 0; i < 16; i++) { const a = i / 16 * 6.28 + T * .2, l = R + 6 + Math.sin(T * 3 + i) * 3; px(W - 70 + Math.cos(a) * l, cy + Math.sin(a) * l, 2, 2, '#F8D800'); }
+  for (let i = 0; i < 5; i++) dput(D_PANEL, 130 + i * 26, yb - 40 - (i % 2) * 14, k * 1.5); }      // des panneaux solaires géants, près du soleil
+function desBack() { if (!DES()) return; const k = Math.min(1, U / 10); if (k < .3) return; desSpace(k); }
+function desFront() { if (!DES()) return; const k = Math.min(1, U / 10); if (k < .3) return; DP = Math.max(0, (CEB.node ? Object.keys(cebG(CEB.w).N).indexOf(CEB.node) - 1 : 0)) % 10; desStrata(k); desSurface(k); desScenes(k); }
+// les zones spéciales de Sablia, à la surface du sable
+function desZone() { const kind = CEB.zk || cebG(CEB.w).N[CEB.node][2], k = Math.min(1, U / 10), yb = sy(0), s = k * 1.5; if (k < .4 || yb < HUD - 60 || yb > H + 60) return;
+  if (kind === 'pred') {      // l'oasis aux cœurs : un bassin en forme de cœur, des cactus en fleurs roses
+    const cx = zoneX(50); for (let j = 0; j < 12; j++) for (let i = -22; i <= 22; i++) { const x = i / 11, y = (5 - j) / 6; if (Math.pow(x * x + y * y - 1, 3) - x * x * y * y * y <= 0) px(cx + i, yb - 12 + j * 1, 1, 1, j < 2 ? '#F8B8D8' : (i + j + ((T * 4) | 0)) % 7 === 0 ? '#FCE4F0' : '#F878B8'); }
+    for (const dx of [-30, 30]) { dput(D_CACTUS2, cx + dx, yb, s * 1.2); px(cx + dx - 1, yb - 12 * k, 3, 2, '#F83858'); } }
+  else if (kind === 'coin') {      // la caravane au trésor : des chameaux chargés d'or, un coffre ouvert qui déborde
+    for (let i = 0; i < 3; i++) { const x = ((T * 7 + i * 24) % (W - 140)) + 150; dput(D_CAMEL[((T * 3 + i) | 0) % 2], x, yb, s, true); cebCoinPx(Math.round(x + 2), Math.round(yb - 13 * s), 2, T * 4 + i); }
+    const cx = zoneX(30); dput(D_SARCO, cx, yb, s * .9); for (let i = 0; i < 7; i++) cebCoinPx(Math.round(cx - 12 + i * 4), Math.round(yb - 2 - (i % 2) * 3), 2, T * 3 + i); }
+  else if (kind === 'trapT') {      // la tempête de sable et le cadran solaire
+    ctx.fillStyle = 'rgba(160,100,40,.35)'; ctx.fillRect(0, Math.max(HUD, yb - 120), W, Math.min(120, yb - HUD));
+    for (let i = 0; i < 60; i++) { const x = ((hsh(i) * W + T * 150) % (W + 20)) - 10, y = yb - hsh(i * 3.3) * 110; if (y > HUD) px(x, y, 3, 1, i % 2 ? '#E8C088' : '#B88448'); }
+    const cx = zoneX(24); px(cx - 10, yb - 2, 20, 2, '#8C8C8C'); for (let j = 0; j < 10; j++) px(cx - j, yb - 3 - j, 1, 1, '#3C3C3C'); const a = T * .8; px(cx + Math.cos(a) * 8, yb - 2, 6, 1, '#5C3418'); }
+  else if (kind === 'trapR') {      // le sable mouvant : un entonnoir qui tourne, des virevoltants qui roulent à reculons
+    const cx = zoneX(60); for (let r = 3; r < 28; r += 3) { const n = Math.round(r * 2.2); for (let i = 0; i < n; i++) { const t = i / n * 6.28 + T * (3 - r / 12); if ((i + r) % 3 === 0) continue; px(cx + Math.cos(t) * r, yb + 1 + Math.sin(t) * r * .25, 2, 1, r % 6 === 0 ? '#8C5C2C' : '#D8A868'); } }
+    for (let i = 0; i < 3; i++) { const x = W + 10 - ((T * 22 + i * 70) % (W - 130)); ctx.save(); ctx.translate(Math.round(x), Math.round(yb - 5 * s)); ctx.rotate(-T * 4); const w = Math.round(D_TUMBLE.w * s); ctx.drawImage(D_TUMBLE.c, -(w >> 1), -(w >> 1), w, w); ctx.restore(); } }
+  else if (kind === 'short') {      // la piste rapide : une route, des panneaux à flèche, un lézard qui file
+    px(150, yb - 1, W - 150, 2, '#3C3C3C'); for (let x = 150; x < W; x += 12) px(x + ((T * 40) % 12), yb - 1, 5, 1, '#F8D800');
+    for (const x of [178, 250]) { px(x, yb - 12 * k, 1, 12 * k, '#5C3418'); px(x - 5, yb - 16 * k, 11, 5, '#1C1008'); px(x - 4, yb - 15 * k, 9, 3, '#F8B800'); px(x + 1, yb - 14 * k, 2, 1, '#1C1008'); }
+    const lx = ((T * 70) % (W - 140)) + 150; dput(D_LIZARD[((T * 10) | 0) % 2], lx, yb - 1, s, true); ctx.globalAlpha = .6; px(lx - 26, yb - 4, 14, 1, '#FCFCFC'); ctx.globalAlpha = 1; }
+  else if (kind === 'secret') {      // la porte cachée : une falaise avec une porte aux glyphes qui luisent, la nuit violette
+    ctx.fillStyle = 'rgba(80,30,120,.25)'; ctx.fillRect(0, HUD, W, Math.max(0, yb - HUD));
+    const cx = zoneX(40); for (let j = 0; j < 40 * k; j++) { const ww = 22 - j * .2; px(cx - ww, yb - j, 2 * ww, 1, (j >> 2) % 2 ? '#A84C28' : '#C86838'); }
+    const on = (Math.sin(T * 2.5) + 1) / 2; px(cx - 6, yb - 18 * k, 12, 18 * k, '#1C1008'); ctx.globalAlpha = .4 + .6 * on; px(cx - 5, yb - 17 * k, 10, 1, '#D8A8F8'); glyphs('*', cx - 2, yb - 12 * k, '#D8A8F8', 1); ctx.globalAlpha = 1; } }
+const DESSK = { desert: true, wall: null, waves: '#C08848', noVeins: true, noMagma: true, under: [],
+  bands: ['#000008', '#3C1C2C', '#9C4C3C', '#F0B878', '#D8A458', '#C88C44', '#B07438', '#98602C', '#7C4C24'],
+  rock: [[-1e9, '#8C5C34', '#7C4C24']], floor: ['#7C4C24', '#6C3C1C'],
+  land() {}, deco() {}, space() {} };
+DESSK.pat = [[-33, mkPat('#7C4C24', ['#7C4C24', '#000000', '#7C4C24', '#C88C44'], 90)], PAT[1], PAT[2]];
+DESSK.sub = ents.map(e => [(e.f0 || e.frames)[0], null]);
+CEBSK[1] = DESSK;
 // ---- sur la côte de chaque planète, ses propres objets (le phare n'est que sur Lagonia) ; et à l'arrivée de chaque carte, un repère différent
 const HUT = mkSpr(["....kk....", "...kyyk...", "..kyYyyk..", ".kyyyyYyk.", "kkkkkkkkkk", ".kbbkkbbk.", ".kbbkdbbk.", ".kbbkdbbk."], { k: '#2C1C10', y: '#C8A048', Y: '#E8C870', b: '#8C5C30', d: '#1C1008' });
 const MINE = mkSpr(["kkkkkkkkkk", "kbkkkkkkbk", "kbk....kbk", "kbk....kbk", "kbk....kbk", "kbk.yy.kbk"], { k: '#1C1410', b: '#8C6C3C', y: '#F8D800' });
@@ -2645,6 +2842,43 @@ const FLAMANT = mkSpr([".kk.....", "kpPk....", "kk.pk...", "...pk...", "...pk...
 const COFFRE = mkSpr(["..kkkkkkk..", ".kyYyYyYyk.", "kyYyYyYyYyk", "kkkkkkkkkkk", "kbbbbybbbbk", "kbBbbkbbBbk", "kbbbbbbbbbk", "kkkkkkkkkkk"], { k: '#1C1008', y: '#F8B800', Y: '#FCE4A0', b: '#8C5C30', B: '#6C3C18' });
 const PIRATE = mkSpr(["......k.......", "......kkkkkk..", "......kkwwkk..", "......kkwwkk..", "......kwkkwk..", "......kkkkkk..", "......k.......", "..r...k.......", "kbbbbbbbbbbbbk", ".kbbybbybbybk.", "..kbbbbbbbbk.."], { k: '#141414', w: '#FCFCFC', b: '#6C3C18', y: '#F8B800', r: '#F83800' });
 const SABLIER = mkSpr(["kkkkkkkkk", ".kyyyyyk.", "..kyyyk..", "...kyk...", "....k....", "...k.k...", "..k.y.k..", ".k.yyy.k.", "kkkkkkkkk"], { k: '#1C1008', y: '#F8D878' });
+// ---- partout dans une zone spéciale (ciel, espace, mer, sous-sol), des signes qui rappellent le genre de la zone ; ils s'adaptent au milieu, quel que soit le monde
+const ZHS = mkSpr([".r.r.", "rRrrr", "rrrrr", ".rrr.", "..r.."], { r: '#F83858', R: '#FCC4D8' });
+function zMilieu(v) { return v >= SPACE ? 'space' : v >= 0 ? 'air' : DES() || (SKIN && SKIN.noSea) ? 'under' : v > GROUND ? 'sea' : 'under'; }
+function cebZoneAll() {
+  if (!CEB.on || CEB.view !== 'level' || !CEB.node || MIR) return; const kind = CEB.zk || cebG(CEB.w).N[CEB.node][2], k = Math.min(1, U / 10);
+  if (!['pred', 'coin', 'trapT', 'trapR', 'short', 'secret'].includes(kind) || k < .3) return;
+  const N = 34;
+  for (let i = 0; i < N; i++) { const bx = hsh(i * 3.17 + 1) * W, sp = .3 + hsh(i * 5.3) * .7;
+    if (kind === 'pred') {      // des cœurs : ils montent dans l'air et dans l'eau, ils scintillent dans l'espace, ils luisent dans la roche
+      const yy = ((hsh(i * 2.1) * H - T * 14 * sp) % H + H) % H, m = zMilieu(vAt(yy));
+      if (m === 'air' || m === 'sea') { ctx.globalAlpha = m === 'sea' ? .7 : .85; ctx.drawImage(ZHS.c, Math.round(bx + Math.sin(T * 1.5 + i) * 4), Math.round(yy), 5, 5); ctx.globalAlpha = 1; }
+      else { const y = hsh(i * 7.7) * H, tw2 = Math.sin(T * 2.5 + i * 1.3); if (tw2 > .2 && zMilieu(vAt(y)) === m) { ctx.globalAlpha = tw2; ctx.drawImage(ZHS.c, Math.round(bx), Math.round(y), m === 'space' ? 5 : 4, m === 'space' ? 5 : 4); ctx.globalAlpha = 1; } } }
+    else if (kind === 'coin') {      // la richesse : une pluie de pièces dans l'air et dans l'eau, de la poussière d'or dans l'espace, des pépites dans la roche
+      const yy = ((hsh(i * 2.1) * H + T * 18 * sp) % H), m = zMilieu(vAt(yy));
+      if (m === 'air' || m === 'sea') { const tw2 = Math.sin(T * 4 + i * 1.7); if (tw2 > .2) { ctx.globalAlpha = tw2; px(bx, yy - 2, 1, 5, '#FCE070'); px(bx - 2, yy, 5, 1, '#FCE070'); px(bx, yy, 1, 1, '#FCFCFC'); ctx.globalAlpha = 1; } }      // des éclats d'or (pas des pièces, pour ne pas les confondre avec celles à ramasser)
+      else { const y = hsh(i * 7.7) * H, m2 = zMilieu(vAt(y)), tw2 = Math.sin(T * 3 + i * 1.9); if (m2 === 'space') { if (tw2 > .3) { px(bx, y - 1, 1, 3, '#FCE070'); px(bx - 1, y, 3, 1, '#FCE070'); } else px(bx, y, 1, 1, '#F8B800'); }
+        else if (m2 === 'under') { px(bx - 2, y - 1, 5, 3, '#1C1008'); px(bx - 1, y, 3, 1, '#F8B800'); if (tw2 > .6) px(bx + 2, y - 2, 1, 1, '#FCFCFC'); } } }
+    else if (kind === 'trapT') {      // le danger du temps : pluie de météores dans l'espace, éruptions sous l'eau, secousses et cailloux qui tombent sous terre, rafales dans le ciel
+      const y = hsh(i * 7.7) * H, m = zMilieu(vAt(y));
+      if (m === 'space' && i < 14) { const q = (T * .5 * sp + hsh(i)) % 1, x0 = bx + 60 - q * 120, y0 = y - 40 + q * 80; for (let j = 0; j < 10; j++) { ctx.globalAlpha = (1 - j / 10) * .9; px(x0 + j * 2, y0 - j * 1.3, 2, 1, j < 2 ? '#FCFCFC' : '#F87800'); } ctx.globalAlpha = 1; }
+      else if (m === 'sea' && i < 10) { const q = (T * .6 + hsh(i)) % 1, yb = sy(GROUND), yy = yb - q * (yb - sy(0)); if (yy > HUD) { disc(Math.round(bx + Math.sin(q * 20) * 3), Math.round(yy), 2 + (i % 2), i % 3 ? '#F85800' : '#5C5C5C'); } }
+      else if (m === 'under' && i < 16) { const q = (T * 1.4 + hsh(i)) % 1, yy = y - 20 + q * 40; px(bx, yy, 2, 2, '#7C5C3C'); if (((T * 3 + i) | 0) % 9 === 0) { for (let j = 0; j < 8; j++) px(bx + j * 2, y + Math.sin(j + i) * 3, 2, 1, '#1C1008'); } }
+      else if (m === 'air' && i < 12) { const x = ((bx + T * 120) % (W + 40)) - 20; ctx.globalAlpha = .5; px(x, y, 14, 1, '#FCFCFC'); ctx.globalAlpha = 1; } }
+    else if (kind === 'trapR') {      // ce qui tire en arrière : vent et courants qui reculent, un trou noir dans l'espace, des tourbillons dans la roche
+      const y = hsh(i * 7.7) * H, m = zMilieu(vAt(y)), x = W - ((hsh(i * 3.17 + 1) * W + T * 70 * sp) % (W + 30));
+      if (m === 'air' || m === 'sea') { ctx.globalAlpha = .6; px(x, y, 10, 1, m === 'air' ? '#FCFCFC' : '#9CE8F8'); px(x, y - 1, 1, 3, m === 'air' ? '#FCFCFC' : '#9CE8F8'); ctx.globalAlpha = 1; }
+      else if (m === 'under' && i < 6) { const cx = 180 + (i % 3) * 36, cy = y; for (let r = 2; r < 12; r += 3) for (let a = 0; a < 6.28; a += .5) { const t = a + T * (3 - r / 5); px(cx + Math.cos(t) * r, cy + Math.sin(t) * r * .5, 1, 1, r % 2 ? '#3C2414' : '#8C5C2C'); } } }
+    else if (kind === 'short') {      // la vitesse : traînées partout, étoiles filantes dans l'espace
+      const y = hsh(i * 7.7) * H, m = zMilieu(vAt(y)), x = ((bx + T * 200 * sp) % (W + 60)) - 30; ctx.globalAlpha = .55;
+      if (m === 'space') { for (let j = 0; j < 8; j++) { ctx.globalAlpha = .7 * (1 - j / 8); px(x - j * 3, y, 3, 1, '#FCFCFC'); } } else px(x, y, 12 + (i % 3) * 6, 1, m === 'under' ? '#E8D0A0' : '#FCFCFC'); ctx.globalAlpha = 1; }
+    else if (kind === 'secret') {      // le mystère : lucioles et runes violettes partout, une aurore dans l'espace
+      const y = hsh(i * 7.7) * H, m = zMilieu(vAt(y)), on = Math.sin(T * 2 + i * 2.3);
+      if (m === 'under' && i < 10 && on > 0) { ctx.globalAlpha = on; glyphs(['*', '?', '!', ':'][i % 4], bx, y, '#D8A8F8', 1); ctx.globalAlpha = 1; }
+      else if (on > .3) px(bx + Math.sin(T + i) * 4, y + Math.cos(T * 1.3 + i) * 3, 1, 1, i % 2 ? '#F8B8F8' : '#B870F8'); } }
+  if (kind === 'secret' || kind === 'pred') { const ys = sy(SPACE + 6); if (ys > HUD - 30 && ys < H + 30) for (let x = 0; x < W; x += 2) { const h = 10 + Math.sin(x * .05 + T) * 6; ctx.globalAlpha = .18; px(x, ys - h + Math.sin(x * .1 + T * 2) * 3, 2, h * 2, kind === 'secret' ? '#B870F8' : '#F878B8'); } ctx.globalAlpha = 1; }      // une aurore, au bord de l'espace
+  if (kind === 'trapR') { const yb = sy(SPACE + 14); if (yb > HUD - 40 && yb < H + 40) { const cx = W - 50; for (let r = 3; r < 26; r += 2) for (let a = 0; a < 6.28; a += .3) { const t = a + T * (4 - r / 8) + r * .3; px(cx + Math.cos(t) * r, yb + Math.sin(t) * r * .45, 1, 1, r < 8 ? '#B870F8' : '#5C3C8C'); } disc(cx, yb, 3, BLACK); } }      // un trou noir, en haut
+}
 function zoneX(wd) {      // une place libre en mer, loin des îlots du niveau
   const isl = PROF && profOn() ? PROF.sea.filter(q => q[0] === 'isl').map(q => [q[1] - q[2] - 6, q[1] + q[2] + 6]) : [];
   for (let x = W - 14 - wd / 2; x > 150; x -= 2) if (!isl.some(([a, b]) => x + wd / 2 > a && x - wd / 2 < b)) return x; return W - 60; }
@@ -2652,7 +2886,7 @@ const DAUPHIN = mkSpr(["......kk.......", ".....kbk.......", "..kkkbbbkkk....", 
 const BOUTEILLE = mkSpr([".kk.....", ".kck....", "kggkkkk.", "kgwwywgk", "kggyywgk", ".kkkkkk."], { k: '#0C2010', c: '#C89C6C', g: '#58B870', w: '#F8F0D8', y: '#C8A048' });
 const ARCHE = mkSpr(["..kkkkkkkkkk..", ".kssssssssssk.", "kssk......kssk", "ksk........ksk", "ksk........ksk", "kssk......kssk", "kssk......kssk", "kssk......kssk"], { k: '#1C1028', s: '#6C6878' });
 function cebZone() {      // les éléments propres à la zone où l'on joue
-  if (!CEB.on || CEB.view !== 'level' || !CEB.node || CEB.w !== 0) return; const kind = CEB.zk || cebG(CEB.w).N[CEB.node][2], k = Math.min(1, U / 10), y0 = sy(0); if (k < .4) return;
+  if (!CEB.on || CEB.view !== 'level' || !CEB.node) return; if (DES()) return desZone(); if (CEB.w !== 0) return; const kind = CEB.zk || cebG(CEB.w).N[CEB.node][2], k = Math.min(1, U / 10), y0 = sy(0); if (k < .4) return;
   const fl = x => sy(floorTop(x));
   if (kind === 'pred') {      // le lagon des cœurs : un récif en cœur au fond, des bulles en cœur, des flamants sur la plage, une bouée en cœur
     { const s = ZHEART, w = Math.round(s.w * k * 1.6), x = W - 70, yb = fl(x); if (yb > HUD && yb - w < H) ctx.drawImage(s.c, x - (w >> 1), yb - w + 4, w, w); }
@@ -2725,7 +2959,7 @@ function cebCoins() {      // les pièces, dans leurs colonnes ; celle que le dr
   C.c.forEach((c, i) => { if (c.st === 3) return; let x = CX(c.ci), y = Math.round(sy(c.v + ORG)); if (c.st === 2) { x = Math.round(drone.x); y = Math.round(sy(drone.v + ORG)) + 9; }
     if (y < HUD - 8 || y > H + 8) return;
     if (c.st === 0) { ctx.globalAlpha = .55; for (let xx = AX + 6; xx < x - 6; xx += 4) { ctx.fillStyle = '#F8D800'; ctx.fillRect(xx, y, 2, 1); } ctx.globalAlpha = 1; }      // un pointillé doré jusqu'à la droite graduée
-    cebCoinPx(x, y, 4, T * 4 + i * .7); });
+    cebCoinPx(x, y, 4, T * 4 + i * .7); if (c.st < 2) { const t = String(i + 1); text(t, x - (tw(t) >> 1) + 1, y - 13, '#F8D800'); } });      // le numéro de la pièce : l'ordre où il faut la ramasser
   { const n = C.c.length; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(4, HUD + 3, n * 9 + 5, 13); C.c.forEach((c, i) => cebCoinPx(11 + i * 9, HUD + 9, 3, 0, c.st === 3 ? null : ['#3C3C3C', '#5C5C5C', '#2C2C2C'])); } }      // une pièce grisée par pièce à ramasser
 const cebHold = () => !!(CEB.coin && CEB.coin.c.some(c => c.st === 1 || (c.st === 2 && drone.on)));
 const cebHeartX = v => AX - 9 - labW(v) - 3 - 1 - 15 - 22;
@@ -2782,7 +3016,7 @@ function cebJudge(v) {      // le véhicule est arrivé : a-t-on trouvé le nomb
   const t = CEB.cur[0], S = cebWS(CEB.w), id = CEB.node, kind = cebG(CEB.w).N[id][2]; CEB.judged = true; CEB.ok = Math.abs(v - t) < 1e-9;
   if (CEB.ok) { cebEarn(CEB.w, id); S.cl[id] = 1; let txt = 'Nombre atteint !';
     if (kind === 'bonus') { S.lives = Math.min(9, S.lives + 1); txt += ' +1 vie'; }
-    if (kind === 'secret') { const n = CEBSEC[CEBW[CEB.w].sec]; if (!CEB.st.unl.includes(n)) CEB.st.unl.push(n); txt = 'Passage secret : un monde se débloque !'; }
+    if (kind === 'secret') { const n = CEBSEC[CEBW[CEB.w].sec]; if (n === undefined) { const g = 2 * cebPrice(CEB.w); CEB.st.coins = (CEB.st.coins || 0) + g; txt = 'Trésor secret : +' + g + ' pièces !'; } else { if (!CEB.st.unl.includes(n)) CEB.st.unl.push(n); txt = 'Passage secret : un monde se débloque !'; } }
     if (kind === 'end') { CEB.st.done[CEB.w] = 1; if (CEB.w < 5 && !CEB.st.unl.includes(CEB.w + 1)) CEB.st.unl.push(CEB.w + 1); txt = 'Monde terminé !'; }
     cebMsg(txt, true); [523, 659, 784, 1047].forEach((f, n) => beep(f, .12, .05, .35 + n * .12, 'triangle')); CEB.backT = performance.now() + 2800; cebSave(); return; }
   const d = lab(Math.abs(t - v)), why = 'Tu trouves ' + labR(v).replace('\\', '/') + (v > t ? ' : ' + d + ' de trop' : ' : il manque ' + d);
@@ -2801,7 +3035,7 @@ function cebTick(dt) {
   const m = CEB.mv; if (m) { m.t += dt * 140; let seg; while ((seg = m.pts[m.i + 1]) && m.t >= Math.hypot(seg[0] - m.pts[m.i][0], seg[1] - m.pts[m.i][1])) { m.t -= Math.hypot(seg[0] - m.pts[m.i][0], seg[1] - m.pts[m.i][1]); m.i++; }
     if (m.i >= m.pts.length - 1) { CEB.mv = null; const S = cebWS(CEB.w); S.pos = m.to; cebSave(); if (!S.cl[m.to] || cebG(CEB.w).N[m.to][2] === 'coin' && !cebCoinDone(CEB.w, m.to)) cebPlay(m.to); } }
 }
-const cebSpr = v => v === 'boat' ? BOAT : v === 'sub' ? SUB : v === 'drill' ? DRILL[((T * 6) | 0) % 2] : v === 'heli' ? HELI[((T * 12) | 0) % 2] : ROCKET;
+const cebSpr = v => v === 'car' ? D_CAR : v === 'boat' ? BOAT : v === 'sub' ? SUB : v === 'drill' ? DRILL[((T * 6) | 0) % 2] : v === 'heli' ? HELI[((T * 12) | 0) % 2] : ROCKET;
 function cebVeh(v, x, y, hm) { const s = cebSpr(v), k = Math.min(1, hm / s.h, 28 / s.w), w = Math.round(s.w * k), h = Math.round(s.h * k); ctx.drawImage(s.c, Math.round(x - w / 2), Math.round(y - h / 2), w, h); }
 const HEART = [".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."];
 function cebHeart(x, y, col) { for (const [c, o] of [[BLACK, 1], [col, 0]]) HEART.forEach((r, j) => { for (let i = 0; i < 7; i++) if (r[i] === '#') { ctx.fillStyle = c; ctx.fillRect(x + i - o, y + j - o, 1 + 2 * o, 1 + 2 * o); } }); }
