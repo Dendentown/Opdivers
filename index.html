@@ -185,7 +185,7 @@
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">OpDivers</button>
   <div class="mopt"><button id="m-hz">Horizontal ⇄</button><button id="m-dl">Installer ⤓</button></div>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 19 h 40<span id="devtag"></span></div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 20 h 30<span id="devtag"></span></div>
 </div>
 <script>
 "use strict";
@@ -2544,6 +2544,31 @@ function cebSolve(nums, t, maxD) {      // le moins d'opérations pour tomber su
       for (const c of C) { const r = go(rest.concat([c]), d - 1); if (r) return r; } } return null; };
   for (let d = 0; d <= maxD; d++) { const e = go(nums.map(n => [n, n]), d); if (e) return [d, e]; } return null; }
 const opsOf = e => typeof e === 'number' ? '' : e[0] + opsOf(e[1]) + opsOf(e[2]);
+function cebSolveR(nums, t, maxD) {      // la même recherche, sur les relatifs : a − b et b − a, divisions exactes ; renvoie [nombre d'opérations, solution] ou null
+  const go = (ns, d) => { for (const q of ns) if (q[0] === t) return q[1]; if (!d || ns.length < 2) return null;
+    for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) { const [a, ea] = ns[i], [b, eb] = ns[j], rest = ns.filter((_, k) => k !== i && k !== j), C = [[a + b, ['+', ea, eb]], [a * b, ['x', ea, eb]], [a - b, ['-', ea, eb]], [b - a, ['-', eb, ea]]];
+      if (b && a % b === 0) C.push([a / b, ['/', ea, eb]]); if (a && b % a === 0) C.push([b / a, ['/', eb, ea]]);
+      for (const c of C) { const r = go(rest.concat([c]), d - 1); if (r) return r; } } return null; };
+  for (let d = 0; d <= maxD; d++) { const e = go(nums.map(n => [n, n]), d); if (e) return [d, e]; } return null; }
+// [combien de nombres, de combien à combien, opérations de la solution, nombre visé au plus (en valeur absolue), un grand nombre en plus ?]
+const CEBDIFR = [null, [4, 9, 2, 15, 0], [4, 9, 3, 20, 0], [5, 9, 3, 25, 0], [5, 10, 3, 30, 1], [5, 10, 3, 40, 1], [6, 10, 3, 50, 1], [6, 12, 4, 60, 1], [6, 12, 4, 80, 2], [6, 12, 4, 99, 2]];
+function cebGenR(dif, seed) {      // un compte est bon sur les relatifs, assez difficile : le nombre visé ne s'obtient pas en moins d'opérations que prévu
+  let s = seed >>> 0 || 1; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }, ri = (a, b) => a + ((r() * (b - a + 1)) | 0), nz = m => { let v = 0; while (!v) v = ri(-m, m); return v; };
+  const [k, m, nops, tmax, big] = CEBDIFR[Math.max(1, Math.min(9, dif))];
+  for (let tr = 0; tr < 1500; tr++) { const nums = []; while (nums.length < k - big) { const v = nz(m); if (!nums.includes(v)) nums.push(v); } while (nums.length < k) { const v = (r() < .5 ? -1 : 1) * [15, 20, 25, 50][ri(0, 3)]; if (!nums.includes(v)) nums.push(v); }
+    if (!nums.some(v => v < 0) || nums.every(v => v < 0)) continue;
+    let pool = nums.slice(), ops = '';      // un calcul tiré au hasard avec nops opérations : son résultat sera le nombre visé
+    for (let i = pool.length - 1; i > 0; i--) { const j = ri(0, i); [pool[i], pool[j]] = [pool[j], pool[i]]; } pool = pool.slice(0, nops + 1);
+    let ok = true; while (pool.length > 1) { const a = pool.shift(), b = pool.shift(), o = ['+', '-', 'x', '-', '+', 'x', '/'][ri(0, 6)]; let v;
+      if (o === '/') { if (!b || a % b) { ok = false; break; } v = a / b; } else v = o === '+' ? a + b : o === '-' ? a - b : a * b; ops += o; pool.splice(ri(0, pool.length), 0, v); }
+    if (!ok) continue; const t = pool[0]; if (!t || Math.abs(t) > tmax || nums.includes(t) || Math.abs(t) < 4) continue; if (dif >= 3 && !ops.includes('x')) continue;
+    if (cebSolveR(nums, t, Math.min(nops - 1, 2))) continue;      // trop facile : on l'atteint plus vite
+    return [t, nums.sort((a, b) => a - b), '', nops]; }
+  return [-7, [-3, 2, 4, 5], '', 2]; }
+function cebPzRel(w, id) { const key = 'R' + w + id, st = CEB.st; st.pz = st.pz || {}; if (st.pz[key]) return st.pz[key];
+  const G = cebG(w), dE = Math.max(2, G.dep.E || 6), dif = CEBD[w][0][Math.max(0, Math.min(6, Math.round(((G.dep[id] || 1) - 1) * 6 / (dE - 1))))] + 1;
+  const pz = cebGenR(dif, (st.seed || 4242) * 257 + w * 389 + id.charCodeAt(0) * 23 + id.length); st.pz[key] = pz; cebSave(); return pz; }
+const cebIsCalc = (w, id) => { const k = cebG(w).N[id][2]; return CEB.hz ? k === 'pred' : k !== 'pred' && k !== 'coin' && k !== 'start'; };      // à l'horizontale : seul le cœur est un calcul ; à la verticale, toutes les cases sauf le cœur et les pièces
 function cebGen(dif, seed) {
   let s = seed >>> 0 || 1; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
   const [k, pool, lo, hi, nops, need, forb] = CEBDIF[dif];
@@ -3045,7 +3070,7 @@ function cebPredGen(dif, seed) {      // un calcul sur les relatifs, de plus en 
     return { toks, val: v }; }
   return { toks: [{ t: 'n', v: 3 }, { t: 'o', o: '-' }, { t: 'n', v: -5 }], val: 8 }; }
 function cebPredPz(w, id) { const key = 'P' + w + id, st = CEB.st; st.pz = st.pz || {}; if (st.pz[key]) return st.pz[key];
-  const G = cebG(w), dE = Math.max(2, G.dep.E || 6), dif = (CEB.hz ? CEBDH : CEBD)[w][0][Math.max(0, Math.min(6, Math.round(((G.dep[id] || 1) - 1) * 6 / (dE - 1))))];
+  const G = cebG(w), dE = Math.max(2, G.dep.E || 6), k0 = G.N[id][2], dif = Math.min(8, (CEB.hz ? CEBDH : CEBD)[w][0][Math.max(0, Math.min(6, Math.round(((G.dep[id] || 1) - 1) * 6 / (dE - 1))))] + (k0 === 'short' ? 2 : k0 === 'secret' || k0 === 'bonus' ? 1 : 0));
   const pz = (CEB.hz ? cebPredGenH : cebPredGen)(dif, (st.seed || 4242) * 71 + w * 613 + id.charCodeAt(0) * 17 + id.length); st.pz[key] = pz; cebSave(); return pz; }
 function cebGuess(e) {      // le joueur a touché la droite graduée : sa prédiction, puis le calcul se joue
   const r = cv.getBoundingClientRect(), t = matchMedia('(orientation: portrait) and (max-width: 700px)').matches, y = (t ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height) * H;
@@ -4257,18 +4282,20 @@ function cebMsg(txt, ok) { const m = $('cebmsg'); m.textContent = txt; m.classLi
 function cebToMap() { CEB.heart = null; CEB.pred = null; CEB.coin = null; cebPadMode(false); document.body.classList.remove('cebpred'); cs.expr = null; calcClear(); resetView(); cebMsg(''); CEB.backT = 0; CEB.tLeft = 0; CEB.cur = null; cebView('path'); sizeCalc(true); }
 function cebPlay(id) {      // on entre dans une case : son compte s'affiche
   CEB.pred = null; CEB.coin = null; CEB.heart = null; cebPadMode(false); document.body.classList.remove('cebpred');
-  if (cebG(CEB.w).N[id][2] === 'pred') { const P = cebPredPz(CEB.w, id); CEB.node = id; CEB.cur = [P.val, []]; CEB.judged = false; CEB.ok = false; CEB.backT = 0; CEB.tLeft = 0;
+  const kd = cebG(CEB.w).N[id][2];
+  if (cebIsCalc(CEB.w, id)) { const P = cebPredPz(CEB.w, id); CEB.node = id; CEB.cur = [P.val, []]; CEB.judged = false; CEB.ok = false; CEB.backT = 0; CEB.tLeft = kd === 'trapT' ? (CEB.hz ? CEBTIMEH : CEBTIME)[CEB.w] / 3 | 0 : 0;
     cs.expr = null; calcClear(); resetView(); cebView('level'); setSkin(CEB.w); cs.toks = P.toks.map(q => Object.assign({}, q)); CEB.pred = { val: P.val, guess: null }; document.body.classList.add('cebpred');
-    cebMsg('Où va-t-il s\'arrêter ? Touche la droite', true); CEB.msgT = 0; sizeCalc(true); beep(1319, .08, .04, 0, 'triangle'); return; }
+    const mk = { trapT: 'Piège : ' + CEB.tLeft + ' secondes pour répondre !', trapR: 'Piège : une erreur et tu recules !', short: 'Raccourci : plus difficile', secret: 'Passage secret !', bonus: 'Bonus : une vie à gagner', end: 'Dernier calcul du monde' }[kd];
+    cebMsg((mk ? mk + ' · ' : '') + 'Où va-t-il s\'arrêter ? Touche la droite', true); CEB.msgT = 0; sizeCalc(true); beep(1319, .08, .04, 0, 'triangle'); return; }
   if (cebG(CEB.w).N[id][2] === 'coin') { const P = cebCoinPz(CEB.w, id); CEB.node = id; CEB.cur = [P.arr, []]; CEB.judged = false; CEB.ok = false; CEB.backT = 0; CEB.tLeft = 0;
     cs.expr = null; calcClear(); resetView(); cebView('level'); setSkin(CEB.w); cebPadMode(true); CEB.coin = { c: P.coins.map((v, i) => ({ v, ci: i, st: 0 })) }; { const vs = [...P.coins], n = vs.length - 1; let ups = 0; for (let i = 1; i < vs.length; i++) if (vs[i] > vs[i - 1]) ups++; const plus = (ups + 1 + (Math.abs(vs.reduce((q, v) => q + v, 0)) % n)) % (n + 1); CEB.coin.bud = { '+': plus, '-': n - plus }; }      // un nombre imposé de « + » et de « − », jamais celui des montées et des descentes : il faut donc aussi des nombres négatifs
     const vs = [0, P.arr, ...P.coins], lo = Math.min(...vs), hi = Math.max(...vs); while ((hi - lo + 3) * UT > H - HUD - 16 && zi < 8) zoom(1); pan = (lo + hi) / 2;
     cebMsg(P.coins.length + ' pièces : ' + CEB.coin.bud['+'] + ' fois +, ' + CEB.coin.bud['-'] + ' fois −', true); CEB.msgT = performance.now() + 4000; sizeCalc(true); beep(1319, .08, .04, 0, 'triangle'); return; }
-  const pz = cebPz(CEB.w, id); CEB.node = id; CEB.cur = pz; CEB.judged = false; CEB.ok = false; CEB.backT = 0;
+  const rel = !CEB.hz && kd === 'pred', pz = rel ? cebPzRel(CEB.w, id) : cebPz(CEB.w, id); CEB.node = id; CEB.cur = pz; CEB.judged = false; CEB.ok = false; CEB.backT = 0;
   cs.expr = null; calcClear(); resetView(); cebView('level'); setSkin(CEB.w);
-  for (let k = 0; k < 6; k++) { const el = document.querySelector('#cpad [data-k="p' + k + '"]'); el.textContent = pz[1][k] !== undefined ? pz[1][k] : ''; el.classList.toggle('none', pz[1][k] === undefined); }
+  for (let k = 0; k < 6; k++) { const el = document.querySelector('#cpad [data-k="p' + k + '"]'); el.textContent = pz[1][k] !== undefined ? String(pz[1][k]).replace('-', '−') : ''; el.classList.toggle('none', pz[1][k] === undefined); }
   const kind = cebG(CEB.w).N[id][2]; CEB.tLeft = kind === 'trapT' ? (CEB.hz ? CEBTIMEH : CEBTIME)[CEB.w] : 0;
-  const m = { trapT: ['Piège : ' + CEB.tLeft + ' secondes !', false], trapR: ['Piège : une erreur et tu recules !', false], bonus: ['Bonus : une vie à gagner', true], short: ['Raccourci : plus difficile', false], secret: ['Passage secret !', true], end: ['Dernier compte du monde', true] }[kind];
+  const m = { pred: ['Cœur : le compte est bon, avec des relatifs', true], trapT: ['Piège : ' + CEB.tLeft + ' secondes !', false], trapR: ['Piège : une erreur et tu recules !', false], bonus: ['Bonus : une vie à gagner', true], short: ['Raccourci : plus difficile', false], secret: ['Passage secret !', true], end: ['Dernier compte du monde', true] }[kind];
   cebMsg(m ? m[0] : '', m && m[1]); CEB.msgT = m ? performance.now() + 2200 : 0; sizeCalc(true); beep(988, .06, .04, 0, 'triangle');
 }
 function cebLose(txt) {      // une vie perdue ; plus de vies : on recommence le monde
@@ -4283,19 +4310,25 @@ function cebJudge(v) {      // le véhicule est arrivé : a-t-on trouvé le nomb
     const gain = extra + cebEarn(CEB.w, id); cb[key] = Math.max(cb[key] || 0, got); S.cl[id] = 1; CEB.st.coins = (CEB.st.coins || 0) + extra;
     cebMsg(got === n ? 'Toutes les pièces ! +' + gain : got + ' pièce' + (got > 1 ? 's' : '') + ' sur ' + n + (gain ? ' · +' + gain : ''), got === n); [523, 659, 784, 1047].forEach((f, k) => beep(f, .12, .05, .2 + k * .12, 'triangle')); cebSave(); return; }
   if (CEB.pred) { const S = cebWS(CEB.w), g = CEB.pred.guess; CEB.judged = true; CEB.ok = g === Math.round(v); CEB.backT = performance.now() + 3000;
+    const kd = cebG(CEB.w).N[CEB.node][2];
+    if (CEB.ok && kd !== 'pred') { CEB.pred.okv = 1; return cebWin(CEB.w, CEB.node, kd, 'Bien vu : ' + lab(Math.round(v)) + ' !'); }      // à la verticale, une case de calcul réussie compte comme un compte trouvé
     if (CEB.ok) { cebEarn(CEB.w, CEB.node); S.cl[CEB.node] = 1; CEB.heart = { v: Math.round(v), t: T, st: 0 }; CEB.backT = performance.now() + 4200; cebMsg('Bien vu : ' + lab(Math.round(v)) + ' !', true); [523, 659, 784, 1047].forEach((f, n) => beep(f, .12, .05, .2 + n * .12, 'triangle')); cebSave(); }
+    else if (kd === 'trapR') cebTrapBack(S, CEB.node);
     else cebLose('Raté : c\'était ' + lab(Math.round(v)) + ', tu avais dit ' + lab(g));
     return; }
   const t = CEB.cur[0], S = cebWS(CEB.w), id = CEB.node, kind = cebG(CEB.w).N[id][2]; CEB.judged = true; CEB.ok = Math.abs(v - t) < 1e-9;
-  if (CEB.ok) { cebEarn(CEB.w, id); S.cl[id] = 1; let txt = 'Nombre atteint !';
-    if (kind === 'bonus') { S.lives = Math.min(9, S.lives + 1); txt += ' +1 vie'; }
-    if (kind === 'secret') { const n = CEBSEC[cebSecOf(CEB.w)]; if (n === undefined) { const g = 2 * cebPrice(CEB.w); CEB.st.coins = (CEB.st.coins || 0) + g; txt = 'Trésor secret : +' + g + ' pièces !'; } else { if (!CEB.st.unl.includes(n)) CEB.st.unl.push(n); txt = 'Passage secret : un monde se débloque !'; } }
-    if (kind === 'end') { CEB.st.done[CEB.w] = 1; const O = cebOrd(), nx = O[O.indexOf(CEB.w) + 1]; const gate = !CEB.hz && CEBGATE.includes(CEB.w); if (!gate && O.includes(CEB.w) && nx !== undefined && !CEB.st.unl.includes(nx)) CEB.st.unl.push(nx); txt = gate && nx !== undefined && !CEB.st.unl.includes(nx) ? 'Monde terminé ! Pour repartir : ' + cebGatePrice(CEB.w) + ' pièces' : 'Monde terminé !'; }
-    cebMsg(txt, true); [523, 659, 784, 1047].forEach((f, n) => beep(f, .12, .05, .35 + n * .12, 'triangle')); CEB.backT = performance.now() + 2800; cebSave(); return; }
+  if (CEB.ok && kind === 'pred') { cebEarn(CEB.w, id); S.cl[id] = 1; CEB.heart = { v: t, t: T, st: 0 }; CEB.backT = performance.now() + 4200; cebMsg('Le compte est bon ! ' + lab(t), true); [523, 659, 784, 1047].forEach((f, n) => beep(f, .12, .05, .2 + n * .12, 'triangle')); cebSave(); return; }      // le cœur de la verticale : un compte est bon sur les relatifs
+  if (CEB.ok) return cebWin(CEB.w, id, kind, 'Nombre atteint !');
   const d = lab(Math.abs(t - v)), why = 'Tu trouves ' + labR(v).replace('\\', '/') + (v > t ? ' : ' + d + ' de trop' : ' : il manque ' + d);
-  if (kind === 'trapR') { const P = cebG(CEB.w).P, back = k => P[k].find(p => S.cl[p] && p !== 'S'); let k = id; for (let n = 0; n < 2; n++) { const b = back(k); if (!b) break; delete S.cl[b]; k = b; } S.pos = P[k].find(p => S.cl[p]) || 'S'; cebLose('Piège : tu recules de 2 cases'); CEB.backT = performance.now() + 2800; }
+  if (kind === 'trapR') cebTrapBack(S, id);
   else cebLose(why);
 }
+function cebTrapBack(S, id) { const P = cebG(CEB.w).P, back = k => P[k].find(p => S.cl[p] && p !== 'S'); let k = id; for (let n = 0; n < 2; n++) { const b = back(k); if (!b) break; delete S.cl[b]; k = b; } S.pos = P[k].find(p => S.cl[p]) || 'S'; cebLose('Piège : tu recules de 2 cases'); CEB.backT = performance.now() + 2800; }
+function cebWin(w, id, kind, txt) { const S = cebWS(w); cebEarn(w, id); S.cl[id] = 1;      // une case réussie : ses effets (vie, passage secret, fin du monde)
+    if (kind === 'bonus') { S.lives = Math.min(9, S.lives + 1); txt += ' +1 vie'; }
+    if (kind === 'secret') { const n = CEBSEC[cebSecOf(w)]; if (n === undefined) { const g = 2 * cebPrice(w); CEB.st.coins = (CEB.st.coins || 0) + g; txt = 'Trésor secret : +' + g + ' pièces !'; } else { if (!CEB.st.unl.includes(n)) CEB.st.unl.push(n); txt = 'Passage secret : un monde se débloque !'; } }
+    if (kind === 'end') { CEB.st.done[w] = 1; const O = cebOrd(), nx = O[O.indexOf(w) + 1]; const gate = !CEB.hz && CEBGATE.includes(w); if (!gate && O.includes(w) && nx !== undefined && !CEB.st.unl.includes(nx)) CEB.st.unl.push(nx); txt = gate && nx !== undefined && !CEB.st.unl.includes(nx) ? 'Monde terminé ! Pour repartir : ' + cebGatePrice(w) + ' pièces' : 'Monde terminé !'; }
+    cebMsg(txt, true); [523, 659, 784, 1047].forEach((f, n) => beep(f, .12, .05, .35 + n * .12, 'triangle')); CEB.backT = performance.now() + 2800; cebSave(); }
 function cebPads() { const src = cs.phase === 'edit' ? cs.toks : (cs.expr || []), used = new Set(src.filter(q => q.pl !== undefined).map(q => q.pl));
   for (let k = 0; k < 6; k++) { const el = document.querySelector('#cpad [data-k="p' + k + '"]'); el.classList.toggle('used', used.has(k)); }
   const now = performance.now();
@@ -4304,7 +4337,7 @@ function cebPads() { const src = cs.phase === 'edit' ? cs.toks : (cs.expr || [])
   if (CEB.backT && now > CEB.backT) cebToMap(); }
 function cebTick(dt) {
   cebCoinTick(); cebOpsShow();
-  if (CEB.view === 'level' && CEB.tLeft > 0 && !CEB.backT && cs.phase === 'edit') { CEB.tLeft -= dt; if (CEB.tLeft <= 0) { CEB.tLeft = 0; cebLose('Temps écoulé'); CEB.backT = performance.now() + 2400; } }      // le temps ne compte que pendant qu'on écrit
+  if (CEB.view === 'level' && CEB.tLeft > 0 && !CEB.backT && cs.phase === 'edit' && !(CEB.pred && CEB.pred.guess != null)) { CEB.tLeft -= dt; if (CEB.tLeft <= 0) { CEB.tLeft = 0; cebLose('Temps écoulé'); CEB.backT = performance.now() + 2400; } }      // le temps ne compte que pendant qu'on écrit
   const m = CEB.mv; if (m) { m.t += dt * 140; let seg; while ((seg = m.pts[m.i + 1]) && m.t >= Math.hypot(seg[0] - m.pts[m.i][0], seg[1] - m.pts[m.i][1])) { m.t -= Math.hypot(seg[0] - m.pts[m.i][0], seg[1] - m.pts[m.i][1]); m.i++; }
     if (m.i >= m.pts.length - 1) { CEB.mv = null; const S = cebWS(CEB.w); S.pos = m.to; cebSave(); if (!S.cl[m.to] || cebG(CEB.w).N[m.to][2] === 'coin' && !cebCoinDone(CEB.w, m.to)) cebPlay(m.to); } }
 }
