@@ -185,7 +185,7 @@
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">OpDivers</button>
   <div class="mopt"><button id="m-hz">Horizontal ⇄</button><button id="m-dl">Installer ⤓</button></div>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 20 h 30<span id="devtag"></span></div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 20 h 45<span id="devtag"></span></div>
 </div>
 <script>
 "use strict";
@@ -3940,6 +3940,7 @@ TITSK.amb = (L, q) => { const out = Math.max(q.air, q.v > -1 ? q.surf : 0), lake
 IOSK.amb = (L, q) => { const out = q.v > -1 ? q.surf : 0; L.sp1 += .008 * (q.v > -1 ? 1 : 0); L.rumble = .05 * out + .04 * q.und; L.fire = .014 * out + .02 * q.und; };      // Io : les volcans grondent sans arrêt
 PHOSK.amb = (L, q) => { L.sp1 += .012 * (q.v > -1 ? 1 : 0); L.sp2 += .006 * (q.v > -1 ? 1 : 0); L.rumble = .008 * q.und; };      // Phobos : le silence de l'espace, jusque sur le sol
 LUNSK.amb = (L, q) => { L.sp1 += .012 * (q.v > -1 ? 1 : 0); L.sp3 += .0015 * (q.v > -1 ? q.surf : 0); L.rumble = .008 * q.und; };      // la Lune : le silence, et un petit bip de radio près de la surface
+for (const A of [CEBSK, TOP, PLP, CEBEND, SYS.rad, PADW]) [A[2], A[7]] = [A[7], A[2]];      // Vénus et Mercure échangent leur décor
 solApply(); for (const kk in CEBGC) delete CEBGC[kk]; for (const kk in TOPC) delete TOPC[kk]; for (const kk in PLC) delete PLC[kk];
 PLP[1] = [['#E89868', '#C85C34', '#80301C'], ['#983C20', '#80301C', '#5C2014'], .55, 3];
 // ======== le tour du monde (OpDivers à l'horizontale) : six grandes régions, comme des fuseaux horaires, de l'Océanie à l'Amérique du Nord ; chacune a ses paysages, et dix étapes qui les enchaînent chacune à sa façon
