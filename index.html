@@ -185,7 +185,7 @@
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">OpDivers</button>
   <div class="mopt"><button id="m-hz">Horizontal ⇄</button><button id="m-skin" style="display:none">Blindage</button><button id="m-dl">Installer ⤓</button></div>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 21 h 30<span id="devtag"></span></div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 22 h 00<span id="devtag"></span></div>
 </div>
 <script>
 "use strict";
@@ -3087,6 +3087,13 @@ function cebPredGen(dif, seed) {      // un calcul sur les relatifs, de plus en 
 function cebPredPz(w, id) { const key = 'P' + w + id, st = CEB.st; st.pz = st.pz || {}; if (st.pz[key]) return st.pz[key];
   const G = cebG(w), dE = Math.max(2, G.dep.E || 6), k0 = G.N[id][2], dif = Math.min(8, (CEB.hz ? CEBDH : CEBD)[w][0][Math.max(0, Math.min(6, Math.round(((G.dep[id] || 1) - 1) * 6 / (dE - 1))))] + (k0 === 'short' ? 2 : k0 === 'secret' || k0 === 'bonus' ? 1 : 0));
   const pz = (CEB.hz ? cebPredGenH : cebPredGen)(dif, (st.seed || 4242) * 71 + w * 613 + id.charCodeAt(0) * 17 + id.length); st.pz[key] = pz; cebSave(); return pz; }
+// après une erreur, le même calcul revient : mêmes opérations, mêmes signes, mêmes parenthèses, mais chaque nombre change de valeur
+function cebReroll(w, id) { const key = 'P' + w + id, st = CEB.st, P = st.pz && st.pz[key]; if (!P) return; const T0 = P.toks, par = T0.some(q => q.t === '(');
+  let sd = ((st.seed || 4242) * 31 + (P.n || 0) * 977 + w * 53 + id.charCodeAt(0) * 7 + (Date.now() & 1023)) >>> 0 || 1; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  for (let tr = 0; tr < 3000; tr++) { const toks = T0.map((q, i) => { if (q.t !== 'n') return Object.assign({}, q); const nx = o => o && o.t === 'o' && o.o === 'x', m = nx(T0[i - 1]) || nx(T0[i + 1]) ? Math.max(4, Math.abs(q.v)) : par ? Math.max(6, Math.abs(q.v)) : 9; let a = 0; while (!a || a === Math.abs(q.v)) a = 1 + ((r() * m) | 0); return { t: 'n', v: Math.sign(q.v) * a }; });
+    const js = toks.map(q => q.t === 'n' ? '(' + q.v + ')' : q.t === 'o' ? (q.o === 'x' ? '*' : q.o) : q.t).join(' '), v = Function('return ' + js)();
+    if (!Number.isInteger(v) || Math.abs(v) > 12 || v === P.val) continue;
+    st.pz[key] = { toks, val: v, n: (P.n || 0) + 1 }; cebSave(); return; } }
 function cebGuess(e) {      // le joueur a touché la droite graduée : sa prédiction, puis le calcul se joue
   const r = cv.getBoundingClientRect(), t = matchMedia('(orientation: portrait) and (max-width: 700px)').matches, y = (t ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height) * H;
   let g; if (CEB.hz) { const x = (t ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width) * W; g = Math.max(0, Math.round(hvAt(x))); } else { if (y < HUD) return; g = Math.round(vAt(y)); }
@@ -4315,6 +4322,7 @@ function cebPlay(id) {      // on entre dans une case : son compte s'affiche
   cebMsg(m ? m[0] : '', m && m[1]); CEB.msgT = m ? performance.now() + 2200 : 0; sizeCalc(true); beep(988, .06, .04, 0, 'triangle');
 }
 function cebLose(txt) {      // une vie perdue ; plus de vies : on recommence le monde
+  if (CEB.pred && !CEB.hz && CEB.node) cebReroll(CEB.w, CEB.node);      // un calcul raté revient avec d'autres nombres
   const S = cebWS(CEB.w); S.lives--; beep(330, .15, .05); beep(220, .25, .05, .15);
   if (S.lives <= 0) { CEB.st.w[CEB.w] = { cl: { S: 1 }, pos: 'S', lives: CEBVIES }; cebMsg('Plus de vies : retour au début du monde', false); CEB.backT = performance.now() + 2800; }
   else cebMsg(txt + ' · −1 vie', false);
