@@ -184,8 +184,8 @@
   <button class="wide" id="m-quot">Quotient  a ÷ b</button>
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">OpDivers</button>
-  <div class="mopt"><button id="m-hz">Horizontal ⇄</button><button id="m-dl">Installer ⤓</button></div>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 20 h 45<span id="devtag"></span></div>
+  <div class="mopt"><button id="m-hz">Horizontal ⇄</button><button id="m-skin" style="display:none">Blindage</button><button id="m-dl">Installer ⤓</button></div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 11 déc. 2026, 21 h 30<span id="devtag"></span></div>
 </div>
 <script>
 "use strict";
@@ -239,7 +239,21 @@ function S(rows, swap) {
   };
   return { c: mk(false), f: mk(true), w, h };
 }
-function spr(s, x, y, flip) { ctx.drawImage(flip ? s.f : s.c, Math.round(x), Math.round(y)); }
+// les blindages anti-lave des véhicules : achetés en quittant Vénus ; obligatoires sur Mercure et le Soleil
+const VSKINS = [null, { nom: 'Obsidienne', d: '#14141C', m: '#2C2C38', l: '#4C4C5C', g: '#F87800', v: '#F8B800' }, { nom: 'Titane', d: '#3C4454', m: '#6C7484', l: '#B0B8C4', g: '#38E8F8', v: '#58C8F8' }, { nom: 'Céramique', d: '#9C948C', m: '#D0C8C0', l: '#F4F0EC', g: '#F83800', v: '#F87800' }];
+const VSKC = new Map();
+function vRecol(cv0, n) { let A = VSKC.get(cv0); if (!A) VSKC.set(cv0, A = []); if (A[n]) return A[n]; const K = VSKINS[n], c = document.createElement('canvas'); c.width = cv0.width; c.height = cv0.height; const g = c.getContext('2d'); g.drawImage(cv0, 0, 0);
+  const im = g.getImageData(0, 0, c.width, c.height), D = im.data, hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), P = { d: hx(K.d), m: hx(K.m), l: hx(K.l), g: hx(K.g), v: hx(K.v) }, sc = Math.max(1, Math.round(c.width / 40));
+  for (let i = 0; i < D.length; i += 4) { if (!D[i + 3]) continue; const r = D[i], gg = D[i + 1], b = D[i + 2], lum = .3 * r + .59 * gg + .11 * b, x = (i >> 2) % c.width, y = ((i >> 2) / c.width) | 0; if (lum < 40) continue; let q;
+    if (b > 150 && b > r + 30) q = P.v; else if (r > 170 && gg < 150 && b < 110) q = P.g; else q = lum > 170 ? P.l : lum > 100 ? P.m : P.d;
+    if (q !== P.v && q !== P.g && ((((x / sc) | 0) % 4 === 0) || (((y / sc) | 0) % 4 === 0))) q = q === P.l ? P.m : P.d;      // les plaques du blindage, bord à bord
+    D[i] = q[0]; D[i + 1] = q[1]; D[i + 2] = q[2]; }
+  g.putImageData(im, 0, 0); return A[n] = c; }
+const vSkinN = () => { if (!CEB.on || CEB.hz || !CEB.st || !CEB.st.armor) return 0; const n = CEB.st.skin || 0; return n || ([7, 5].includes(CEB.w) ? 1 : 0); };      // sur Mercure et le Soleil, le blindage est obligatoire
+const vSk = s => { const n = vSkinN(); return n && s ? { c: vRecol(s.c, n), f: vRecol(s.f, n), w: s.w, h: s.h } : s; };
+function skinBtn() { const b = $('m-skin'); if (!b) return; const on = CEB.on && !CEB.hz && CEB.st && CEB.st.armor; b.style.display = on ? '' : 'none'; if (on) b.textContent = (VSKINS[CEB.st.skin || 0] ? VSKINS[CEB.st.skin].nom : 'Normal') + ' ⟳'; }
+let VSKD = 0;      // vrai pendant qu'on dessine le véhicule : il porte son blindage
+function spr(s, x, y, flip) { if (VSKD) s = vSk(s); ctx.drawImage(flip ? s.f : s.c, Math.round(x), Math.round(y)); }
 
 const HULL = [
   ".......kkkrrrrrkkk......",
@@ -1479,7 +1493,8 @@ let sdX = null, sdV = 0, scanPY = 0, antX = 0, antY = 0, antT = -9;      /* bout
 const sgP = n => HZON() && n >= 0 ? String(n) : '(' + (n < 0 ? '-' : '+') + Math.abs(n) + ')';      // inscription à côté d'un drone : toujours le nombre avec son signe, entre parenthèses      // position lissée du drone (ou de la bulle) d'un crochet : il glisse d'un point à l'autre, jamais de saut
 const bubAt = (bx, by) => { for (let i = 0; i < 2; i++) { const rr = 2 + ((T * 10 + i * 3) % 6); ctx.globalAlpha = 1 - (rr - 2) / 7; ring(bx, by, rr, i ? WHITE : BUB); } ctx.globalAlpha = 1; disc(bx, by, 2, BLACK); ctx.fillStyle = BUB; ctx.fillRect(bx - 1, by - 1, 3, 3); ctx.fillStyle = WHITE; ctx.fillRect(bx - 1, by - 1, 1, 1); };      // la petite bulle d'un drone de crochet
 let scanK = 0, scanX = 0, scanDir = 1, scanF = 0, scanFX = 0, scanFY = 0, scanPX = 0, scanFront = null;      // drone d'un scanner pendant une multiplication ou une division : il se place au bout de la flèche qu'il construit ou qu'il réduit
-function drawVehicle() {
+function drawVehicle() { VSKD = 1; try { drawVehicle0(); } finally { VSKD = 0; } }
+function drawVehicle0() {
   scanFront = null;
   const ZS = zsc();
   if (vHide()) { const y0 = Math.round(CY - (pos + ORG - cam) * U); ctx.fillStyle = BLACK; ctx.fillRect(VX - 2, y0 - 2, 5, 5); ctx.fillStyle = '#FC7C5C'; ctx.fillRect(VX - 1, y0 - 1, 3, 3); return; }
@@ -1494,7 +1509,7 @@ function drawVehicle() {
     { const hs = HZON() ? (hWater(v0.ORG + v0.pos) ? BOAT : D_CAR) : null, m = hs ? [hs, hs.w >> 1, hs.h >> 1] : { boat: [DES() ? carSpr() : BOAT, 18, DES() ? 13 : 17], sub: [SUB, 18, 12], heli: [HELI[0], 18, 11], rocket: [ROCKET, 12, 15], drill: [DRILL[0], 18, 18] }[v0.form] || [BOAT, 18, 17];
       const dt0 = tp.out ? T - tp.tO : -9, door = dt0 < -.25 || dt0 > .95 ? 0 : dt0 < .8 ? Math.min(1, (dt0 + .25) / .13) : Math.max(0, 1 - (dt0 - .8) / .13);      // la trappe s'ouvre pour laisser sortir le drone
       const inv = v0.ORG + v0.pos < -ER; ctx.save(); ctx.translate(VX, vy); ctx.scale(ZS, inv ? -ZS : ZS); ctx.translate(-VX, -vy);
-      spr(v0.form === 'rocket' && door > 0 ? ROCKET_OPEN : m[0], VX - m[1], vy - m[2]); if (door > 0) hatchArt(v0.form, VX, vy, vy - m[2], 0, door); ctx.restore(); }
+      spr((v0.form === 'rocket' && door > 0 ? ROCKET_OPEN : m[0]), VX - m[1], vy - m[2]); if (door > 0) hatchArt(v0.form, VX, vy, vy - m[2], 0, door); ctx.restore(); }
     let eI = -1; if (cs.stack[cs.stack.length - 1].imp) cs.stack.forEach((q, i) => { if (!q.imp) eI = i; });      // crochet ordinaire qui contient la suite de × et ÷ en cours : son drone est dessiné plus bas, devant le véhicule
     cs.stack.forEach((f, i) => { if (!i || !cs.stack[i - 1].out || i - 1 === eI) return;      // drones des crochets du dessus : ils attendent là où ils en sont
       const fy = sy(f.ORG + f.pos), d = pickD(f.ORG + f.pos); ctx.globalAlpha = .7; dimg(tintSpr(d, cs.stack[i - 1].c), VX, fy); ctx.globalAlpha = 1; });
@@ -2637,7 +2652,7 @@ function cebWorldMap() {
       if (i === 8) for (let k = -r * 2; k <= r * 2; k++) { const yy = Math.round(y - k * .22), fr = Math.abs(k) > r || k < 0; if (fr && (k + ((T * 6) | 0)) % 3) { px(x + k, yy, 1, 1, un ? '#D8C49C' : '#6C6C6C'); if ((k * 7) % 5 === 0) px(x + k, yy + 2, 2, 1, un ? '#B8B8C4' : '#5C5C5C'); if ((k * 3) % 4 === 0) px(x + k, yy - 2, 1, 1, un ? '#8C7454' : '#4C4C4C'); } } }      // l'anneau de cailloux de la géante, qui tourne      // l'anneau de la géante
     if (i === 4) for (let k = -r * 2; k <= r * 2; k++) { if (Math.abs(k) <= r && k < 0) continue; if (k % 2) px(Math.round(x + k * .2), y + k, 1, 1, un ? '#C8F4FC' : '#6C6C6C'); }      // l'anneau d'Uranus, presque debout
     if (un && i === CEB.w && blink) pxCircle(x, y, r + (i === 5 ? 9 : 5), '#FCFCFC', 2);
-    if (!un && cebGateOf(i) >= 0) { const pr = cebGatePrice(cebGateOf(i)), ask = CEB.gateAsk === i, s2 = (ask ? (CEB.gateNo && T - CEB.gateNo < 2.5 ? 'IL MANQUE ' + (pr - (CEB.st.coins || 0)) : 'PAYER ' + pr + ' ?') : String(pr)), tx = Math.max(2, Math.min(W - tw(s2) - 14, x - (tw(s2) >> 1) - 5)), ty = i === 5 ? y + r + 12 : y - r - 14; px(tx - 2, ty - 2, tw(s2) + 15, 11, BLACK); disc(tx + 3, ty + 3, 3, '#F8D800'); px(tx + 2, ty + 2, 1, 2, '#FCFC98'); text(s2, tx + 9, ty, ask && blink ? '#FCFC98' : '#F8D800'); }      // le péage : le prix sous la planète
+    if (!un && cebGateOf(i) >= 0) { const pr = cebGatePrice(cebGateOf(i)), ask = CEB.gateAsk === i, s2 = (ask ? (CEB.gateNo && T - CEB.gateNo < 2.5 ? 'IL MANQUE ' + (pr - (CEB.st.coins || 0)) : (cebGateOf(i) === 2 ? 'BLINDAGE ' : 'PAYER ') + pr + ' ?') : (cebGateOf(i) === 2 ? 'BLINDAGE ' : '') + pr), tx = Math.max(2, Math.min(W - tw(s2) - 14, x - (tw(s2) >> 1) - 5)), ty = i === 5 ? y + r + 12 : y - r - 14; px(tx - 2, ty - 2, tw(s2) + 15, 11, BLACK); disc(tx + 3, ty + 3, 3, '#F8D800'); px(tx + 2, ty + 2, 1, 2, '#FCFC98'); text(s2, tx + 9, ty, ask && blink ? '#FCFC98' : '#F8D800'); }      // le péage : le prix sous la planète
     if (!un) { px(x - 4, y - 1, 9, 7, BLACK); px(x - 3, y, 7, 5, '#C8C8C8'); px(x - 2, y - 5, 2, 5, BLACK); px(x + 1, y - 5, 2, 5, BLACK); px(x - 2, y - 6, 5, 2, BLACK); }
     if (CEB.st.done[i]) { const sx = x + r + 2, sy2 = y - r - 2; px(sx - 1, sy2 - 3, 3, 7, BLACK); px(sx - 3, sy2 - 1, 7, 3, BLACK); px(sx, sy2 - 2, 1, 5, CG); px(sx - 2, sy2, 5, 1, CG); }      /* pas de nom sur la carte ; une petite étoile verte : monde fini */ });
   { const [x, y] = P[CEB.w]; cebVeh('rocket', x < 40 ? x + SYS.rad[CEB.w] + 9 : x - SYS.rad[CEB.w] - 9, y - 4 + Math.round(Math.sin(T * 3)), 14); }
@@ -4235,7 +4250,7 @@ const cebGateOf = i => { const j = CEBORD.indexOf(i), prev = j > 0 ? CEBORD[j - 
 function cebGateTap(i) { const prev = cebGateOf(i); if (prev < 0) return false; const price = cebGatePrice(prev), have = CEB.st.coins || 0;      // première touche : le prix s'affiche ; seconde touche : on paie
   if (CEB.gateAsk !== i) { CEB.gateAsk = i; CEB.gateT = T; beep(660, .08, .04, 0, 'triangle'); return true; }
   if (have < price) { CEB.gateT = T; CEB.gateNo = T; beep(220, .15, .05); return true; }
-  CEB.st.coins = have - price; CEB.st.unl.push(i); CEB.gateAsk = null; cebSave(); [784, 988, 1319].forEach((f, q) => beep(f, .12, .05, q * .09, 'triangle')); return true; }      // le prix du passage secret : autant de pièces que le monde en contient
+  CEB.st.coins = have - price; CEB.st.unl.push(i); CEB.gateAsk = null; if (prev === 2) { CEB.st.armor = 1; CEB.st.skin = CEB.st.skin || 1; cebMsg('Blindage anti-lave : tes véhicules résistent au feu !', true); CEB.msgT = performance.now() + 3500; skinBtn(); } cebSave(); [784, 988, 1319].forEach((f, q) => beep(f, .12, .05, q * .09, 'triangle')); return true; }      // le prix du passage secret : autant de pièces que le monde en contient
 function cebPay(w, id) {      // première touche : le prix s'affiche ; seconde touche : on donne les pièces (ou on fait autre chose)
   const p = cebPrice(w), have = CEB.st.coins || 0;
   if (have < p) { beep(220, .12, .05); cebMsg('Passage secret : il faut ' + p + ' pièces (tu en as ' + have + ')', false); CEB.msgT = performance.now() + 2600; CEB.payAsk = null; return; }
@@ -4328,7 +4343,7 @@ function cebTrapBack(S, id) { const P = cebG(CEB.w).P, back = k => P[k].find(p =
 function cebWin(w, id, kind, txt) { const S = cebWS(w); cebEarn(w, id); S.cl[id] = 1;      // une case réussie : ses effets (vie, passage secret, fin du monde)
     if (kind === 'bonus') { S.lives = Math.min(9, S.lives + 1); txt += ' +1 vie'; }
     if (kind === 'secret') { const n = CEBSEC[cebSecOf(w)]; if (n === undefined) { const g = 2 * cebPrice(w); CEB.st.coins = (CEB.st.coins || 0) + g; txt = 'Trésor secret : +' + g + ' pièces !'; } else { if (!CEB.st.unl.includes(n)) CEB.st.unl.push(n); txt = 'Passage secret : un monde se débloque !'; } }
-    if (kind === 'end') { CEB.st.done[w] = 1; const O = cebOrd(), nx = O[O.indexOf(w) + 1]; const gate = !CEB.hz && CEBGATE.includes(w); if (!gate && O.includes(w) && nx !== undefined && !CEB.st.unl.includes(nx)) CEB.st.unl.push(nx); txt = gate && nx !== undefined && !CEB.st.unl.includes(nx) ? 'Monde terminé ! Pour repartir : ' + cebGatePrice(w) + ' pièces' : 'Monde terminé !'; }
+    if (kind === 'end') { CEB.st.done[w] = 1; const O = cebOrd(), nx = O[O.indexOf(w) + 1]; const gate = !CEB.hz && CEBGATE.includes(w); if (!gate && O.includes(w) && nx !== undefined && !CEB.st.unl.includes(nx)) CEB.st.unl.push(nx); txt = gate && nx !== undefined && !CEB.st.unl.includes(nx) ? (w === 2 ? 'Monde terminé ! Pour aller plus près du Soleil, achète le blindage anti-lave : ' : 'Monde terminé ! Pour repartir : ') + cebGatePrice(w) + ' pièces' : 'Monde terminé !'; }
     cebMsg(txt, true); [523, 659, 784, 1047].forEach((f, n) => beep(f, .12, .05, .35 + n * .12, 'triangle')); CEB.backT = performance.now() + 2800; cebSave(); }
 function cebPads() { const src = cs.phase === 'edit' ? cs.toks : (cs.expr || []), used = new Set(src.filter(q => q.pl !== undefined).map(q => q.pl));
   for (let k = 0; k < 6; k++) { const el = document.querySelector('#cpad [data-k="p' + k + '"]'); el.classList.toggle('used', used.has(k)); }
@@ -4343,7 +4358,7 @@ function cebTick(dt) {
     if (m.i >= m.pts.length - 1) { CEB.mv = null; const S = cebWS(CEB.w); S.pos = m.to; cebSave(); if (!S.cl[m.to] || cebG(CEB.w).N[m.to][2] === 'coin' && !cebCoinDone(CEB.w, m.to)) cebPlay(m.to); } }
 }
 const cebSpr = v => v === 'snow' ? SNOWMOB : v === 'rover' ? M_ROVER : v === 'car' ? D_CAR : v === 'boat' ? BOAT : v === 'sub' ? SUB : v === 'drill' ? DRILL[((T * 6) | 0) % 2] : v === 'heli' ? HELI[((T * 12) | 0) % 2] : ROCKET;
-function cebVeh(v, x, y, hm) { const s = cebSpr(v), k = Math.min(1, hm / s.h, 28 / s.w), w = Math.round(s.w * k), h = Math.round(s.h * k); ctx.drawImage(s.c, Math.round(x - w / 2), Math.round(y - h / 2), w, h); }
+function cebVeh(v, x, y, hm) { const s = vSk(cebSpr(v)), k = Math.min(1, hm / s.h, 28 / s.w), w = Math.round(s.w * k), h = Math.round(s.h * k); ctx.drawImage(s.c, Math.round(x - w / 2), Math.round(y - h / 2), w, h); }
 const HEART = [".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."];
 function cebHeart(x, y, col) { for (const [c, o] of [[BLACK, 1], [col, 0]]) HEART.forEach((r, j) => { for (let i = 0; i < 7; i++) if (r[i] === '#') { ctx.fillStyle = c; ctx.fillRect(x + i - o, y + j - o, 1 + 2 * o, 1 + 2 * o); } }); }
 function cebDots(x0, y0, x1, y1, col) { const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / 6)); for (let i = 0; i <= n; i++) { const x = Math.round(x0 + (x1 - x0) * i / n), y = Math.round(y0 + (y1 - y0) * i / n); ctx.fillStyle = BLACK; ctx.fillRect(x - 2, y - 2, 4, 4); ctx.fillStyle = col; ctx.fillRect(x - 1, y - 1, 2, 2); } }
@@ -4859,7 +4874,7 @@ $('m-calc').onclick = () => { calc = true; CEB.on = false; setMode('sum'); calcC
 $('m-ceb').onclick = () => { calc = true; CEB.on = true; CEB.hz = HZ; cebLoad(); setMode('sum'); cs.expr = null; calcClear(); resetView(); cebMsg(''); CEB.mv = null; cebView('world'); };
 for (const el of document.querySelectorAll('#cpad button[data-k]')) el.onclick = () => calcKey(el.dataset.k);
 $('cmap').onclick = () => { beep(700, .04, .03); if (CEB.view === 'level') cebToMap(); else if (CEB.view === 'path') { CEB.mv = null; cebView('world'); } };
-$('mb').onclick = () => $('menu').classList.toggle('open');
+$('mb').onclick = () => { skinBtn(); $('menu').classList.toggle('open'); };
 for (const k of ['sum', 'diff', 'prod', 'quot']) $('m-' + k).onclick = () => { calc = false; setMode(k); };
 cv.addEventListener('pointerdown', () => $('menu').classList.remove('open'));
 // on fait glisser l'image du hublot, au doigt ou à la souris, pour regarder plus haut ou plus bas ; la vue se recentre au prochain calcul
@@ -4962,6 +4977,7 @@ $('snd').onclick = () => { mute = !mute; $('snd').style.opacity = mute ? .4 : 1;
 addEventListener('keydown', e => {
   if (calc) { const k = /^[0-9]$/.test(e.key) ? e.key : { '+': '+', '-': '-', '*': 'x', 'x': 'x', '/': '/', ':': '/', '(': '(', '[': '(', ')': ')', ']': ')', 'Enter': '=', '=': '=', 'Backspace': 'b', 'Escape': 'c' }[e.key]; if (k) { e.preventDefault(); calcKey(k); } return; }
   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(); } });
+$('m-skin').onclick = () => { if (!CEB.st || !CEB.st.armor) return; CEB.st.skin = ((CEB.st.skin || 0) + 1) % VSKINS.length; cebSave(); skinBtn(); beep(988, .05, .04, 0, 'triangle'); };      // le choix du blindage : Normal, Obsidienne, Titane, Céramique
 $('m-hz').onclick = () => { setHZ(!HZ); $('menu').classList.remove('open'); beep(880, .05, .04); };
 setMode('sum'); refresh(); setHZ(HZ); requestAnimationFrame(frame);
 // accès pour les tests
