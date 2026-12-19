@@ -185,7 +185,7 @@
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">OpDivers</button>
   <div class="mopt"><button id="m-hz">Horizontal ⇄</button><button id="m-skin" style="display:none">Blindage</button><button id="m-dl">Installer ⤓</button></div>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 20 déc. 2026, 4 h 00<span id="devtag"></span></div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 20 déc. 2026, 4 h 30<span id="devtag"></span></div>
 </div>
 <script>
 "use strict";
@@ -2300,7 +2300,8 @@ function hzWorld() {      // la direction artistique de l'affichage vertical, co
     const hA = A.far ? A.h(v) : 0, hB = B.far ? B.h(v) : 0, Q = (t < .5 ? A : B).far ? (t < .5 ? A : B) : A.far ? A : B; if (!Q.far) continue;
     const wP = A.peaks && B.peaks ? 1 : A.peaks ? 1 - t : B.peaks ? t : 0;
     if (wP > 0) { const h2 = Math.round((20 + 30 * Math.pow(hTri(v * .067 + .37), 1.4) + 6 * hTri(v * .31) + 3 * Math.sin(v * 1.9) + 2 * Math.sin(v * 5.3)) * wP * k), y2 = GY - 4 - h2; if (h2 > 0) { px(x, y2, 1, h2, '#B4C0DC'); px(x, y2 - 1, 1, 1, '#7C88A8'); if (h2 > 38 * k) px(x, y2, 1, Math.min(6, h2 - Math.round(38 * k)) + (xo % 3 === 0), '#FCFCFC'); } }      // une seconde chaîne, plus lointaine et plus pâle
-    const h = Math.round((hA * (1 - t) + hB * t) * k); if (h <= 0) continue; const y0 = GY - 4 - h, P = t < .5 ? A : B, col = P.far || Q.far;
+    const mR = Math.floor(v / HL), fR = v - mR * HL, wR = mm => mm >= 0 && !!BIOMES[hSeg(mm)].eau; if (wR(mR)) continue; const eR = Math.min(wR(mR - 1) ? fR : 99, wR(mR + 1) ? HL - fR : 99), shore = eR >= 14 ? 1 : sm(Math.max(0, (eR - 3) / 11));      /* les reliefs s'abaissent avant le rivage : jamais de colline dans l'eau */
+    const h = Math.round(((wR(mR - 1) || wR(mR + 1)) && eR < 99 ? (t < .5 ? hA : hB) * shore : (hA * (1 - t) + hB * t)) * k); if (h <= 0) continue; const y0 = GY - 4 - h, P = t < .5 ? A : B, col = P.far || Q.far;
     px(x, y0, 1, h, col); if (t > .3 && t < .7 && A.far && B.far && A !== B) { const c2 = (t < .5 ? B : A).far, pr = t < .5 ? (t - .3) / .4 : (.7 - t) / .4; ctx.fillStyle = c2; for (let yy = y0; yy < GY - 4; yy++) if (hRnd(xo, yy) < pr) ctx.fillRect(x, yy, 1, 1); }      // les deux couleurs se mêlent grain à grain
     px(x, y0 - 1, 1, 1, BLACK); if ((x + (y0 >> 1)) % 3 === 0 && h > 6) px(x, y0 + 2, 1, Math.min(h - 3, 4), 'rgba(255,255,255,.18)');
     if (wP > .5) { const fr = ((v * .11) % 1 + 1) % 1, pk = Math.floor(v * .11), snow = h > 44 * k ? Math.min(12, h - Math.round(44 * k)) + ((xo * 7) % 3) : 0;      // la montagne : un versant au soleil, l'autre à l'ombre ; des stries de roche ; la neige en haut, au bord dentelé
@@ -2330,9 +2331,14 @@ function hzWorld() {      // la direction artistique de l'affichage vertical, co
     if (v < 0) { const top = GY - Math.round(Math.min(9, -v * 6) * k); for (let y = top; y < H; y++) { ctx.fillStyle = sand(y - top); ctx.fillRect(x, y, 1, 1); } px(x, top - 1, 1, 1, BLACK); continue; }      // avant 0 : un petit bord de sable
     const m = Math.floor(v / HL), f = v - m * HL, C = BIOMES[hSeg(m)];
     if (C.eau) { const sl = Math.min(16, HL * .25), s = Math.max(m === 0 ? 1 - f / 4 : isW(m - 1) ? 0 : 1 - f / sl, isW(m + 1) ? 0 : 1 - (HL - f) / sl), bed = s > 0 ? Math.round(H + 2 - (H + 3 - GY) * sm(s) * sm(s)) : H + 2;      // l'eau descend jusqu'en bas ; vers la rive, le sable remonte en pente très douce
-      for (let j = 0; j < 4; j++) { const y0 = GY + j * dB, y1 = j === 3 ? Math.min(bed, H) : Math.min(bed, y0 + dB); if (y1 > y0) px(x, y0, 1, y1 - y0, (C.sea || SEA)[j]); }
+      let Lg = 0, tN = 0, NP = null; const LAG = ['#5CE8E8', '#38C8E0', '#24A8D0', '#1888C0'];
+      if (C.sea) { const dl = !isW(m - 1) ? f : !isW(m - 2) ? f + HL : 99, dr = !isW(m + 1) ? HL - f : !isW(m + 2) ? 2 * HL - f : 99, e = Math.min(dl, dr); Lg = Math.max(0, Math.min(1, 1 - (e - 9) / 24));      // près de toute terre, le lagon ; il se fond peu à peu dans le large
+        if (f < 7 && isW(m - 1) && m > 0) { NP = BIOMES[hSeg(m - 1)].sea; tN = .5 * (1 - f / 7); } else if (HL - f < 7 && isW(m + 1)) { NP = BIOMES[hSeg(m + 1)].sea; tN = .5 * (1 - (HL - f) / 7); } if (!NP) tN = 0; }      // et d'une mer à l'autre, les bleus se mêlent
+      for (let j = 0; j < 4; j++) { const y0 = GY + j * dB, y1 = j === 3 ? Math.min(bed, H) : Math.min(bed, y0 + dB); if (y1 <= y0) continue;
+        if (Lg <= 0 && tN <= 0) px(x, y0, 1, y1 - y0, (C.sea || SEA)[j]); else if (Lg >= 1) px(x, y0, 1, y1 - y0, LAG[j]);
+        else for (let y = y0; y < y1; y += 2) { const r = ([0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5][((xo >> 1) & 3) + (((y >> 1) & 3) << 2)] + .5) / 16; px(x, y, 1, Math.min(2, y1 - y), r < Lg ? LAG[j] : tN > 0 && 1 - r < tN ? NP[j] : C.sea[j]); }      /* une trame régulière, plus nette qu'un grain au hasard */ }
       if (bed < H) { for (let y = Math.max(GY - 1, bed); y < H; y++) { ctx.fillStyle = sand(y - bed); ctx.fillRect(x, y, 1, 1); } if (bed > GY) px(x, bed - 1, 1, 1, '#1C3C7C'); }
-      if (bed > GY + 1) { px(x, GY - 1, 1, 1, C.sea ? C.sea[0] : '#3CBCFC'); const w = Math.sin((xo + T * 22) / 6); if (w > .55) px(x, GY - 2, 1, 1, WHITE); else if (w < -.6) px(x, GY + 2, 1, 1, WHITE); } else px(x, GY - 2, 1, 1, BLACK);
+      if (bed > GY + 1) { px(x, GY - 1, 1, 1, C.sea ? (Lg > .5 ? '#5CE8E8' : C.sea[0]) : '#3CBCFC'); const w = Math.sin((xo + T * 22) / 6); if (w > .55) px(x, GY - 2, 1, 1, WHITE); else if (w < -.6) px(x, GY + 2, 1, 1, WHITE); } else px(x, GY - 2, 1, 1, BLACK);
       continue; }
     let [A, B, t] = hMix(v); if (A.eau) { A = B; t = 0; } else if (B.eau) { B = A; t = 0; }
     const e = Math.min(isW(m - 1) ? f : 99, isW(m + 1) ? HL - f : 99), sd = Math.round(sm(1 - e / 8) * (H - GY + 10)), top = hRnd(xo, 3) < t ? B : A;      // près de l'eau, le sable ; ailleurs, la terre du paysage, mêlée peu à peu à celle du suivant
@@ -2674,11 +2680,10 @@ function cebTopImg(w) {      // le terrain est calculé une fois par monde
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), p = CEB.hz ? TOPE[w] : TOP[w], S2 = 3;
   const GN = cebG(w).N, nodes = Object.keys(GN).map(id => cebP(id)), roads = []; for (const id in GN) for (const n of GN[id][3]) roads.push([cebP(id), cebP(n)]);
   const NCM = CEB.hz && EARTHW[w] && EARTHW[w].frise, dpm = cebG(w).dep, grp = id => { const d = dpm[id] || 0; return d <= 1 ? 0 : d === 2 ? 1 : d === 3 ? 2 : d >= 8 ? 4 : 3; }, idsN = Object.keys(GN);      // les îles de la carte : Lifou, Maré, Ouvéa, la Grande Terre, l'îlot du phare
-  const ncAx = [36, 58, 178, 168], ncSeg = (x, y, ax, ay, bx, by) => { const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2))); return [Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)), t]; };
-  const valNC = (x, y) => { const nz2 = (fbm(x * .06 + 3, y * .06 + 9) - .5) * 14, [dg, tg] = ncSeg(x, y, 30, 52, 216, 228); let s0 = 1 - (dg + nz2) / (15 + 11 * Math.sin(Math.PI * Math.min(1, tg * 1.05)) + 5 * Math.sin(tg * 9));      // la Grande Terre : un long cigare en biais, plus large au milieu
-    const isl = (ax, ay, bx, by, r) => { const d = ncSeg(x, y, ax, ay, bx, by)[0]; s0 = Math.max(s0, 1 - (d + nz2 * .5) / r); };
-    isl(144, 52, 176, 70, 6); isl(176, 70, 174, 60, 4); isl(209, 91, 220, 101, 13); isl(238, 134, 254, 160, 11); isl(199, 244, 201, 244, 6); isl(252, 232, 256, 236, 8); isl(14, 34, 18, 38, 5);      // Ouvéa (un croissant), Lifou, Maré, l'îlot Amédée, l'île des Pins, Belep
-    if (s0 > 0) return .6 + .25 * Math.min(1, s0 * 2.4); const dOut = -s0 * 18; return .3 + .25 * Math.exp(-dOut / 22); };      // autour des terres, le lagon, jusqu'au récif
+  const cebP0 = id => GN[id], ncSeg = (x, y, ax, ay, bx, by) => { const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2))); return [Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)), t]; };
+  const valNC = (x, y) => { const nz2 = (fbm(x * .06 + 3, y * .06 + 9) - .5) * 12, [dg, tg] = ncSeg(x, y, 86, 172, 246, 172); let s0 = 1 - (dg + nz2) / (30 + 12 * Math.sin(Math.PI * tg) + 4 * Math.sin(tg * 11));      // la Grande Terre, bien droite, en bas de la carte
+    for (const id of ['a', 'bo', 'b', 'c', 'd', 'pc', 'E']) { const [ax, ay] = cebP0(id), r = id === 'E' ? 9 : id === 'pc' ? 12 : 14; s0 = Math.max(s0, 1 - (Math.hypot((x - ax) * (id === 'c' ? .75 : 1), y - ay) + nz2 * .45) / r); }      // les îles Loyauté, une par case ; l'îlot des pièces ; l'îlot du phare
+    if (s0 > 0) return .6 + .25 * Math.min(1, s0 * 2.4); const dOut = -s0 * 18; return .3 + .25 * Math.exp(-dOut / 20); };      // autour des terres, le lagon, jusqu'au récif
   const val = NCM ? valNC : (x, y) => { let v = fbm(x * .035 + w * 13, y * .035 + w * 7) * .55; for (const [a, b] of nodes) v += .55 * Math.exp(-((x - a) ** 2 + (y - b) ** 2) / 260);
     for (const [[a, b], [c2, d]] of roads) { const t = Math.max(0, Math.min(1, ((x - a) * (c2 - a) + (y - b) * (d - b)) / (((c2 - a) ** 2 + (d - b) ** 2) || 1))), q = (x - a - t * (c2 - a)) ** 2 + (y - b - t * (d - b)) ** 2; v += .22 * Math.exp(-q / 120); } return v; };
   for (let y = 22; y < H; y += S2) for (let x = 0; x < W; x += S2) { const v = val(x + 1, y + 1), d = (((x + y) / S2) | 0) & 1;
@@ -2722,8 +2727,7 @@ function cebTopImg(w) {      // le terrain est calculé une fois par monde
   }
   if (NCM) {      // le récif, en pointillés blancs au bord du lagon, et un repère près de chaque île
     for (let y = 24; y < H; y += 2) for (let x = 0; x < W; x += 2) { const v = val(x, y); if (v > .425 && v < .445 && ((x + y) >> 1) % 3) { g.fillStyle = '#E8FCFC'; g.fillRect(x, y, 2, 1); } }
-    for (let t = .06; t < .93; t += .055) { const mx = Math.round(36 + 178 * t + Math.sin(t * 40) * 3), my = Math.round(58 + 168 * t + Math.cos(t * 31) * 3); put(['..k..', '.kGk.', 'kGgGk', 'ggggg'], { k: '#1C3C1C', G: '#3C8C3C', g: '#1C5C2C' }, mx - 2, my - 2); }      // la chaîne centrale
-    put(['kkkkkkk', 'kwkrkwk', 'kwkwkwk', 'kkkkkkk'], { k: '#1C1008', w: '#FCFCFC', r: '#C83818' }, 180, 210);      // Nouméa
+    for (let mx = 78; mx < 256; mx += 11) { const my = 172 + Math.round(Math.sin(mx * .3) * 3); put(['..k..', '.kGk.', 'kGgGk', 'ggggg'], { k: '#1C3C1C', G: '#3C8C3C', g: '#1C5C2C' }, mx - 2, my - 2); }      // la chaîne centrale, entre les deux routes
     const K2 = { k: '#1C1008', w: '#FCFCFC', l: '#C8C8C8', n: '#34343C', g: '#2C7C24', G: '#5CB840', r: '#C83818', y: '#F8D800', b: '#7C5428', c: '#58C8E8', e: '#C8A070', m: '#E8E0C8' };
     const IC2 = { 1: ["kkkk...", "kmmmk..", "kmmmk..", "kmmmkcc", "kmmmkcc"], 2: [".kkkkk.", "kGnnnGk", "kGnccGk", "kGnnnGk", ".kkkkk."], 3: ["kkkkkkkkk", "kwwwwwwwk", "kkkkkkkkk", ".k..k..k.", "ck.ck.ck."], 4: ["kk.......", "knkkkkkk.", ".knnnnnnk", ".knnnnnnk", "..kkkkkk."], 5: ["..kkk..", ".kgckgk", "kggcggk", "kggcggk", "kkkckkk"], 6: ["..k..kk.", ".klkkllk", ".kllkllk", "kllllllk", "kkkkkkkk"], 7: ["...k.....", "..kbk..k.", ".kbmk.kbk", ".kbmkkbmk", "kbmbkbmbk"], 8: ["..kyk..", "..kwk..", "..kwk..", "..kwk..", ".kkwkk.", "kmmmmmk"] };
     const done = {}; idsN.forEach(id => { const d = dpm[id] || 0, rows = IC2[d]; if (!rows || done[d] || GN[id][2] === 'pred' || GN[id][2] === 'coin' || GN[id][2] === 'secret' || GN[id][2] === 'short') return; const [nx, ny] = cebP(id), ww = rows[0].length, hh = rows.length;
@@ -4291,7 +4295,7 @@ NB.sud = NCW({ sea: ['#2C9CE8', '#1C7CD0', '#145CB0', '#0C3C88'], under: [[.5, n
 // la route, segment par segment (un segment = HL), et le départ de chaque profondeur de la carte
 const NCF = ['approche', 'lifou', 'jokin', 'merLoy', 'bone', 'saut', 'merLoy2', 'ouvea', 'mouli', 'large', 'large2', 'balade', 'poule', 'hieng', 'tao', 'chaine', 'koumac', 'voh', 'kone', 'roche', 'bourail', 'teremba', 'col', 'noumea', 'tjibaou', 'lagon', 'amedee', 'sud'].map(n => NB[n]);
 const NCSTART = [1, 1, 4, 7, 11, 14, 17, 21, 24];
-EARTHW[0].pos = { S: [258, 72], a: [216, 93], b: [238, 134], bo: [254, 160], c: [150, 56], g: [174, 70], d: [59, 62], h: [88, 89], s: [116, 116], e: [63, 101], i: [145, 143], f: [98, 134], z: [34, 74], pc: [173, 170], k: [137, 171], E: [199, 244] };      // sur la carte : Lifou, Maré, Ouvéa, puis la Grande Terre du nord au sud, et le phare      // à quel segment commence un niveau, selon sa profondeur sur la carte (1 = Lifou, 8 = vers Nouméa et le phare)
+{ const X = c => 50 + 47 * c, Y = [48, 90, 150, 194, 240], at = (c, r) => [X(c), Y[r]]; EARTHW[0].pos = { S: at(0, 0), a: at(1, 0), bo: at(2, 0), b: at(1, 1), c: at(2, 1), d: at(3, 1), g: at(1, 2), s: at(2, 2), e: at(3, 2), z: at(4, 2), h: at(1, 3), i: at(2, 3), f: at(3, 3), k: at(4, 3), pc: at(2, 4), E: at(4, 4) }; }      // sur la carte, un quadrillage : en haut les îles Loyauté, d'île en île ; en bas la Grande Terre ; tout au bout, l'îlot du phare
 EARTHW[0].frise = NCF;
 const hzFOff = () => { if (!CEB.on || !CEB.hz || !EARTHW[CEB.w] || !EARTHW[CEB.w].frise || CEB.view !== 'level' || !CEB.node) return 0; const d = cebG(CEB.w).dep[CEB.node] || 1; return NCSTART[Math.max(0, Math.min(NCSTART.length - 1, d))] * HL - 10; };      // le décalage de la frise pour le niveau en cours
 let HZF = 0;
