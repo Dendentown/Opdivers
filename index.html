@@ -233,7 +233,7 @@
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">OpDivers</button>
   <div class="mopt"><button id="m-hz">Horizontal ⇄</button><button id="m-prof" title="Trois essais par case, puis la correction">Mode prof</button><button id="m-skin" style="display:none">Blindage</button><button id="m-dl">Installer ⤓</button></div>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 25 déc. 2026, 22 h 48<span id="devtag"></span></div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 25 déc. 2026, 23 h 05<span id="devtag"></span></div>
 </div>
 <script>
 "use strict";
@@ -271,7 +271,7 @@ const cc = document.getElementById('calc'), cx = cc.getContext('2d');
 const wc = document.getElementById('wins'), wx = wc.getContext('2d');
 
 /* ---------- palette & sprites ---------- */
-const PAL = { k:'#000000', w:'#FCFCFC', r:'#F83800', R:'#A81000', y:'#F8B800', o:'#FCA044',
+const PAL = { J: '#50607C', I: '#B4C4DC', k:'#000000', w:'#FCFCFC', r:'#F83800', R:'#A81000', y:'#F8B800', o:'#FCA044',
   b:'#0058F8', c:'#3CBCFC', g:'#00A800', G:'#B8F818', n:'#C84C0C', s:'#FCE0A8',
   p:'#F878F8', v:'#6844FC', d:'#7C7C7C', l:'#BCBCBC' };
 
@@ -547,24 +547,17 @@ const BIGFISH = S([
   "..kkbbbbbbbbbbbbbbkk...k",
   "....kkkbbbbbbbbkkk......",
   ".......kkkkkkkk........."]);
-const FISHROWS = [
-  "...kkkkk....",
-  ".kkoooookk.k",
-  "kowkoooooykk",
-  "kooooooooyyk",
-  "kowwoooooykk",
-  ".kkoooookk.k",
-  "...kkkkk...."];
-const FISH = [S(FISHROWS), S(FISHROWS, {o:'p', y:'v'}), S(FISHROWS, {o:'G', y:'g'}), S(FISHROWS, {o:'c', y:'w'})];
-const jelly = (a, b) => [
-  "..kkkkkk..",
-  ".kppppppk.",
-  "kpwppppppk",
-  "kpwppppppk",
-  "kppppppppk",
-  "kkkkkkkkkk", a, b, a];
-const JELLY = [S(jelly(".p.p..p.p.", "..p.p..p.p")), S(jelly("..p.p..p.p", ".p.p..p.p."))];
-const GJELLY = [S(jelly(".p.p..p.p.", "..p.p..p.p"), {p:'c'}), S(jelly("..p.p..p.p", ".p.p..p.p."), {p:'c'})];
+const natS = (o, w) => { o.h = w * o.c.height / o.c.width; o.w = w; return o; };
+// ---- les petits habitants, redessinés en volume (lumière en haut à gauche, contour fin)
+const v3 = (set, cx, cy, rx, ry, P, L = 0) => { for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) { const a = (x - cx) / rx, b = (y - cy) / ry; if (a * a + b * b > 1) continue; const e = (a * .45 + b * .95 + 1) / 2 + L; set(x, y, P[Math.max(0, Math.min(P.length - 1, Math.floor(e * P.length)))]); } };
+const poisson = (P, ray, n) => vol(16, 11, set => { for (let i = 0; i < 4; i++) for (let j = -i - 1; j <= i + 1; j++) set(11 + i, 5 + j * (i > 2 ? .9 : .7), Math.abs(j) > i ? P[2] : P[1]); for (let i = 0; i < 5; i++) set(5 + i, 1 + (i > 3 ? 1 : 0), P[2]); set(6, 9, P[2]); set(7, 9, P[2]); v3(set, 6.5, 5, 5.6, 3.4, P); for (const x of ray) for (let y = 2; y < 9; y++) { const d = Math.abs(x - 6.5) / 5.6; if (Math.abs(y - 5) < 3.4 * Math.sqrt(1 - d * d) - .3) set(x, y, n); } set(3, 4, '#FCFCFC'); set(4, 4, '#FCFCFC'); set(3, 5, '#141428'); set(4, 5, '#FCFCFC'); set(7, 6, P[3]); set(8, 6, P[3]); }, '#141428');
+const FISH = [poisson(['#FCC870', '#F89838', '#E86C20', '#A83C18'], [6, 9], '#FCF4E0'), poisson(['#F8B0F0', '#D868D8', '#A03CB0', '#602080'], [8], '#F8E060'), poisson(['#D8F480', '#84CC38', '#3C9C38', '#1C6440'], [7, 8], '#F8E858'), poisson(['#F0FCFC', '#90DCF0', '#48A4D8', '#28609C'], [5, 7, 9], '#1C3C78')].map(o => reduit(o, .78));
+const meduse = (f, P) => vol(14, 16, set => { for (let i = 0; i < 5; i++) for (let j = 0; j < 7 - (i % 2) * 2; j++) set(2.5 + i * 2.2 + Math.sin(j * .9 + i + f * 3.14) * 1.1, 8 + j, j < 3 ? P[1] : P[2]); v3(set, 6.5, 6, 6, 5.6, [P[0], P[1], P[1], P[2]]); for (let x = 0; x < 14; x++) for (let y = 9; y < 12; y++) if (y > 8 + (x + f) % 2) set(x, y, null); for (let x = 1; x < 13; x++) set(x, 8, x % 3 ? P[2] : P[0]); set(4, 3, '#FCFCFC'); set(3, 4, '#FCFCFC'); set(4, 4, '#FCFCFC'); set(8, 5, P[2]); set(6, 6, P[2]); }, '#241040');
+const JELLY = [0, 1].map(f => meduse(f, ['#FCD8F8', '#F090D8', '#B050B8'])).map(o => reduit(o, .8)), GJELLY = [0, 1].map(f => meduse(f, ['#D8FCF8', '#70E0E0', '#3090B0'])).map(o => reduit(o, .8));
+const mouette = f => S([["......kk.....", ".....kwk.....", ".kk.kwwk...kk", "ykwkwwwkkkkwk", ".kkwwwwwwwwk.", "...kkkkkkkk.."], [".............", ".kk..........", "ykwkkkkkkkkk.", ".kkwwwwwwwwwk", "...kwwsskkkk.", "....kkkk....."], [".............", ".kk..........", "ykwkkkkkk.kk.", ".kkwwwwwwwwk.", "...ksswkkkk..", "...kswk......", "....kk......."]][f], { k: 'J', s: 'I' });
+const BIRD = [mouette(0), mouette(1), mouette(2), mouette(1)];
+const avion = f => vol(30, 14, set => { for (let i = 0; i < 5; i++) for (let j = 0; j < 5 - i; j++) set(27 - i, 3 + j + i * .6, j < 1 ? '#F88868' : '#D83C30'); for (let x = 3; x < 28; x++) { const h = x < 6 ? 1.4 + (x - 3) * .6 : x > 18 ? 3 - (x - 18) * .24 : 3; for (let y = -Math.round(h); y <= h; y++) set(x, 7 + y * .95, y < -h * .4 ? '#FCFCFC' : y < h * .35 ? '#E8ECF4' : y < h * .7 ? '#D83C30' : '#981C28'); } for (let x = 9; x < 15; x++) for (let y = 2; y < 6; y++) if (y > 2 || x > 9 && x < 14) set(x, y, x === 12 ? '#E8ECF4' : (x + y) % 5 === 0 ? '#E8FCFC' : '#58B8E8'); for (let i = 0; i < 9; i++) { set(9 + i, 9, '#F88868'); set(10 + i, 10, '#B02C2C'); } set(8, 12, '#383C48'); set(9, 12, '#383C48'); set(9, 11, '#8890A0'); set(24, 9, '#383C48'); set(2, 7, '#F8C838'); for (let y = 0; y < 5; y++) if (f) { set(1, 5 + y, '#C8D0DC'); } else { set(1, 6 + (y >> 2) * 2, '#8890A0'); set(1, 7, '#8890A0'); } }, '#1C1C30');
+const PLANE = [avion(1), avion(0)];
 const octo = (a, b) => [
   "....kkkkkkkk....",
   "..kkvvvvvvvvkk..",
@@ -592,30 +585,6 @@ const MONSTER = S([
   "kkwkwkwgggggggkkk",
   ".kgggggggggggkk.k",
   "..kkkkkkkkkkk...."]);
-const BIRD = [S([
-  "....kk......",
-  "...kwwk..kk.",
-  ".kkwwwwkkwwk",
-  "ykwkwwwwwwk.",
-  ".kkwwwwwwk..",
-  "...kkkkkk..."]), S([
-  "............",
-  "....kkkk....",
-  ".kkkwwwwkkk.",
-  "ykwkwwwwwwwk",
-  ".kkwwkwwkkk.",
-  "...kwwkk....",
-  "....kk......"])];
-const plane = p => [
-  "..........kk........",
-  ".........kggk.....kk",
-  "..kkkkkkkgggkkkkkkgk",
-  p + "kgggccggggggggggggk",
-  p + "kgggccgggkkkkggggk.",
-  "..kkggggggkggkkkkk..",
-  "....kkkkkkkggk......",
-  "...........kk......."];
-const PLANE = [S(plane("k")), S(plane("."))];
 // nuages de formes et de tailles différentes : petit, effiloché, moyen, long, gros cumulus
 const CLOUDS = [S([
   "...kkkk....",
@@ -733,21 +702,7 @@ const WHALE = S([
   "..kkwwwwwwwwwwbbbbbbbkkkk...........",
   "....kkkkwwwwwwwkkkkkk...............",
   "........kkkkkkk....................."]);
-const BALLOON = S([
-  "...kkkkk...",
-  "..krryrrk..",
-  ".krryyyrrk.",
-  "krryyyyyrrk",
-  "krryyyyyrrk",
-  "krryyyyyrrk",
-  ".krryyyrrk.",
-  "..krryrrk..",
-  "...kkkkk...",
-  "...k...k...",
-  "....k.k....",
-  "....kkk....",
-  "....knk....",
-  "....kkk...."]);
+const BALLOON = vol(21, 28, set => { for (let y = 0; y < 18; y++) { const w = y < 11 ? 9.5 * Math.sqrt(Math.max(0, 1 - ((y - 9) / 9.6) ** 2)) : 9.4 - (y - 10) * .85; for (let x = -Math.round(w); x <= Math.round(w); x++) { const u = Math.max(-1, Math.min(1, x / (w + .4))), n = Math.floor((Math.asin(u) / 3.1416 + .5) * 6.99), b = ['#E83C30', '#F8D038', '#3C8CD8', '#F4F4F4', '#E83C30', '#F8D038', '#3C8CD8'][n]; set(10 + x, y, u < -.45 && y < 12 ? mixC(b, '#FCFCFC', .4) : u > .45 ? mixC(b, '#241040', .32) : b); } } for (let j = 0; j < 4; j++) { set(8 + j * .3, 18 + j, '#5C4030'); set(12 - j * .3, 18 + j, '#5C4030'); } for (let y = 22; y < 27; y++) for (let x = 8; x < 13; x++) set(x, y, y === 22 ? '#D8A058' : (x + y) % 2 ? '#A86C34' : '#885024'); set(10, 20, '#F8E878'); set(10, 19, '#F8A030'); }, '#241428');
 const ISS = S([            // la station spatiale internationale : une longue poutre, huit panneaux solaires dorés, les modules au milieu
   "lllll.lllll.............lllll.lllll",
   "lyoyl.lyoyl.............lyoyl.lyoyl",
@@ -1294,23 +1249,15 @@ const REPT = S([               // homme-lézard : crête, long museau à dents, 
   "kgkkvvvvvvvk...",
   ".kk.kgk.kgk....",
   "....kkk.kkk...."]);
-const CULT = [0, 1].map(f => {
-  const Wc = 100, Hc = 50, c = document.createElement('canvas'); c.width = Wc; c.height = Hc; const g = c.getContext('2d'), R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
-  for (let y = 0; y < 46; y++) { const w = Math.round(50 * Math.sqrt(Math.max(0, 1 - Math.pow((y - 30) / 30, 2)))); R(50 - w - 1, y, 2 * w + 2, 1, BLACK); R(50 - w, y, 2 * w, 1, '#10081C'); }
-  R(4, 45, 92, 1, '#541C10');
-  // pyramide à degrés, pierre de faîte dorée qui flotte, œil ouvert qui rayonne une image sur deux
-  for (let r = 7; r < 26; r++) { const h = Math.round(15 * (r + 1) / 26); R(50 - h - 1, 19 + r, 2 * h + 2, 1, BLACK); R(50 - h, 19 + r, 2 * h, 1, r % 4 === 2 ? '#585858' : '#7C7C7C'); R(50 - h, 19 + r, 2, 1, '#BCBCBC'); }
-  for (let r = 0; r < 6; r++) { R(50 - r - 2, 17 + r - (f ? 1 : 0), 2 * r + 4, 1, BLACK); R(50 - r - 1, 17 + r - (f ? 1 : 0), 2 * r + 2, 1, '#F8B800'); }
-  { const ey = 20 - (f ? 1 : 0); R(48, ey, 4, 1, WHITE); R(49, ey, 2, 1, BLACK); R(47, 25 - (f ? 1 : 0), 6, 1, f ? '#F8F878' : '#C84C0C');
-    if (f) { g.fillStyle = '#F8F878'; [[50, 12], [43, 15], [57, 15], [40, 20], [60, 20]].forEach(([x, y]) => g.fillRect(x, y, 1, 2)); } }
-  // fidèles : bras levés à tour de rôle ; torches
-  [[4, 0], [19, 1], [66, 1], [81, 0]].forEach(([x, ph], i) => { const left = x < 50; g.drawImage(left ? REPT.c : REPT.f, x, 45 - REPT.h + 1);
-    const ax = x + (left ? 11 : 3), dx = left ? 1 : -1;                // bras griffus : levés ou tendus vers la pyramide
-    if ((f + ph) % 2) { R(ax, 36, 1, 2, BLACK); R(ax + dx, 33, 1, 4, '#00A800'); R(ax + 2 * dx, 31, 1, 3, '#00A800'); R(ax + dx, 30, 1, 1, '#B8F818'); R(ax + 3 * dx, 30, 1, 1, '#B8F818'); }
-    else { R(ax, 38, 1, 1, '#00A800'); R(ax + dx, 38, 2, 1, '#00A800'); R(ax + 3 * dx, 37, 1, 1, '#B8F818'); R(ax + 3 * dx, 39, 1, 1, '#B8F818'); } });
-  [38, 61].forEach((x, i) => { R(x, 37, 1, 8, '#C84C0C'); R(x - 1, 34 + ((f + i) % 2), 3, 3 - ((f + i) % 2), '#F83800'); R(x, 33 + ((f + i) % 2), 1, 2, '#F8B800'); });
-  return c;
-});
+// la salle des reptiliens : une vraie caverne, une pyramide de pierre, l'œil qui rayonne, quatre fidèles en robe
+let CULTC = null; const LEZ = f => vol(22, 24, set => { const R = ['#B89CF8', '#8458D8', '#5830A0', '#341868']; for (let i = 0; i < 7; i++) for (let j = 0; j < 2; j++) set(5 - i, 20 + j - Math.sin(i * .45) * 2.4, VE[1 + j]); for (let y = 11; y < 23; y++) { const w = 3 + (y - 11) * .28; for (let x = -Math.round(w); x <= w; x++) set(9 + x, y, y === 22 ? '#F8C830' : x < -w * .4 ? R[0] : x < w * .3 ? R[1] : R[2]); } for (let y = 12; y < 22; y++) set(11, y, '#F8C830'); for (let i = 0; i < 5; i++) { const y = f ? 13 - i * 1.5 : 14 - i * .3; for (let j = 0; j < 3 - (i > 2); j++) set(12 + i, y + j, i > 3 ? VE[0] : R[1 + (j > 1)]); } set(17, f ? 6 : 12, VE[0]); set(18, f ? 5 : 13, '#FCFCD0'); v3(set, 9.5, 6.5, 4, 4, VE); for (let x = 12; x < 18; x++) for (let y = 6; y < 10 - (x > 15); y++) set(x, y, y < 7 ? VE[0] : y < 8 ? VE[1] : VE[2]); for (let x = 13; x < 18; x += 2) set(x, 10, '#FCFCFC'); set(17, 6, VE[3]); for (let i = 0; i < 5; i++) { set(5 + i * 1.4, 4 - Math.min(i, 5 - i) - 0, '#F8A020'); set(5 + i * 1.4, 3 - Math.min(i, 5 - i), '#FCE058'); } set(10, 5, '#FCE858'); set(11, 5, '#FCE858'); set(11, 6, '#201008'); set(10, 6, '#FCE858'); });
+function culte(i) { if (!CULTC) CULTC = [0, 1].map(f => { const w = 128, h = 64, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), P = (x, y, q) => { g.fillStyle = q; g.fillRect(Math.round(x), Math.round(y), 1, 1); }, top = x => 5 + 52 * Math.pow(Math.abs(x - 64) / 64, 3.2) + (bru(x / 5, 3) - .5) * 8;
+    for (let x = 1; x < w - 1; x++) for (let y = 0; y < 59; y++) { const t = top(x); if (y < t) continue; const d = Math.hypot((x - 64) / 1.3, y - 17), n = (bru(x / 6 + 30, y / 5) - .5) * 12 + (bay(x, y) - .5) * 5, q = d + n - (f ? 6 : 0); P(x, y, y < t + 1.2 ? '#C07848' : y < t + 2.4 ? '#582818' : q < 13 ? '#784828' : q < 22 ? '#502C30' : q < 34 ? '#34203C' : '#1C1028'); }
+    for (let x = 3; x < w - 3; x++) for (let y = 0; y < 4; y++) if (57 + y > top(x)) P(x, 57 + y, y ? mixC('#7C4C34', '#1C0C18', y * .22 + bru(x / 3, y) * .3) : '#C88850');
+    for (let i2 = 0; i2 < 9; i2++) { const x = 14 + i2 * 12.5 + hsh(i2) * 4, L = 3 + hsh(i2 * 3.3) * 7; if (Math.abs(x - 64) > 10) for (let j = 0; j < L; j++) for (let q = -Math.round((1 - j / L) * 2); q <= (1 - j / L) * 2; q++) P(x + q, top(x) + j, q < 0 ? '#9C6444' : '#5C3424'); }
+    for (let r = 0; r < 34; r++) { const st = Math.floor(r / 5), hw = 4 + st * 3.4; for (let x = -Math.round(hw); x <= hw; x++) { const jt = r % 5 === 0, br = (x + 60 + (st % 2) * 2) % 5 === 0, mi = Math.abs(x) < 3; P(64 + x, 23 + r, mi ? (r % 2 ? '#D8B888' : '#8C6448') : jt ? (x < hw * .3 ? '#E8D0A0' : '#A88860') : br ? '#6C5040' : x < -hw * .45 ? '#C8AC7C' : x > hw * .4 ? '#745848' : '#A08460'); } }
+    const oy = f ? 6 : 7; if (f) for (let a = 0; a < 14; a++) for (let r = 12; r < 24; r += 2) { const x = 64 + Math.cos(a * .449) * r * 1.2, y = oy + 7 + Math.sin(a * .449) * r; if (y > top(x) + 2 && y < 40) P(x, y, r < 17 ? '#FCF0A0' : '#C88830'); } for (let r = 0; r < 12; r++) for (let x = -Math.round(r * .75); x <= r * .75; x++) P(64 + x, oy + r + 1, r === 11 ? '#985810' : x < -r * .25 ? '#FCF0A0' : x < r * .35 ? '#F8C830' : '#C88018'); for (let x = -3; x <= 3; x++) for (let y = -1; y <= 1; y++) if (Math.abs(x) + Math.abs(y) < 4) P(64 + x, oy + 9 + y, Math.abs(x) < 2 ? (x || y ? '#38A8E8' : '#101020') : '#FCFCFC');
+    [[4, 0], [22, 1], [82, 1], [100, 0]].forEach(([x, ph]) => { const L = LEZ((f + ph) % 2); g.drawImage(x < 64 ? L.c : L.f, x, 57 - 23); }); for (const x of [45, 82]) { for (let y = 40; y < 57; y++) { P(x, y, '#8C5428'); P(x + 1, y, '#54301C'); } for (let q = 0; q < 14; q++) { const a = q / 14, y = 39 - a * 8, r = 2.4 * (1 - a); for (let i3 = -r; i3 <= r; i3++) P(x + .5 + i3 + Math.sin(a * 5 + f * 3) * a * 1.5, y, a < .3 ? '#FCFCB8' : a < .6 ? '#F8C030' : '#F06018'); } } return c; }); return CULTC[i]; }
 const CULT_V = -110;
 // au-delà du Soleil : un gros cabriolet rouge à la dérive, un mannequin en scaphandre au volant
 const SPACECAR = (() => { const c = document.createElement('canvas'); c.width = 60; c.height = 26; const g = c.getContext('2d'), R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
@@ -1347,18 +1294,14 @@ function drawGround() {
       const left = hsh(n + PS + .7) < .45, x = Math.round(left ? 12 + hsh(n + PS + .9) * 44 : ZR + 14 + hsh(n + PS + .9) * (W - ZR - 28)), y = sy(v);
       const r = (5 + hsh(n + PS + .2) * 7) * k, sh = Math.floor(hsh(n + PS + .5) * 4);
       const rx = Math.round(sh === 1 ? r * 2 : sh === 2 ? r * .7 : r) + 1, ry = Math.round(sh === 1 ? r * .6 : sh === 2 ? r * 1.7 : r) + 1;
-      const blob = (g, c) => { ell(x, y, Math.max(1, Math.round(rx * g)), Math.max(1, Math.round(ry * g)), c); if (sh === 3) ell(x + rx, y + Math.round(ry * .6), Math.max(1, Math.round(rx * .7 * g)), Math.max(1, Math.round(ry * .7 * g)), c); };
-      blob(1.25, '#FCC038'); blob(1.12, '#2C0C08'); blob(.92, '#4C1C14'); ctx.save(); ctx.translate(-Math.round(rx * .2), -Math.round(ry * .25)); blob(.55, '#6C3020'); blob(.22, '#8C4830'); ctx.restore();
+      bloc(x, y, rx, ry, sh, Math.abs(n));
     }
   }
   if (k >= .4 && MIR && !(SKIN && SKIN.whole)) {       // cristaux, coffre enfoui et grande géode
     const put = (sp, x, v) => { const w = Math.round(sp.w * k), h = Math.round(sp.h * k), y = sy(v); if (y > HUD - 14 && y < H + 14) ctx.drawImage(sp.c, Math.round(x - w / 2), y - (h >> 1), w, h); };
     for (const [x, v, i] of GEMS) put(CRYS[i], x, v);
     put(CHEST, W - 60, -22.5);
-    const y = sy(CAVE_V); if (y > HUD - 30 && y < H + 30) { const rx = Math.round(44 * k), ry = Math.round(19 * k), el = (g, c) => { ctx.fillStyle = c; for (let d = -ry - g; d <= ry + g; d++) { const w = Math.round((rx + g) * Math.sqrt(Math.max(0, 1 - d * d / ((ry + g) * (ry + g))))); ctx.fillRect(CAVE_X - w, y + d, 2 * w + 1, 1); } };
-      el(2, BLACK); el(0, '#0C0C28');
-      [[-30, 0], [-17, 1], [-4, 2], [10, 0], [24, 1]].forEach(([dx, i], n) => { const c = CRYS[i], w = Math.round(c.w * k * 1.4), h = Math.round(c.h * k * 1.4), yb = y + Math.round(ry * Math.sqrt(1 - Math.pow(dx / 44, 2)) * .8); ctx.drawImage(n % 2 ? c.f : c.c, CAVE_X + Math.round(dx * k) - (w >> 1), yb - h, w, h); });
-      for (let i = 0; i < 7; i++) if ((T * 1.5 + hsh(i * 2.1)) % 1 < .3) { ctx.fillStyle = WHITE; ctx.fillRect(CAVE_X + Math.round((hsh(i * 4.3) - .5) * 70 * k), y + Math.round((hsh(i * 6.7) - .6) * 22 * k), 1, 1); } }
+    grotte('geode', CAVE_X, sy(CAVE_V), 118, 54, k, 9 + PS, '#443C64', 'bisc');
   }
   if (k >= .4 && !MIR && SKIN) drawUnder(k);      // le sous-sol de chaque planète
   if (k >= .4 && !MIR && !SKIN) {
@@ -1368,7 +1311,7 @@ function drawGround() {
     if (!profOn() || PROF.trex) { const w = Math.round(66 * k), h = Math.round(34 * k), y = sy(TREX_V); if (y > HUD - 20 && y < H + 20) ctx.drawImage(TREX, Math.round(TREX_X - w / 2), y - (h >> 1), w, h); }
     const w = Math.round(96 * k), h = Math.round(46 * k), y = sy(CAVE_V);
     grotte('dino', CAVE_X, sy(-37.2), 132, 66, k, 5 + PS, '#5C2818'); for (const [ty, v, x0, w0, h0, sd, fo] of [['geode', -45.5, CAVE_X - 6, 126, 72, 2, 'bisc'], ['peinture', -29.6, CAVE_X + 20, 92, 38, 6, 'salle'], ['lave', -54.5, CAVE_X + 4, 134, 70, 3, 'escal']]) if (!(ty === 'peinture' && profOn())) grotte(ty, x0, sy(v), w0, h0, k, sd + PS, v < -33 ? '#5C2818' : '#6C4C34', fo);
-    { const w = Math.round(100 * k), h = Math.round(50 * k), y = sy(CULT_V); if (y > HUD - 30 && y < H + 30) ctx.drawImage(CULT[((T * 1.6) | 0) % 2], Math.round(CAVE_X - 3 * k - w / 2), y - (h >> 1), w, h); }
+    { const w = Math.round(128 * k), h = Math.round(64 * k), y = sy(CULT_V); if (y > HUD - 30 && y < H + 30) ctx.drawImage(culte(((T * 1.6) | 0) % 2), Math.round(CAVE_X - 3 * k - w / 2), y - (h >> 1), w, h); }
   }
   { const fr = cs.stack.length ? cs.stack[0] : null, fm = fr ? fr.form : form, pv = fr ? fr.pos * ds() : pos, px = fr ? fr.vx : VX;
     // l'engin de forage : pas de galerie autour de lui, juste des éclats de roche qui giclent de la tête qui creuse
@@ -1666,6 +1609,7 @@ function sceneDraw() { if (U < 7 || HZON()) return;
   else if (T > scnNext) { const L = Object.keys(SCENES).filter(n => { const y = sy(SCENES[n].v); return y > 45 && y < H - 25 && !scnLast.includes(n) && (!SCENES[n].ok || SCENES[n].ok()) && !(SCENES[n].v < 6 && SCENES[n].v > GROUND && profOn() && (PROF.side === 'R' || (PROF.sea || []).some(q => ['isl', 'stack', 'arch'].includes(q[0])))); });      /* pas de scène marine là où il y a déjà une terre à droite */ if (L.length) { const n = L[(Math.random() * L.length) | 0]; SCN = { n, t0: T, r: Math.random(), k: {} }; scnLast.push(n); if (scnLast.length > 4) scnLast.shift(); } else { scnLast.shift(); scnNext = T + 1; } }
   const dt = Math.min(.05, Math.max(0, T - (PRT.t || T))); PRT.t = T; for (let i = PRT.length - 1; i >= 0; i--) { const p = PRT[i]; p.life -= dt; if (p.life <= 0) { PRT.splice(i, 1); continue; } p.vy += p.g * dt; p.x += p.vx * dt; p.v -= p.vy * dt / U; ctx.globalAlpha = Math.min(1, p.life / p.l0 * 2); pq(p.x, sy(p.v), p.s, p.s, p.c); } ctx.globalAlpha = 1; }
 
+const NOYT = [[1.3, '#F83800', .35], [1.1, '#F87800', 1], [.94, '#F8B800', 1], [.64, '#F8F878', 1], [.3, '#FCFCFC', 1]];
 function drawWorld() {
   { const L = cebAheadL(); SUN = L && L.length ? Math.max(200, AHEAD0() + L.length * 100) : 200; }
   ctx.fillStyle = '#000008'; ctx.fillRect(0, 0, W, H);
@@ -1689,7 +1633,7 @@ function drawWorld() {
     const camS = cam; ctx = offx; ctx.save(); ctx.clearRect(0, 0, W, H);
     if (mir) { cam = -2 * ER - cam; ctx.translate(0, 2 * CY); ctx.scale(1, -1); }
     if (mir && !(SKIN && (SKIN.gas || SKIN.nofar))) drawFarSky();      // plus de petit soleil dans le ciel : le vrai Soleil est la grosse boule, loin dans l'espace
-    const dsw = !!(SKIN && SKIN.desert), ocw = !!(SKIN && SKIN.ocean), gsw = !!(SKIN && SKIN.gas); if (!mir && !SKIN) seaBack(); if (!dsw && !gsw) drawPlankton(); drawEnts(true); if (!mir && !SKIN) drawEnts(false, 1); if (!dsw && !ocw && !gsw) drawRock(); drawGround(); if (SKIN && !MIR) SKIN.deco(); drawLand(); drawMagma(); if (!mir && !SKIN) { seaFront(); sceneDraw(); } drawEnts(false); if (dsw) desFront(); else if (gsw) { cam += GSH; gasFront(); cam -= GSH; } else { drawBubbles(); hdWaves(); if (ocw) oceFront(); } if (!MIR) cebZone();
+    const dsw = !!(SKIN && SKIN.desert), ocw = !!(SKIN && SKIN.ocean), gsw = !!(SKIN && SKIN.gas); if (!mir && !SKIN) seaBack(); if (!dsw && !gsw) drawPlankton(); drawEnts(true); if (!mir && !SKIN) drawEnts(false, 1); if (!SKIN) terreTex(); if (!dsw && !ocw && !gsw) drawRock(); drawGround(); if (SKIN && !MIR) SKIN.deco(); drawLand(); drawMagma(); if (!mir && !SKIN) { seaFront(); sceneDraw(); } drawEnts(false); if (dsw) desFront(); else if (gsw) { cam += GSH; gasFront(); cam -= GSH; } else { drawBubbles(); hdWaves(); if (ocw) oceFront(); } if (!MIR) cebZone();
     ctx.restore(); cam = camS; ctx = main;
     ctx.save(); ctx.beginPath(); if (mir) ctx.rect(0, yc, W, 1e5); else ctx.rect(0, yc - 1e5, W, 1e5); ctx.clip();
     if (flat) ctx.drawImage(offc, 0, 0); else for (let x = 0; x < W; x++) { const d = sag(x); if (d === null) continue; const dy = mir ? -d : d;
@@ -1699,9 +1643,10 @@ function drawWorld() {
     ctx.restore();
   }
   MIR = false; cebZoneAll();
-  // le noyau de la Terre, au centre
+  // le noyau, au centre ; il se prépare un peu avant qu'on y arrive
+  if (Math.abs(cam + ER) < 95 && Math.abs(cam + ER) * U > H) { const C = SKIN && SKIN.core || NOYT, o = NOYC[C.map(q => q.join()).join('|')]; if (!o || o.y < o.c.height) noyau(C, 0, 1e6, 0); }
   { const yc = sy(-ER), rr = 24 * U; if (yc > -rr * 1.4 && yc < H + rr * 1.4) { const pu = 1 + .03 * Math.sin(T * 2.2);
-      (SKIN && SKIN.core || [[1.3, '#F83800', .35], [1.1, '#F87800', 1], [.94, '#F8B800', 1], [.64, '#F8F878', 1], [.3, '#FCFCFC', 1]]).forEach(([f, c, al]) => { ctx.globalAlpha = al; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(AX0 + .5 + DXC * U, yc, Math.max(1, rr * f * pu), 0, 6.2832); ctx.fill(); });
+      const CO = SKIN && SKIN.core || NOYT; if (!noyau(CO, AX0 + .5 + DXC * U, yc, rr)) CO.forEach(([f, c, al]) => { ctx.globalAlpha = al; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(AX0 + .5 + DXC * U, yc, Math.max(1, rr * f * pu), 0, 6.2832); ctx.fill(); });
       ctx.globalAlpha = 1; } }
 }
 
@@ -2606,21 +2551,24 @@ function epx(src) { const w = src.width, h = src.height, I = src.getContext('2d'
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const p = at(x, y), a = at(x, y - 1), b = at(x + 1, y), c = at(x - 1, y), d = at(x, y + 1), i = y * 2 * w * 2 + x * 2; D[i] = c === a && c !== d && a !== b ? a : p; D[i + 1] = a === b && a !== c && b !== d ? b : p; D[i + w * 2] = d === c && d !== b && c !== a ? c : p; D[i + w * 2 + 1] = b === d && b !== a && d !== c ? d : p; }
   g.putImageData(J, 0, 0); return o; }
 // à l'échelle du véhicule (une voiture : 28 points, un adulte : une dizaine) : animaux, personnages, cases, arbres, petits véhicules sont redessinés plus petits, avec un contour net
-const TAILLE = { orignal: 0.4, cerf: 0.33, stock0: 0.34, stock1: 0.34, stock2: 0.34, stock3: 0.34, masai: 0.36, gorille: 0.33, tango: 0.35, lama: 0.36, gaucho: 0.48, biche: 0.32, panda: 0.32, vache: 0.36, vache2: 0.36, bison: 0.42, zebre: 0.36, gnou: 0.42, cagou: 0.34, chameau: 0.44, tortueg: 0.32, yak: 0.5, taureau: 0.5, buffle: 0.5, ours: 0.36, oursb: 0.36, lion: 0.36, jaguar: 0.36, mouton: 0.42, lemur: 0.34, manchot: 0.36, girafe: 0.48, iguane: 0.42, elephant: 0.56, elephant2: 0.56, hippo: 0.5, gator: 0.56, toucan: 0.56, vespa: 0.5, tuktuk: 0.56, case1: 0.62, case3: 0.62, mustang: 0.5, jeep: 0.54, route66: 0.54, igloo2: 0.7, case2: 0.62, taxi: 0.6, tipi: 0.6, pirogue: 0.55, kiosque: 0.62, peche: 0.5, totora: 0.52, croton: 0.6, tricoul: 0.6, tulipes: 0.6, rai: 0.72, karuia: 0.72, chapelle: 0.62, cabane: 0.7, olivier: 0.72, chiva: 0.72, moai: 0.72, eglise: 0.7, hangar: 0.7, ferme: 0.7, murgrimpe: 0.8, argan: 0.8, hutte: 0.7, sakura: 0.8, fougere: 0.8, flamb: 0.8, niaouli: 0.8, acacia: 0.8, helico: 0.8, orque: 0.8, gondole: 0.58, busrouge: 0.8, palmier: 0.86, cocot: 0.86, erable: 0.86, chene: 0.86, pincol: 0.86, kaori: 0.86, baobab: 0.86, cactusg: 0.86, moulin: 0.86, chalet: 0.7, souk: 0.78, telescope: 0.78 };
+const TAILLE = { orignal: 0.4, cerf: 0.33, stock0: 0.34, stock1: 0.34, stock2: 0.34, stock3: 0.34, masai: 0.36, gorille: 0.33, tango: 0.35, lama: 0.36, gaucho: 0.48, biche: 0.32, panda: 0.28, vache: 0.36, vache2: 0.36, bison: 0.42, zebre: 0.36, gnou: 0.42, cagou: 0.24, chameau: 0.44, tortueg: 0.26, yak: 0.5, taureau: 0.5, buffle: 0.5, ours: 0.36, oursb: 0.36, lion: 0.33, jaguar: 0.3, mouton: 0.38, lemur: 0.25, manchot: 0.3, girafe: 0.48, iguane: 0.3, elephant: 0.56, elephant2: 0.56, hippo: 0.5, gator: 0.56, toucan: 0.28, vespa: 0.5, tuktuk: 0.56, case1: 0.62, case3: 0.62, mustang: 0.5, jeep: 0.54, route66: 0.54, igloo2: 0.7, case2: 0.62, taxi: 0.6, tipi: 0.6, pirogue: 0.55, kiosque: 0.62, peche: 0.5, totora: 0.52, croton: 0.6, tricoul: 0.6, tulipes: 0.6, rai: 0.72, karuia: 0.72, chapelle: 0.62, cabane: 0.7, olivier: 0.72, chiva: 0.72, moai: 0.72, eglise: 0.7, hangar: 0.7, ferme: 0.7, murgrimpe: 0.8, argan: 0.8, hutte: 0.7, sakura: 0.8, fougere: 0.8, flamb: 0.8, niaouli: 0.8, acacia: 0.8, helico: 0.8, orque: 0.8, gondole: 0.58, busrouge: 0.8, palmier: 0.86, cocot: 0.86, erable: 0.86, chene: 0.86, pincol: 0.86, kaori: 0.86, baobab: 0.86, cactusg: 0.86, moulin: 0.86, chalet: 0.7, souk: 0.78, telescope: 0.78 };
 function reduit(sp, z) { const W0 = sp.w, H0 = sp.h, I = sp.c.getContext('2d').getImageData(0, 0, W0, H0).data, w = Math.max(3, Math.round(W0 * z)), h = Math.max(3, Math.round(H0 * z)), a = (x, y) => x >= 0 && y >= 0 && x < W0 && y < H0 && I[(y * W0 + x) * 4 + 3] > 100;
   const bord = (x, y) => { const q = (y * W0 + x) * 4; return I[q] + I[q + 1] + I[q + 2] < 130 && !(a(x - 1, y) && a(x + 1, y) && a(x, y - 1) && a(x, y + 1)); };      // l'ancien contour ne compte pas, on en refait un
   const o = vol(w + 2, h + 1, set => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const M = new Map(); let n = 0, t = 0; for (let j = Math.floor(y / z); j < Math.min(H0, Math.ceil((y + 1) / z)); j++) for (let i = Math.floor(x / z); i < Math.min(W0, Math.ceil((x + 1) / z)); i++) { t++; if (!a(i, j) || bord(i, j)) continue; n++; const q = (j * W0 + i) * 4, c = '#' + [0, 1, 2].map(k => I[q + k].toString(16).padStart(2, '0')).join(''); M.set(c, (M.get(c) || 0) + 1); }
     if (n / t >= .3) set(x + 1, y + 1, [...M].reduce((p, q) => q[1] > p[1] ? q : p)[0]); } }, '#1C1428'); return o; }
 const MEME = new Set('stock0 stock1 stock2 stock3 gaucho masai mariachi tango peche totora pirogue gondole tuktuk vespa velo'.split(' '));      // les personnages gardent tous la même taille, où qu'ils soient
+const fin2 = sp => sp.c.width > sp.w * 1.2 ? sp : sp.x2 || (sp.x2 = { c: epx(sp.c), f: epx(sp.f || sp.c), w: sp.w * 2, h: sp.h * 2 });      // un petit dessin agrandi garde des contours fins
 function hput(sp, x, yb, sc, flip) { if (!sp) return; if (sp.z) sp = sp.r || (sp.r = reduit(sp, sp.z)); if (sc > 1.45 && sp.w < 50 && sp.c.getContext) { if (!sp.x2) sp.x2 = { c: epx(sp.c), f: epx(sp.f || sp.c), w: sp.w * 2, h: sp.h * 2 }; return hput(sp.x2, x, yb, sc / 2, flip); } const w = Math.max(1, Math.round(sp.w * sc)), h = Math.max(1, Math.round(sp.h * sc)); ctx.drawImage(flip ? sp.f : sp.c, Math.round(x - w / 2), Math.round(yb - h + 1), w, h); }
 const hWater = v => v >= 0 && !!BIOMES[hBiome(v)].eau;
+// le soleil du mode horizontal : une boule chaude, un halo tramé, des rayons effilés qui tournent doucement
+let SOLH = null; function soleilH(x, y) { if (!SOLH) { const c = document.createElement('canvas'); c.width = c.height = 61; const g = c.getContext('2d'); for (let j = 0; j < 61; j++) for (let i = 0; i < 61; i++) { const a = i - 30, b = j - 30, r = Math.hypot(a, b); let q = null; if (r <= 11.4) { const e = (a * .5 + b * .8) / 11 + (bay(i, j) - .5) * .3 + (r > 9.5 ? .35 : 0); q = e < -.55 ? '#FFFCE8' : e < -.1 ? '#FCEC90' : e < .4 ? '#FCD040' : e < .85 ? '#F8AC28' : '#EC8420'; } else if (r < 29 && bay(i, j) < .62 * Math.pow(1 - (r - 11) / 18, 1.6)) q = 'rgba(255,240,170,.5)'; if (q) { g.fillStyle = q; g.fillRect(i, j, 1, 1); } } SOLH = c; }
+  ctx.drawImage(SOLH, x - 30, y - 30); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832 + T * .12, l0 = 14, l1 = (i % 2 ? 19 : 23) + Math.sin(T * 1.7 + i * 2) * 1.2; for (let l = l0; l < l1; l++) { const w = (i % 2 ? 1 : 1.7) * (1 - (l - l0) / (l1 - l0)); for (let q = -w; q <= w; q++) px(Math.round(x + Math.cos(a) * l - Math.sin(a) * q), Math.round(y + Math.sin(a) * l + Math.cos(a) * q), 1, 1, l < l0 + 4 ? '#FCE070' : '#F8BC38'); } } }
 function hzSky(o, k) {      // dans le ciel : le soleil, des nuages, des oiseaux ; de temps en temps un avion, une montgolfière, ou une fusée qui décolle au loin
-  { const sx = W - 38, sy0 = 30, r = 11; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832 + T * .25, l = r + 5 + Math.round(Math.sin(T * 2 + i) * 1.5); px(sx + Math.cos(a) * l - 1, sy0 + Math.sin(a) * l - 1, 3, 3, BLACK); px(sx + Math.cos(a) * l, sy0 + Math.sin(a) * l, 1, 1, '#F8D800'); }
-    disc(sx, sy0, r + 1, BLACK); disc(sx, sy0, r, '#F8B800'); disc(sx, sy0, r - 3, '#F8D800'); disc(sx - 3, sy0 - 3, 3, '#FCE0A8'); }
+  soleilH(W - 38, 30);
   [[4, 130, 3.2], [2, 104, 1.6], [0, 80, 2.6], [3, 56, 1.3], [1, 34, 2.2]].forEach(([i, y, sp], n) => { const c = CLOUDS[i], span = W + c.w + 60, xx = (((n * 97 - o * .4 + T * sp) % span) + span) % span - c.w - 20; { const kn = Math.max(k, .7); ctx.drawImage(c.c, Math.round(xx), Math.round(GY - 30 - y * .8), Math.round(c.w * kn), Math.round(c.h * kn)); } });
   for (let i = 0; i < 2; i++) { const b = BIRD[((T * 6 + i) | 0) % BIRD.length], span = W + 80, xx = (((i * 170 - o * .7 + T * (16 + i * 5)) % span) + span) % span - 40; ctx.drawImage(b.f, Math.round(xx), Math.round(GY - 62 - i * 40 + Math.sin(T * 2 + i) * 3)); }
   if (k < .4) return;
-  { const t = T % 46; if (t < 11) { const p = PLANE[((T * 14) | 0) % 2]; ctx.drawImage(p.f, Math.round(-50 + t * 36), 16 + ((Math.floor(T / 46) % 3) * 14)); } }      // un avion passe
+  { const t = (T + 118) % 130; if (t < 15) { const p = LINER[((T * 14) | 0) % 2]; ctx.drawImage(p.f, Math.round(-40 + t * 26), 18 + ((Math.floor(T / 130) % 3) * 14)); } }      // un avion passe
   { const t = (T + 20) % 83; if (t < 40) { const x = W + 20 - t * 9; ctx.drawImage(BALLOON.c, Math.round(x), Math.round(52 + Math.sin(T * .8) * 4), Math.round(BALLOON.w * .8), Math.round(BALLOON.h * .8)); } }      // une montgolfière dérive
   { const t = (T + 8) % 64, n = Math.floor((T + 8) / 64); if (t < 9) { const x = 50 + Math.round(hsh(n * 5.1) * 150), y = GY - 6 - t * t * 3.2, w = Math.round(ROCKET.w * .5), h = Math.round(ROCKET.h * .5);      // une fusée décolle, loin derrière
       for (let i = 0; i < 10; i++) { const q = i / 10, yy = y + h + q * Math.min(60, GY - y - h); ctx.globalAlpha = (1 - q) * .7; disc(Math.round(x + Math.sin(i * 2 + T * 3) * (1 + q * 4)), Math.round(yy), Math.round(2 + q * 4), '#E8E8E8'); } ctx.globalAlpha = 1;
@@ -2740,8 +2688,8 @@ function hzWorld() {      // la direction artistique de l'affichage vertical, co
     const wetC = B.eau && HL === 40; if (wetC) { let a = m, b = m + 1; while (a > 0 && BIOMES[hSeg(a - 1)].eau && a > m - 4) a--; while (BIOMES[hSeg(b)].eau && b < m + 5 && b < 60) b++; const xa = hzX(a * HL), xb = hzX(b * HL), s1 = Math.round(9 * U); ctx.save(); ctx.beginPath(); ctx.moveTo(a > 0 ? xa + 12 : -999, GY + 2); ctx.lineTo(a > 0 ? xa + s1 : -999, H); ctx.lineTo(xb - s1, H); ctx.lineTo(xb - 12, GY + 2); ctx.closePath(); ctx.clip(); }
     if (k >= .4 || hR() && k >= .2 && m % (k < .3 ? 2 : 1) === 0) for (const [f, fn] of B.under.slice(0, k < .4 ? 1 : 9)) { const x = hzX(m * HL + f * HL); if (x > -220 && x < W + 220) fn(x, FL + 20 + Math.round(hsh(m * 3 + f * 9) * (H - FL - 26)), Math.max(k, hR() ? .45 : 0), m); }      // et celles du sous-sol
     if (wetC && k < .3) ctx.restore(); if (B.eau && k >= .3) { for (let i = 0; i < 5; i++) { const sp = [FISH[0], JELLY[0], FISH[2], FISH[1], FISH[3]][(m + i) % 5], x0 = hzX(m * HL + 8 + i * 17), x1 = x0 + Math.round(90 * k), t = (hsh(m * 3 + i * 5) * 2 + T * .02) % 2, x = x0 + (t < 1 ? t : 2 - t) * (x1 - x0), y = GY + 18 + [.1, .55, .3, .8, .42][i] * (H - GY - 34);      // quelques petits poissons, bien répartis
-        if (x > -20 && x < W + 20) hput(sp, x, y + Math.sin(T * 1.5 + m + i) * 2, k * .7, t >= 1); }
-      { const t = (T * .012 + hsh(m)) % 2, x0 = hzX(m * HL + 30), x1 = hzX(m * HL + 72), x = x0 + (t < 1 ? t : 2 - t) * (x1 - x0); if (x > -40 && x < W + 40) hput(WHALE.fr ? WHALE.fr[((T * 7) | 0) % 6] : WHALE, x, H - 12 + Math.sin(T * .8) * 2, k * .6, t >= 1); } if (wetC) ctx.restore(); } }      // une petite baleine, en profondeur
+        if (x > -20 && x < W + 20) hput(sp, x, y + Math.sin(T * 1.5 + m + i) * 2, k * .5, t >= 1); }
+      { const t = (T * .012 + hsh(m)) % 2, x0 = hzX(m * HL + 30), x1 = hzX(m * HL + 72), x = x0 + (t < 1 ? t : 2 - t) * (x1 - x0); if (x > -40 && x < W + 40) hput(HUMP, x, H - 8 + Math.sin(T * .8) * 2, k * .85, t >= 1); } if (wetC) ctx.restore(); } }      // une petite baleine, en profondeur
 }
 function hzBrackets() {      // les mêmes crochets qu'à la verticale, couchés : ils encadrent le morceau de la droite où se calcule le crochet, le reste du décor passe en gris
   const zs = cs.stack.map((f, i) => { const O = i + 1 < cs.stack.length ? cs.stack[i + 1].ORG : ORG, e = (1 - Math.min(1, (T - f.t0) / .45)) * 80, ni = cs.stack.slice(0, i).filter(q => !q.imp).length;
@@ -3170,7 +3118,7 @@ let SEAPT = null;
 function cebTop(w) { ctx.drawImage(cebTopImg(w), 0, 0); const p = CEB.hz ? TOPE[w] : TOP[w];
   carteVie(w); }
 // ---- un phare sur la côte, dans « Cap sur le nombre »
-const LIGHTH = mkSpr(["..kkk..", ".kyyyk.", ".kkkkk.", "..krk..", "..kwk..", "..krk..", ".kwwwk.", ".krrrk.", ".kwwwk.", ".krrrk.", "kkkkkkk"], { k: '#141414', y: '#F8D800', r: '#D82800', w: '#FCFCFC' });
+const LIGHTH = natS(vol(17, 27, set => { for (let y = 8; y < 24; y++) { const w = 2.6 + (y - 8) * .13; for (let x = -Math.round(w); x <= w; x++) { const b = ((y - 8) >> 2) % 2, u = x / w; set(8 + x, y, b ? (u < -.3 ? '#F87058' : u < .45 ? '#D83428' : '#901C28') : u < -.3 ? '#FCFCFC' : u < .45 ? '#E8ECF4' : '#A8B0C8'); } } for (let x = 5; x < 12; x++) set(x, 7, '#58607C'); for (let x = 6; x < 11; x++) for (let y = 3; y < 7; y++) set(x, y, x === 6 || x === 10 ? '#58607C' : y < 4 ? '#FCFCD0' : '#F8D848'); for (let i = 0; i < 3; i++) for (let x = -i - 1; x <= i + 1; x++) set(8 + x, i, x < 0 ? '#F87058' : '#B82C28'); set(8, 21, '#5C3424'); set(8, 22, '#5C3424'); set(8, 23, '#5C3424'); set(8, 14, '#384868'); for (let x = 2; x < 15; x++) for (let y = 24; y < 27; y++) if (y > 24 || x > 3 && x < 13) set(x, y, (x * 3 + y * 5) % 7 < 2 ? '#6C6878' : x < 8 ? '#B0A8B4' : '#8C8494'); }), 7);
 function cebLighthouse() { if (!CEB.on || MIR || CEB.w !== 0) return; const k = Math.min(1, U / 10); if (k < .4) return; const x = Math.round(50 * LS), yb = sy(SKIN ? Math.min(.75, landH(x) * .45) : landH(x)) + 1, w = Math.round(LIGHTH.w * k * 1.4), h = Math.round(LIGHTH.h * k * 1.4);
   if (yb < HUD || yb - h > H) return; ctx.drawImage(LIGHTH.c, x - (w >> 1), yb - h, w, h);
   const a = (T * 1.6) % 6.2832, yl = yb - h + Math.round(2 * k * 1.4), len = Math.round(40 * k); if (Math.cos(a) > 0) { ctx.globalAlpha = .35 * Math.cos(a); ctx.fillStyle = '#F8F878'; for (let i = 3; i < len; i++) ctx.fillRect(x + i, yl - Math.round(i * .12), 1, 1 + Math.round(i * .25)); ctx.globalAlpha = 1; }
@@ -3381,7 +3329,7 @@ DRONE.car = S([
 const DPROFS = ['les grandes dunes', 'la pyramide', "l'oasis", 'le canyon', 'la cité en ruines', 'le camp nomade', 'le lac salé', "l'épave du vaisseau", 'les cheminées de fée', 'la mine'];
 let DP = 0;
 const dr = (n) => hsh(n * 7.31 + DP * 13.7 + 2.1);
-function dput(sp, x, yb, sc, flip) { if (!sp) return; const w = Math.round(sp.w * sc), h = Math.round(sp.h * sc); ctx.drawImage(flip ? sp.f : sp.c, Math.round(x - w / 2), Math.round(yb - h + 1), w, h); }
+function dput(sp, x, yb, sc, flip) { if (!sp) return; const w = Math.round(sp.w * sc), h = Math.round(sp.h * sc), q = sc > 1.2 ? fin2(sp) : sp; ctx.drawImage(flip ? q.f : q.c, Math.round(x - w / 2), Math.round(yb - h + 1), w, h); }
 function dduneLine(x0, x1, yb, hgt, ph, c1, c2) { for (let x = Math.max(0, x0); x < Math.min(W, x1); x++) { const t = (x - x0) / (x1 - x0), h = Math.round(hgt * Math.sin(t * Math.PI) * (.85 + .15 * Math.sin(x * .2 + ph))); if (h <= 0) continue;
     px(x, yb - h - 1, 1, 1, '#1C1008'); px(x, yb - h, 1, h, t < .5 ? c1 : c2); if (t < .5 && (x + ph * 3) % 5 === 0) px(x, yb - h + 2, 1, 1, '#FCECC0'); } }
 // le paysage de surface d'un niveau (sol à 0)
@@ -3615,19 +3563,22 @@ const O_SEAH = oS(["..kkk.", ".kyoyk", "kyyk..", ".kyok.", "..kyok", "..kyk.", "
 const O_ICE = oS(["....kkk.....", "...kwwlk....", "..kwwwlkk...", ".kwwwwlllk..", "kwwwwwllllk.", "kllllllllllk"]);
 const O_SPWH = oS(["......kkkkkkk......k", "...kkkvvvvvvvkk...kk", ".kkvvvvvvvvvvvvkkkvk", "kvwkvvvvvvvvvvvvvvvk", "kvvvvvvvvvvvvvvkkkvk", ".kkllllllllvvkk...kk", "...kkkkkkkkkk......k"]);
 const O_BSAT = oS(["tt..kkk..tt", "ttkkwwwkktt", "tt.kwrwk.tt", "ttkkwwwkktt", "tt..kkk..tt", ".....k.....", "....kyk...."]);
-const A_EYE = [oS(["..kkk..", ".kvvvk.", "kvwwwvk", "kvwkwvk", "kvwwwvk", ".kvvvk.", "..k.k..", ".k.k.k.", "k..k..k"]), oS(["..kkk..", ".kvvvk.", "kvwwwvk", "kvwkwvk", "kvwwwvk", ".kvvvk.", "..k.k..", "k..k..k", ".k.k.k."])];      // les habitants d'Aqualis : pas des poissons, des créatures étranges
-const A_TRI = oS(["..y.....y..", "...k...k...", "..kkkkkkk..", ".kGGGGGGGk.", "kGwkGwkGwkk", "kGGGGGGGGGk", ".kGGpppGGk.", "..kk.k.kk.."]);
-const A_LEVI = oS(["......y...y...y", "......k...k...k", "...kkkkkkkkkkkkkkk...k", ".kkvvvvvvvvvvvvvvvkk.kk", "kvwkvvwkvvwkvvvvvvvvkkvk", "kvvvvvvvvvvvvvvvvvvvvvvk", ".kkTTTTTTTTTvvvvvvvkk.kk", "...kkkkkkkkkkkkkkk...k", "....k..k..k..k..k"]);
-const A_MANTA = oS(["k..............k", "kk....y..y....kk", ".kkk..k..k..kkk", "..kpppkkkkpppk", "...kppwkkwppk", "....kppppppk", ".....kkkkkk"]);
-const A_STAR = oS(["....k....", "...kok...", "k..kok..k", "kokkokkok", ".kokwkok.", "kokkokkok", "k..kok..k", "...kok...", "....k...."]);
-const A_SQUIDA = [oS(["...kkk...", "..kvvvk..", ".kvwvwvk.", ".kvkvkvk.", ".kvvwvvk.", "..kvkvk..", ".k.k.k.k.", "k..k.k..k", "k.k...k.k", ".k.....k."]), oS(["...kkk...", "..kvvvk..", ".kvwvwvk.", ".kvkvkvk.", ".kvvwvvk.", "..kvkvk..", "..k.k.k..", ".k.k.k.k.", ".k.k.k.k.", "..k...k.."])];
-const A_FLY = [oS(["kk.....kk", ".kkkkkkk.", "..kwkwk..", "..kTTTk..", "...kkk..."]), oS([".........", "..kkkkk..", "kkkwkwkkk", "..kTTTk..", "...kkk..."])];
-const A_GAS = oS(["..kkkkk..", ".kpppppk.", "kpRpppRpk", "kpppppppk", "kpppppppk", ".kpppppk.", "..kkkkk..", "...k.k...", "..kwkwk..", "...k.k...", "..k...k.."]);
-const A_FROG = [oS(["y.....y", ".k.k.k.", "kwkwkwk", "kvvvvvk", "kvpppvk", "kk...kk"]), oS(["y.....y", ".k.k.k.", "kwkwkwk", "kvvvvvk", "kvpppvk", "k.k.k.k"])];
-const A_PERI = oS(["kkk..", "kwk..", "kkk..", ".k...", ".k...", ".kkk.", "kvvvk", "kkkkk"]);
+// ---- les créatures étranges, redessinées en volume ; w et h gardent la taille d'affichage d'avant, le dessin est plus fin
+const VI = ['#E0B8FC', '#B078E8', '#7C48C0', '#4C2888'], VE = ['#D8FC90', '#8CDC48', '#48A838', '#1C6838'], RO = ['#FCD0E8', '#F080B8', '#B84088', '#682058'], TU = ['#C8FCF4', '#58D8D0', '#2890A8', '#185078'];
+const oeilA = (set, x, y, r, c = '#48C8F8') => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j <= r * r + .6) set(x + i, y + j, i * i + j * j < (r - .9) * (r - .9) * .75 ? c : '#FCFCFC'); set(x, y, '#100818'); if (r > 1) { set(x + 1, y, '#100818'); set(x, y + 1, '#100818'); set(x + 1, y + 1, '#100818'); set(x - 1, y - 1, '#FCFCFC'); } };
+const A_EYE = [0, 1].map(f => natS(vol(13, 17, set => { for (let i = 0; i < 4; i++) for (let j = 0; j < 6; j++) set(3 + i * 2.1 + Math.sin(j * 1.1 + i * 2 + f * 3) * 1.2, 10 + j, VI[j < 3 ? 1 : 2]); v3(set, 6, 6, 5.4, 5.4, VI); oeilA(set, 6, 6, 3, '#48D8F8'); }), 7));
+const A_TRI = natS(vol(18, 14, set => { for (const [x, y] of [[4, 0], [13, 0]]) { set(x, y, '#FCE858'); set(x, y + 1, '#F8B820'); set(x + (x < 9 ? 1 : -1), y + 2, VE[2]); set(x + (x < 9 ? 1 : -1), y + 3, VE[2]); } for (const x of [3, 6, 11, 14]) { set(x, 12, VE[2]); set(x + (x < 9 ? -1 : 1), 13, VE[3]); } v3(set, 8.5, 8, 7.6, 4.6, VE); for (const x of [4, 8, 12]) oeilA(set, x, 7, 1); for (let x = 6; x < 12; x++) set(x, 10, x % 2 ? '#FCFCFC' : '#3C1040'); }), 11);
+const A_LEVI = natS(vol(42, 17, set => { for (let x = 3; x < 38; x++) { const h = x < 9 ? 2.5 + (x - 3) * .55 : 5.6 - Math.max(0, x - 20) * .24, cy = 9 + Math.sin(x * .24) * 1.1; for (let y = -Math.round(h); y <= h; y++) { const e = y / h; set(x, cy + y, e > .5 ? TU[e > .8 ? 2 : 1] : VI[e < -.5 ? 0 : e < 0 ? 1 : 2]); } if (x % 5 === 0 && x < 34) { set(x, cy - h - 1, '#F8D848'); set(x + 1, cy - h, '#E89820'); set(x, cy - h, '#E89820'); } if (x % 6 === 2 && x > 8) set(x, cy - 1, '#F8B0F0'); } for (let i = 0; i < 5; i++) for (const d of [-1, 1]) for (let q = 0; q < 2; q++) set(36 + i, 9 + d * (i + q) + 1, VI[1 + q]); oeilA(set, 7, 7, 1, '#F8D848'); oeilA(set, 11, 6, 1, '#F8D848'); for (let x = 3; x < 9; x++) set(x, 11, x % 2 ? '#FCFCFC' : '#301048'); }), 24);
+const A_MANTA = natS(vol(28, 13, set => { for (let x = 0; x < 28; x++) { const u = Math.abs(x - 13.5) / 13.5, y0 = 2 + Math.pow(u, 1.6) * 1, h = 7.5 * Math.pow(1 - u, .75) + .6; for (let y = 0; y < h; y++) set(x, y0 + y, RO[y < 1 ? 0 : y < h * .45 ? 1 : y < h * .8 ? 2 : 3]); if (u > .3 && x % 4 === 1) set(x, y0 + 1.5, '#F8E870'); } for (const x of [10, 17]) { set(x, 0, '#F8E870'); set(x, 1, RO[2]); oeilA(set, x, 5, 1, '#F8E870'); } for (let j = 9; j < 13; j++) set(13.5, j, RO[3]); }), 16);
+const A_STAR = natS(vol(17, 17, set => { for (let y = 0; y < 17; y++) for (let x = 0; x < 17; x++) { const a = Math.atan2(y - 8, x - 8), r = Math.hypot(x - 8, y - 8), R = 4 + 4 * Math.pow(Math.abs(Math.cos(a * 2.5 + 3.927)), 1.4); if (r <= R) set(x, y, ['#FCE0A0', '#F8A840', '#E07020', '#983C10'][Math.max(0, Math.min(3, Math.floor(((x - 8) * .4 + (y - 8) * .8) / 5 + 1.6)))]); } oeilA(set, 8, 8, 2, '#58D878'); }), 9);
+const A_SQUIDA = [0, 1].map(f => natS(vol(17, 19, set => { for (let i = 0; i < 5; i++) for (let j = 0; j < 8; j++) { const x = 4 + i * 2.1 + (i - 2) * j * .28 + Math.sin(j * .8 + i * 1.7 + f * 3.1) * 1; set(x, 10 + j, VI[j < 4 ? 1 : 2]); if (j % 3 === 1) set(x, 10 + j, RO[1]); } v3(set, 8, 6.2, 6, 6, VI); oeilA(set, 5, 6, 1, '#F8E858'); oeilA(set, 11, 6, 1, '#F8E858'); oeilA(set, 8, 9, 1, '#F8E858'); set(6, 2, '#F4E0FC'); set(5, 3, '#F4E0FC'); }), 9));
+const A_FLY = [0, 1].map(f => natS(vol(17, 12, set => { for (const d of [-1, 1]) for (let i = 0; i < 7; i++) for (let j = 0; j < 3 - (i >> 2); j++) set(8 + d * (2 + i), (f ? 5 + i * .3 : 4 - i * .55) + j, i > 4 ? TU[0] : TU[1]); v3(set, 8, 7, 4, 3.8, VI); oeilA(set, 8, 7, 2, '#F87860'); }), 9));
+const A_GAS = natS(vol(15, 20, set => { for (let i = 0; i < 3; i++) for (let j = 0; j < 7; j++) set(4 + i * 3 + Math.sin(j + i * 2) * .9, 12 + j, RO[j < 4 ? 1 : 2]); v3(set, 7, 6.6, 6.4, 6.2, RO); for (let y = 2; y < 12; y++) { set(4, y, RO[2]); set(10, y, RO[2]); } set(4, 3, '#FCFCFC'); set(3, 4, '#FCFCFC'); set(3, 5, '#FCF0F8'); oeilA(set, 7, 7, 1, '#F8E858'); }), 9);
+const A_FROG = [0, 1].map(f => natS(vol(14, 12, set => { for (const x of [2, 11]) { set(x + (f ? 1 : 0) * (x < 7 ? -1 : 1), 11, VE[2]); set(x, 10, VE[2]); set(x + (x < 7 ? 1 : -1), 9, VE[1]); } v3(set, 6.5, 7.5, 5, 3.6, VE); for (const x of [3, 10]) { v3(set, x, 3, 2.2, 2.2, VE); oeilA(set, x, 3, 1, '#F8A8E0'); } for (let x = 4; x < 10; x++) set(x, 9, '#F8B8D8'); }), 7));
+const A_PERI = natS(vol(9, 14, set => { for (let y = 3; y < 13; y++) { set(3, y, '#D8DCE8'); set(4, y, '#8C94AC'); set(5, y, '#585C78'); } for (let x = 1; x < 7; x++) for (let y = 0; y < 4; y++) set(x, y, y < 1 ? '#F0F4FC' : '#98A0B8'); set(1, 1, '#58D8F8'); set(1, 2, '#58D8F8'); set(2, 1, '#E8FCFC'); v3(set, 4, 12, 4, 2, VI); }), 5);
 function aBlob(x, y, r) { const p = 1 + .12 * Math.sin(T * 3), rx = Math.round(r * p), ry = Math.round(r * .7 / p); ctx.globalAlpha = .55; for (let d = -ry; d <= ry; d++) { const w = Math.round(rx * Math.sqrt(1 - d * d / (ry * ry + .01))); px(x - w, y + d, 2 * w, 1, d < 0 ? '#8CF0E8' : '#3CC8C8'); } ctx.globalAlpha = 1; disc(Math.round(x + Math.sin(T * 2) * 2), Math.round(y), Math.max(2, r >> 2), '#8C68E8'); px(x + Math.sin(T * 2) * 2 - 1, y - 1, 1, 1, WHITE); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28 + T; px(x + Math.cos(a) * (rx + 2), y + Math.sin(a) * (ry + 2), 1, 1, '#D8F4FC'); } }
 function aWorm(x, y, s) { for (let i = 8; i >= 0; i--) { const t = T * 1.4 - i * .4, xx = x + 30 - i * 7 + Math.sin(t) * 3, yy = y + Math.sin(t * 1.2) * 7, r = Math.round((i ? 4 : 5) * s / 1.5); disc(Math.round(xx), Math.round(yy), r + 1, '#04202C'); disc(Math.round(xx), Math.round(yy), r, i % 2 ? '#18B0B8' : '#8C68E8'); px(xx - 1, yy - 1, 2, 2, i % 2 ? '#FCFCFC' : '#F8D048'); } }
-function oput(sp, x, yb, sc, flip) { if (!sp) return; const w = Math.round(sp.w * sc), h = Math.round(sp.h * sc); ctx.drawImage(flip ? sp.f : sp.c, Math.round(x - w / 2), Math.round(yb - h + 1), w, h); }
+function oput(sp, x, yb, sc, flip) { if (!sp) return; const w = Math.round(sp.w * sc), h = Math.round(sp.h * sc), q = sc > 1.2 ? fin2(sp) : sp; ctx.drawImage(flip ? q.f : q.c, Math.round(x - w / 2), Math.round(yb - h + 1), w, h); }
 let OP = 0;
 const OPROFS = ['le radeau', 'les nénuphars géants', 'la trombe', 'la plateforme', 'le serpent de mer', "l'iceberg", 'le souffle de la baleine', 'le voilier', 'la bouée-phare', 'la forêt de varech'];
 function oceSurface(k) {      // à la surface : une seule grande scène par disposition, et un petit objet flottant à gauche
@@ -3732,7 +3683,7 @@ const M_CRATE = mS(["kkkkkkkk", "kokkkkok", "kkorrokk", "kkorrokk", "kokkkkok", 
 const M_PICK = mS(["..kkkkk..", ".kl...lk.", "kl..b..lk", "....b....", "....b....", "....b...."]);
 const M_LAMP = mS(["kkk", "kYk", "kYk", ".k."]);
 const M_CONV = [mS(["kkkkkkkkkkkkkkkk", "kdkdkdkdkdkdkdkk", "kkkkkkkkkkkkkkkk", ".k....k....k...."]), mS(["kkkkkkkkkkkkkkkk", "kkdkdkdkdkdkdkdk", "kkkkkkkkkkkkkkkk", ".k....k....k...."])];
-function mput(sp, x, yb, sc, flip) { if (!sp) return; const w = Math.round(sp.w * sc), h = Math.round(sp.h * sc); ctx.drawImage(flip ? sp.f : sp.c, Math.round(x - w / 2), Math.round(yb - h + 1), w, h); }
+function mput(sp, x, yb, sc, flip) { if (!sp) return; const w = Math.round(sp.w * sc), h = Math.round(sp.h * sc), q = sc > 1.2 ? fin2(sp) : sp; ctx.drawImage(flip ? q.f : q.c, Math.round(x - w / 2), Math.round(yb - h + 1), w, h); }
 function gem(x, y, r, c, hi) { x = Math.round(x); y = Math.round(y); r = Math.max(2, Math.round(r)); for (let d = -r; d <= r; d++) { const w = r - Math.abs(d); px(x - w - 1, y + d, 2 * w + 3, 1, '#14141C'); } for (let d = -r + 1; d <= r - 1; d++) { const w = r - 1 - Math.abs(d); px(x - w, y + d, 2 * w + 1, 1, d < 0 ? hi : c); } px(x - (r >> 1), y - (r >> 1), 1, 1, WHITE); if (Math.sin(T * 3 + x) > .8) { px(x + r, y - r, 1, 3, WHITE); px(x + r - 1, y - r + 1, 3, 1, WHITE); } }
 const GEMC = [['#E84848', '#F8A0A0'], ['#3CC878', '#A8F4C8'], ['#58A8F8', '#C8E4FC'], ['#8C68E8', '#D0C0FC'], ['#F8D048', '#FCEC98'], ['#F880C0', '#FCC8E4'], ['#58C8E8', '#C8F4FC'], ['#F89038', '#FCC890']];
 function asteroid(x, y, r, seed, vein) {      // un astéroïde irrégulier, avec ses cratères et, pour les gros, un filon de minerai et quelques gemmes
@@ -3838,7 +3789,7 @@ const G_BALLOON = gS(["..kkkkk..", ".kwwwwwk.", "kwwlwwwwk", "kwwwwwwwk", "kwwww
 const G_PROBE = gS([".kkkkkkk.", "krwrwrwrk", "kwrwrwrwk", ".k.....k.", "..k...k..", "...k.k...", "..kkkkk..", ".kdlcldk.", "..kkkkk..", "...kok..."]);
 const G_STATION = gS(["..kkk.......kkk..", ".kwwwk.....kwwwk.", ".kwwwk..k..kwwwk.", "..kkk..kyk..kkk..", "...k...kkk...k...", "kkkkkkkkkkkkkkkkk", "kdlcdlcdlcdlcdlck", ".kkkkkkkkkkkkkkk.", "....k.......k....", "...kkk.....kkk..."]);
 const G_GLIDER = gS(["kkkkkkk...kkkkkkk", ".kcbcbckkkcbcbck.", "..kkkkkdldkkkkk..", ".......kyk.......", "........k........"]);
-function gput(sp, x, yb, sc, flip) { if (!sp) return; const w = Math.round(sp.w * sc), h = Math.round(sp.h * sc); ctx.drawImage(flip ? sp.f : sp.c, Math.round(x - w / 2), Math.round(yb - h + 1), w, h); }
+function gput(sp, x, yb, sc, flip) { if (!sp) return; const w = Math.round(sp.w * sc), h = Math.round(sp.h * sc), q = sc > 1.2 ? fin2(sp) : sp; ctx.drawImage(flip ? q.f : q.c, Math.round(x - w / 2), Math.round(yb - h + 1), w, h); }
 const GPAL = [['#F0D8A8', '#D8A868', '#E8C088', '#B87848', '#F4E0B8', '#C88858', '#E0B078', '#A85C38'], ['#D8B078', '#B07840', '#C89058', '#8C4C28', '#D8B888', '#A06038', '#C08850', '#7C3C20'], ['#F8C078', '#E89848', '#F8D098', '#D87838', '#FCE0A8', '#E8A050', '#F8C880', '#C86828']];
 function gCyclone(x, y, r, c1, c2, sp) { for (let d = -r * .6; d <= r * .6; d++) { const w = Math.round(r * Math.sqrt(Math.max(0, 1 - d * d / (r * r * .36)))); px(x - w, y + d, 2 * w, 1, c2); } for (let arm = 0; arm < 3; arm++) for (let i = 0; i < r * 2.4; i++) { const rr = 1 + i * .42, a = arm * 2.094 + i * .28 - T * sp; if (rr > r) break; px(x + Math.cos(a) * rr, y + Math.sin(a) * rr * .6, 2, 1, i % 4 ? c1 : '#FCFCFC'); } disc(Math.round(x), Math.round(y), Math.max(1, r / 7 | 0), '#2C1808'); }
 const GATM = [
@@ -3909,12 +3860,12 @@ TOP[8] = ['#B87848', '#D8A868', '#F0D8A8', '#FCF0D0', '#F4E0B8', 'bird'];
 const MARS = () => !!(SKIN && SKIN.mars);
 const AK = { k: '#14140C', g: '#3CA848', G: '#7CE078', w: '#FCFCFC', p: '#F880C0', y: '#F8D048', r: '#E84848', c: '#58C8E8', v: '#8C68E8', d: '#8C8C98', l: '#D8D8E0', b: '#6C4424', o: '#F89038', n: '#3C3C48' };
 const aS = rows => mkSpr(rows, AK);
-const AL = [aS([".y...y.", "..k.k..", ".kkkkk.", "kGGGGGk", "kwkGkwk", "kGGGGGk", ".kGpGk.", "..kgk..", ".kgggk.", ".k.k.k."]), aS([".y...y.", "..k.k..", ".kkkkk.", "kGGGGGk", "kwkGkwk", "kGGGGGk", "kkGpGkk", "..kgk..", ".kgggk.", "k..k..k"])];      // un petit extraterrestre vert, au repos et bras levés
+const AL = [0, 1].map(f => natS(vol(14, 21, set => { for (const d of [-1, 1]) { set(6.5 + d * 2.5, 2, VE[2]); set(6.5 + d * 3.5, 1, VE[2]); set(6.5 + d * 4.5, 0, '#FCE858'); } for (const d of [-1, 1]) if (f) for (let i = 0; i < 4; i++) set(6.5 + d * (3 + i * .6), 13 - i, i > 2 ? VE[0] : '#A8B0C8'); else for (let i = 0; i < 4; i++) set(6.5 + d * (3 + (i > 1 ? .8 : 0)), 13 + i, i > 2 ? VE[1] : '#A8B0C8'); for (let y = 12; y < 18; y++) for (let x = 4; x < 10; x++) set(x, y, y === 15 ? '#F8C830' : x < 6 ? '#F0F4FC' : x < 8 ? '#B8C0D4' : '#78809C'); set(6, 13, '#E84848'); for (const x of [4, 8]) { set(x - (f ? 1 : 0) * (x < 6 ? 1 : -1), 19, '#585C78'); set(x, 18, '#78809C'); set(x + 1, 18, '#78809C'); set(x + 1, 19, '#585C78'); } v3(set, 6.5, 7, 6, 5, VE); for (const d of [-1, 1]) for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) if (!(j === 0 && i === 2) && !(j === 3 && i === 0)) set(6.5 + d * (1.5 + i) + (d < 0 ? -.4 : 0), 5 + j - i * .4, '#140828'); for (const x of [3, 9]) set(x, 6, '#FCFCFC'); set(6, 11, '#1C5830'); set(7, 11, '#1C5830'); set(3, 3, '#F0FCD0'); set(4, 3, '#F0FCD0'); }), 10.5));      // un petit Martien en combinaison, au repos et bras levés
 const A_GUN = aS(["kkkkkkk.", "kvcvcvkk", "kkkkkkk.", ".kvk....", ".kk....."]);
 const N_ROVER = aS(["....kk.......", "...kwwk......", "....kk...kk..", "....k...kyyk.", ".kkkkkkkkkkk.", "klldlldlldllk", ".kkkkkkkkkkk.", "kdk.kdk.kdk..", "kkk.kkk.kkk.."]);      // un robot de la NASA, avec son mât et ses six roues
 const N_COPT = [aS(["kkkkkkkkk", "....k....", "..kkkkk..", "..kdcdk..", "..kkkkk..", "..k...k.."]), aS(["..kkkkk..", "....k....", "..kkkkk..", "..kdcdk..", "..kkkkk..", "..k...k.."])];
 const N_SCOPE = aS(["cc..kkkkkkk..cc", "cckkdlllllkkkcc", "cc.kdlllllk..cc", "cckkdlllllkkkcc", "cc..kkkkkkk..cc"]);
-function aput(sp, x, yb, sc, flip) { if (!sp) return; const w = Math.round(sp.w * sc), h = Math.round(sp.h * sc); ctx.drawImage(flip ? sp.f : sp.c, Math.round(x - w / 2), Math.round(yb - h + 1), w, h); }
+function aput(sp, x, yb, sc, flip) { if (!sp) return; const w = Math.round(sp.w * sc), h = Math.round(sp.h * sc), q = sc > 1.2 ? fin2(sp) : sp; ctx.drawImage(flip ? q.f : q.c, Math.round(x - w / 2), Math.round(yb - h + 1), w, h); }
 const alien = (x, yb, u, ph, flip) => aput(AL[((T * 3 + (ph || 0)) | 0) % 2], x, yb - (((T * 3 + (ph || 0)) | 0) % 2), u * 1.2, flip);
 function aRoom(x, y, u, seed) { const rx = 57 * u, ry = 27 * u; for (let d = -ry; d <= ry; d++) { const w = Math.round(rx * Math.sqrt(1 - d * d / (ry * ry + .01)) * (1 + .06 * Math.sin(d * .5 + seed))); if (d > 14 * u) continue; px(x - w - 1, y + d, 2 * w + 2, 1, '#E89868'); px(x - w, y + d, 2 * w, 1, '#200C10'); } const wf = Math.round(rx * Math.sqrt(1 - 196 / 729)); px(x - wf, y + 14 * u, 2 * wf, 2, '#C86838'); return y + Math.round(14 * u); }      // une grande salle creusée dans la roche rouge ; renvoie la hauteur du sol
 const AUND = [
@@ -4021,7 +3972,19 @@ const PLS = { 1: { r: ['#D4744C', '#BC5C3C', '#A04C34', '#843C2C', '#6C3428', '#
   7: { r: ['#CCA47C', '#A48464', '#7C685C', '#605864', '#54586C', '#6C748C', '#9098B0'], v: ['#D8DCE8', '#F88030'], k: [1, 3, 2, 0, 4, 1], f: 'falaise', h: '#4C2C18' }, 9: { r: ['#DCDCE8', '#ACACC4', '#8484A0', '#606484', '#505874', '#445C74', '#406C84'], v: ['#FCFCFC', '#90D8F0'], k: [2, 0, 2, 1, 4, 3], c: 1, f: 'falaise', h: '#28283C' },
   11: { r: ['#94642C', '#784C20', '#603C1C', '#604C3C', '#58647C', '#40689C', '#3078AC'], v: ['#F0A848', '#A8E4F4'], k: [4, 0, 1, 4, 2, 3], f: 'dome', h: '#D88830', top: 9 }, 12: { r: ['#ECC448', '#CC902C', '#A06024', '#784020', '#70301C', '#983C18', '#DC6014'], v: ['#FCF498', '#F85C18'], k: [4, 1, 5, 3, 0, 5], f: 'cone', h: '#3C2810' },
   13: { r: ['#AC9884', '#887464', '#6C5C54', '#584C48', '#4C4448', '#443C40', '#3C383C'], v: ['#D8C8B0', '#C87848'], k: [1, 2, 3, 1, 2, 1], f: 'dome', h: '#201C1C' }, 14: { r: ['#BCBCC8', '#9494A4', '#747484', '#606074', '#54546C', '#504C6C', '#4C4874'], v: ['#F0F0F8', '#A890F0'], k: [1, 3, 0, 2, 1, 4], f: 'dome', h: '#1C1C2C' } };
-const plW = () => { const n = SKIN; return typeof MERSK !== 'undefined' && n === MERSK ? 7 : typeof VENSK !== 'undefined' && n === VENSK ? 2 : CEB.w; };
+// ---- le cœur des mondes : des couches de matière en fusion qui se mêlent, au lieu de disques unis
+const NOYC = {}; function noyau(C, cx, yc, rr) { const K = C.map(q => q.join()).join('|'), R0 = 240, F = C[0][0], N = Math.ceil(R0 * F) + 6, S = 2 * N; let o = NOYC[K];
+  if (!o) { const c = document.createElement('canvas'); c.width = c.height = S; const L = C.map(([f, h, a]) => [f, hx3(h), a]); o = NOYC[K] = { c, y: 0, L }; }
+  if (o.y < S) { const g = o.c.getContext('2d'), n = Math.min(S - o.y, yc > -rr * F && yc < H + rr * F ? 60 : 16), im = g.createImageData(S, n), D = im.data, L = o.L; for (let j = 0; j < n; j++) for (let x = 0; x < S; x++) { const dx = (x - N) / R0, dy = (o.y + j - N) / R0, r = Math.hypot(dx, dy); if (r > F + .01) continue; const an = 1.5 * r, C1 = Math.cos(an), S1 = Math.sin(an), X = dx * C1 - dy * S1, Y = dx * S1 + dy * C1, n1 = cfb(X * 5 + 40, Y * 5 + 40) - .5, n2 = bru(X * 21 + 90, Y * 21 + 90) - .5, q = r + (n1 * .34 + n2 * .06) * Math.min(1, (F - r) * 7) * Math.min(1, r * 3 + .25);
+        let i = 0; while (i < L.length - 1 && q < L[i + 1][0]) i++; const f1 = L[i + 1] ? L[i + 1][0] : 0, t = Math.max(0, Math.min(1, (L[i][0] - q) / (L[i][0] - f1))), A = L[i][1], B = L[i + 1] ? L[i + 1][1] : A, tb = (bay(x, o.y + j) - .5), m = L[i + 1] ? Math.round((t * t * .85 + tb * .2) * 5) / 5 : 0; let e = Math.round((n1 * 1.6 + n2 * 1.1 + tb * .16) * 5) / 5; if (Math.abs(n2) < .012 && i > 0) e = .5; const z = (j * S + x) * 4; for (let h = 0; h < 3; h++) { let v = A[h] + (B[h] - A[h]) * Math.max(0, Math.min(1, m)); v = e > 0 ? v + (255 - v) * Math.min(.45, e * .5) : v + ([90, 10, 10][h] - v) * Math.min(.45, -e * .55); D[z + h] = v; } const bord = i === 0 ? L[0][2] * Math.min(1, (F - r) * 9) : L[i][2]; D[z + 3] = i === 0 ? (bord > .5 ? 255 : 255 * Math.round((bord + tb * .3) * 4) / 4) : L[i][2] < 1 ? 255 * Math.min(1, L[i][2] + .15) : 255; }
+    g.putImageData(im, 0, o.y); o.y += n; if (o.y < S) return false; }
+  const z = rr / R0, w = Math.round(S * z); ctx.drawImage(o.c, Math.round(cx - w / 2), Math.round(yc - w / 2), w, w);
+  if (z > .3) { const L = o.L; for (let i = 0; i < 26; i++) { const u = (T * (.05 + hsh(i) * .05) + hsh(i * 3.3)) % 1, a = hsh(i * 7.7) * 6.28 + u * .9, r = (.25 + u * (F - .3)) * rr, x = cx + Math.cos(a) * r, y = yc + Math.sin(a) * r; if (y < -3 || y > H + 3) continue; ctx.globalAlpha = Math.sin(u * 3.14); ctx.fillStyle = u < .5 ? '#FCFCFC' : C[C.length - 1][1]; const d = i % 4 ? 1 : 2; ctx.fillRect(Math.round(x), Math.round(y), d, d); } ctx.globalAlpha = 1; } return true; }
+// la croûte, le manteau et la lave de la Terre, peints comme le sous-sol des autres planètes
+Object.assign(PLS, { 0: { r: ['#94704C', '#7C5838', '#5C3428', '#B03814', '#DC4810', '#F06818', '#F8902C', '#FCB848'], v: ['#F0C890', '#FCF0B0'], k: [0, 1, 4, 3, 0, 1], top: 20 }, 100: { r: ['#7C8CA8', '#5C6C8C', '#443C64', '#A83028', '#D04018', '#E04818', '#F87C1C', '#FCB040'], v: ['#D8ECFC', '#A8F0FC'], k: [2, 0, 4, 1, 3, 0], top: 20 } });
+function terreTex() { if (SKIN || HZON() || U < 5) return; if (!solTex()) return; const y = sy(LAVA); if (y > -20 && y < H + 20) for (let x = 0; x < W; x++) { const h = Math.round(3 * Math.sin(x * .09) + 2 * Math.sin(x * .23 + 1) + Math.sin(T * 1.3 + x * .05) * 1.4); px(x, y + h, 1, 2, '#FCE070'); px(x, y + h + 2, 1, 2, '#F88020'); px(x, y + h - 1, 1, 1, '#38100C'); } }
+const BLOCS = {}; function bloc(x, y, rx, ry, sh, sd) { const K = [rx, ry, sh, sd % 5].join(); const o = BLOCS[K] || (BLOCS[K] = vol(rx * 4 + 6, ry * 3 + 6, set => { const cx = rx * 2 + 2, cy = ry * 1.5 + 2; for (let j = 0; j < ry * 3 + 6; j++) for (let i = 0; i < rx * 4 + 6; i++) { const f = (a, b, r1, r2) => ((i - a) / r1) ** 2 + ((j - b) / r2) ** 2, n = bru(i / 3.4 + sd * 5, j / 3.4) - .5; let q = f(cx, cy, rx, ry) + n * .8; if (sh === 3) q = Math.min(q, f(cx + rx, cy + ry * .6, rx * .7, ry * .7) + n * .8); if (q > 1) continue; const e = ((i - cx) / rx * .4 + (j - cy) / ry * .8) + (bru(i / 2.2 + 9, j / 2.2 + sd) - .5) * 1.5; set(i, j, q > .74 ? '#F87820' : Math.abs(n) < .025 ? '#E84C10' : e < -.55 ? '#A07868' : e < 0 ? '#785044' : e < .5 ? '#543430' : '#38201F'); } }, '#FCC850')); ctx.drawImage(o.c, Math.round(x - o.w / 2), Math.round(y - o.h / 2)); }
+const plW = () => { const n = SKIN; if (!n) return MIR ? 100 : 0; return typeof MERSK !== 'undefined' && n === MERSK ? 7 : typeof VENSK !== 'undefined' && n === VENSK ? 2 : CEB.w; };
 const SOLT = new Map(), PLRC = {}, rgb3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], CLAIR = [252, 248, 232], SOMBR = [14, 6, 28];
 const hc2 = (a, b) => { let h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 function solTile(w, t) {      // une tranche du sous-sol : 27 unités de haut
@@ -4038,9 +4001,9 @@ function solTile(w, t) {      // une tranche du sous-sol : 27 unités de haut
     const i = (y * W + x) * 4; D[i] = col[0]; D[i + 1] = col[1]; D[i + 2] = col[2]; D[i + 3] = 255; }
   g.putImageData(im, 0, 0); if (SOLT.size > 13) SOLT.delete(SOLT.keys().next().value); c.vein = vein; SOLT.set(K, c); return c; }
 let RELN = 0, SOLP = 0;
-function solTex() { RELN = 0; const w = plW(), S = PLS[w]; if (!S || CEB.hz || U < 3) return false; const z = U / 10, y0 = sy(-(S.top || 0)), a = Math.max(0, Math.floor((-(vAt(Math.max(0, y0)))) / 27)), b = Math.min(5, Math.floor(-vAt(H) / 27)); if (y0 > H) { if (y0 < H + 160 && !SOLP) { SOLP = 1; setTimeout(() => { SOLP = 0; if (CEB.on && plW() === w) solTile(w, 0); }, 60); } return true; }
+function solTex() { RELN = 0; const w = plW(), S = PLS[w]; if (!S || CEB.hz || U < 3) return false; const z = U / 10, y0 = sy(-(S.top || 0)), a = Math.max(0, Math.floor((-(vAt(Math.max(0, y0)))) / 27)), b = Math.min(5, Math.floor(-vAt(H) / 27)); if (y0 > H) { if (y0 < H + 160 && !SOLP) { SOLP = 1; setTimeout(() => { SOLP = 0; solTile(w, 0); }, 60); } return true; }
   ctx.save(); ctx.beginPath(); ctx.rect(0, Math.max(0, y0), W, H); ctx.clip(); for (let t = a; t <= b; t++) { const c = solTile(w, t), Y = Math.round(sy(-27 * t)), Y1 = Math.round(sy(-27 * (t + 1))); for (let x = 0; x < W; x += W * z) ctx.drawImage(c, Math.round(x), Y, Math.ceil(W * z), Y1 - Y); if (z >= .5 && c.vein) { const Q = c.vein, C = ['#FCFCFC', S.v[1], S.v[0]], d = Math.max(1, Math.round(z)); for (let i = 0; i < Q.length; i += 2) { const h = (Q[i] * .013 + (Q[i + 1] + t * 270) * .021 - T * .3) % 1, u = h < 0 ? h + 1 : h; if (u > .86) { const yy = Y + Q[i + 1] * z; if (yy < 0 || yy > H) continue; ctx.fillStyle = C[u > .97 ? 0 : u > .92 ? 1 : 2]; ctx.fillRect(Math.round(Q[i] * z), Math.round(yy), d, d); } } } } ctx.restore();
-  if (!SOLP) { const c = CEB.pvT === undefined ? 0 : cam - CEB.pvT; CEB.pvT = cam; for (const t of c > 0 ? [a - 1, b + 1] : [b + 1, a - 1]) if (t >= 0 && t < 6 && !SOLT.has(w * 100 + t)) { SOLP = 1; setTimeout(() => { SOLP = 0; if (CEB.on && plW() === w) solTile(w, t); }, 120); break; } } return true; }
+  if (!SOLP) { const c = CEB.pvT === undefined ? 0 : cam - CEB.pvT; CEB.pvT = cam; for (const t of c > 0 ? [a - 1, b + 1] : [b + 1, a - 1]) if (t >= 0 && t < 6 && !SOLT.has(w * 100 + t)) { SOLP = 1; setTimeout(() => { SOLP = 0; solTile(w, t); }, 120); break; } } return true; }
 // ---- les reliefs : de près, une roche éclairée et ravinée ; au loin, deux chaînes pâlies par la brume, à la silhouette du monde
 const RELC = {}, farH = (ty, x, s) => ty === 'mesa' ? (v => v > .52 ? 30 + (v > .66 ? 12 : 0) + bru(x / 4, s) * 3 : v * 22)(bru(x / 24 + s * 9, 1.5)) : ty === 'cone' ? Math.max(6 + bru(x / 14, s) * 9, ...[0, 1, 2, 3].map(i => { const cx = (hsh(i * 3.1 + s) + i) * 72, hh = 26 + hsh(i * 5.7 + s) * 34, d = Math.abs(x - cx); return Math.min(hh - 4, hh * 1.1 - Math.pow(d, .92) * (.95 + hsh(i + s) * .4)) + bru(x / 4, i) * 3; })) : ty === 'pic' ? 8 + Math.pow(1 - Math.abs(2 * bru(x / 21 + s * 5, 2.5) - 1), 2.2) * 52 + bru(x / 4, s) * 7 : ty === 'falaise' ? 12 + hsh(Math.floor((x + s * 31 + bru(x / 9, 3) * 9) / 41) * 1.7 + s) * 40 + bru(x / 5, s) * 4 : 14 + bru(x / 46 + s * 3, 4) * 34 + bru(x / 9, s) * 5;
 function relief2(hf, col, haze, qz, sd, cap) { const HH = 100, c = document.createElement('canvas'); c.width = W; c.height = HH; const g = c.getContext('2d'), h = []; for (let x = -2; x < W + 2; x++) h.push(hf(x)); const RA = [.5, .24, 0, -.24, -.46].map(q => hx3(mixC(q > 0 ? mixC(col, '#FCF4E0', q) : mixC(col, '#10042C', -q), haze, qz)));
@@ -4658,7 +4621,7 @@ const NC_WHALE = ncS(["..........kkkkkkkk.....", ".......kkkaaaaaaaakk...", "...
 const NC_BIRD = ncS(["k.....k", ".k...k.", "..kwk..", "...k..."]);
 // des scènes dessinées
 const ncSea = (x, yb, k) => { for (let i = -1; i <= 1; i++) px(x + i * 12 * k, yb + 3 + Math.round(Math.sin(T * 2 + i) * 1), 6, 1, '#FCFCFC'); };
-const ncGecko = (x, yb, k) => { const t = T * 1.4, dx = Math.round(Math.sin(t) * 10 * k), xx = x + dx, w = Math.round(k * 1.4), dir = Math.cos(t) > 0 ? 1 : -1; px(xx - 6 * w, yb - 3 * w, 12 * w, 3 * w, '#1C1008'); px(xx - 5 * w, yb - 2 * w, 10 * w, w, '#8CC838'); px(xx + dir * 5 * w, yb - 3 * w, 3 * w, 2 * w, '#8CC838'); for (const lx of [-3, 2]) { px(xx + lx * w, yb - w, w, w + (((T * 8) | 0) % 2), '#1C1008'); } const tl = Math.round(Math.sin(T * 6) * 2); px(xx - dir * 7 * w, yb - 2 * w + tl, 3 * w, w, '#6CA828'); };      // un gecko, qui trottine sur la pierre
+let GECKO = null; const ncGecko = (x, yb, k) => { if (!GECKO) GECKO = [0, 1].map(f => vol(20, 9, set => { for (let i = 0; i < 8; i++) set(12 + i, 5 + Math.sin(i * .6 + f * 1.5) * 1.6, i % 3 === 2 ? '#F0C848' : i > 5 ? '#4C8C28' : '#6CB838'); for (const [a, d] of [[6, f], [11, 1 - f]]) { set(a - d, 7, '#5C9C30'); set(a - d - 1, 8, '#C8E888'); set(a + 1 + d, 7, '#3C7424'); set(a + 2 + d, 8, '#C8E888'); } v3(set, 8.5, 5, 5, 2.1, ['#D0F078', '#94D048', '#5C9C30']); for (const i of [6, 9, 12]) { set(i, 4, '#F0C848'); set(i, 5, '#C88828'); } v3(set, 2.8, 4.3, 2.7, 2, ['#D0F078', '#94D048', '#5C9C30']); set(2, 3, '#F8F0C0'); set(2, 4, '#181020'); }, '#1C2814')); const t = T * 1.1, go = Math.sin(t), bouge = Math.abs(Math.cos(t)) > .25; hput(GECKO[bouge ? ((T * 9) | 0) % 2 : 0], x + go * 10 * k, yb, k / MK * .5, Math.cos(t) > 0); };      // un gecko tacheté, qui trottine sur la pierre et s'arrête
 const ncRock = (x, yb, k, w, h, c1, c2) => { w = Math.round(w * k); h = Math.round(h * k); for (let j = 0; j < h; j++) { const ww = Math.round(w * (1 - Math.pow(j / h, 2.2) * .7) + Math.sin(j * .7 + x) * 1.5); px(x - ww - 1, yb - j, 1, 1, '#1C1008'); px(x + ww, yb - j, 1, 1, '#1C1008'); px(x - ww, yb - j, ww, 1, c1); px(x, yb - j, ww, 1, c2); } px(x - Math.round(w * .3) - 1, yb - h, Math.round(w * .6) + 2, 1, '#1C1008'); };
 // une masse de roche ombrée : un profil gauche/droite par ligne, trois tons, contour, grain, cannelures
 function ncMass(x, yb, h, prof, pal, seed, groove) { h = Math.round(h); const x0 = Math.round(x); for (let j = 0; j < h; j++) { const t = j / h, P = prof(t, j), L = Math.round(x0 + P[0]), R = Math.round(x0 + P[1]), w = R - L; if (w < 1) continue; const y = yb - j;
@@ -4723,7 +4686,7 @@ const ncKaru = (x, yb, k) => hput(NC_KARU, x + Math.sin(T * .3) * 24 * k, yb, k 
 // sous l'eau et sous terre
 const ncManta = (x, y, k) => hput(NC_MANTA, x + Math.sin(T * .25) * 40 * k, y + Math.sin(T * .9) * 5, k * 1.6, Math.cos(T * .25) < 0);
 const ncDugong = (x, y, k) => hput(NC_DUGONG, x + Math.sin(T * .15) * 30 * k, y + Math.sin(T * .6) * 3, k * 1.5, Math.cos(T * .15) < 0);
-const ncWhale = (x, y, k) => hput(NC_WHALE, x + Math.sin(T * .08) * 50 * k, y + Math.sin(T * .4) * 3, k * 1.7, Math.cos(T * .08) < 0);
+const ncWhale = (x, y, k) => hput(HUMP, x + Math.sin(T * .08) * 50 * k, y - 6 * k + Math.sin(T * .4) * 3, k * .42, Math.cos(T * .08) < 0);
 const ncTricot = (x, y, k) => { const dir = Math.cos(T * .3) < 0 ? -1 : 1, x0 = x + Math.sin(T * .3) * 36 * k; for (let i = 0; i < 18; i++) { const xx = x0 - dir * i * 2 * k, yy = y + Math.sin(i * .6 - T * 6) * 2 * k; px(xx, yy, 2 * k + 1, 2 * k, ((i >> 1) % 2) ? '#1C1C24' : '#C8D8F0'); } };      // un tricot rayé, qui ondule
 const ncTurtle = (x, y, k) => hput(G_TURTLE, x + Math.sin(T * .2) * 34 * k, y + Math.sin(T) * 4, k * 1.7, Math.cos(T * .2) < 0);
 const ncCoral = s => (x, y, k) => gCoral(x, k, s);
@@ -5195,14 +5158,14 @@ const FR = {
     fL('plaine', '#F0C878', UOCRE, '#E4B870', hh(9, 3), [[.42, m_('pyramides')], [.84, m_('sphinx', .8)]], [[.5, 'temple']]),
     fW(['#48A8A0', '#348C8C', '#247074', '#18545C'], [[.36, mF('felouque')], [.76, (x, y, k) => hput(mon('gator'), x + Math.sin(T * .2) * 16, y + 7, k / MK)]], [[.5, fish(FISH[2])]]),
     fL('plaine', '#E8B870', UOCRE, '#D89858', hh(18, 6), [[.42, m_('abou')], [.86, m_('palmier')]], [[.5, (x, y, k, m) => { grotte('temple', x, GY + 57, 150, 50, k, 4, UOCRE[2]); hput(mon('sarco'), x - 48, GY + 74, .55); }]]),
-    fL('montagne', '#A8A858', UBRUN, '#7C9068', hh(34, 13, .12), [[.2, m_('case2')], [.44, m_('case2', .8)], [.7, m_('chene')], [.88, fx.vol(3)]], [[.5, 'peinture']]),
+    fL('montagne', '#A8A858', UBRUN, '#7C9068', hh(34, 13, .12), [[.2, m_('caseaf')], [.36, m_('grenier')], [.7, m_('chene')], [.88, fx.vol(3)]], [[.5, 'peinture']]),
     fL('plaine', '#D8B850', UROUG, '#B8A058', hh(8, 3), [[.18, m_('acacia')], [.4, mW('girafe', 10, .15)], [.62, m_('lion')], [.86, mW('zebre', 12, .3)]], [[.5, 'racine']]),
     fL('montagne', '#C8B050', UNOIR, '#7C80A0', v => 10 + 66 * fC(v, .62, 1.22) + 2 * Math.sin(v * 1.3), [[.12, m_('acacia')], [.3, m_('masai')], [.36, m_('masai', .9, 1)], [.7, mW('elephant2', 12, .15)], [.9, m_('acacia', .8, 1)]], [[.5, 'lave']], { cap: 58 }),
     fL('plaine', '#C8B048', UROUG, '#A8A050', hh(8, 3), [[.14, mW('gnou', 26, .25)], [.26, mW('gnou', 26, .25)], [.38, mW('gnou', 26, .25)], [.5, mW('gnou', 26, .25)], [.8, m_('acacia')]], [[.5, 'fossile']]),
-    fW(['#68A8A0', '#508C88', '#3C7070', '#285458'], [[.3, (x, y, k) => hput(mon('hippo'), x, y + 9 + Math.sin(T * .8) * 2, k / MK)], [.44, (x, y, k) => hput(mon('hippo'), x, y + 11 + Math.sin(T * .8 + 2) * 2, k / MK * .85, true)], [.7, (x, y, k) => { for (let i = 0; i < 4; i++) hput(FLAMANT, x + (i * 11 - 15) * k, y + 3, k * .9, i % 2); }]], [[.5, fish(FISH[1])]]),
+    fW(['#68A8A0', '#508C88', '#3C7070', '#285458'], [[.3, (x, y, k) => hput(mon('hippo'), x, y + 9 + Math.sin(T * .8) * 2, k / MK)], [.44, (x, y, k) => hput(mon('hippo'), x, y + 11 + Math.sin(T * .8 + 2) * 2, k / MK * .85, true)], [.7, (x, y, k) => { for (let i = 0; i < 4; i++) hput(FLAMANT, x + (i * 11 - 15) * k, y + 3, k * .52, i % 2); }]], [[.5, fish(FISH[1])]]),
     fL('forêt', '#388C3C', UVERT, '#24682C', hh(34, 8), [[.12, m_('jungle')], [.4, m_('gorille')], [.56, m_('gorille', .7, 1)], [.86, m_('jungle', 1, 1)]], [[.5, 'champi']], { jung: true }),
     fL('forêt', '#489840', UBRUN, '#347838', hh(30, 7), [[.5, fx.victoria], [.03, m_('jungle')], [.97, m_('jungle', .9, 1)]], [[.5, 'riviere']], { jung: true }),
-    fL('plaine', '#C89848', UROUG, '#A88C50', hh(12, 4), [[.14, m_('case2')], [.34, fx.flamme], [.5, m_('case2', .85, 1)], [.82, m_('baobab')]], [[.5, 'peinture']]),
+    fL('plaine', '#C89848', UROUG, '#A88C50', hh(12, 4), [[.14, m_('caseaf')], [.34, fx.flamme], [.5, m_('caseaf', 1, 1)], [.82, m_('baobab')]], [[.5, 'peinture']]),
     fW(SEA2, [[.5, mF('felouque')]], [[.35, fish(WHALE, 1.2)], [.75, uCoral(1)]]),
     fL('plaine', '#D08858', UROUG, '#B87850', hh(10, 3), [[.14, m_('baobab')], [.36, m_('baobab', .85, 1)], [.52, m_('lemur')], [.7, m_('baobab', 1.05)], [.88, m_('lemur', .9, 1)]], [[.5, 'vers']]),
     fW(['#3090C8', '#2074B0', '#185898', '#103C78'], [[.6, fx.vol(3, '#F4F4F8', 60)]], [[.4, fish(SHARK, 1.7)], [.8, uCoral(0)]]),
@@ -5213,7 +5176,7 @@ const FR = {
   4: { skies: ['#74C8F0', '#80CCE8', '#88C8D8', '#84BCE8', '#A8B8E8', '#C8B4DC', '#90B8E8', '#98B4E0', '#F4C09C', '#74C4F0'], back: ['#7C88B0', '#6C8CA0', 1.1, 1.2], bus: ['trainand', 11.3, 13.7, 15, 1], S: [
     fW(SEAT, [[.5, mF('chalutier')]], [[.3, uCoral(0)], [.7, fish(TURTLE[0])]]),
     fL('ville', '#D8C098', UOCRE, '#58A060', hh(18, 7), [[.36, m_('carthage')], [.76, m_('palmier')], [.9, mW('chiva', 14, .3)]], [[.5, 'tresor']]),
-    fL('collines', '#58A848', UROUG, '#3C9048', hh(30, 11, .13), [[.16, m_('palmier')], [.42, mW('chiva', 26, .25)], [.7, m_('case2')], [.88, m_('jungle', .8)]], [[.5, 'geode']], { jung: true }),
+    fL('collines', '#58A848', UROUG, '#3C9048', hh(30, 11, .13), [[.16, m_('palmier')], [.42, mW('chiva', 26, .25)], [.7, m_('finca')], [.88, m_('jungle', .8)]], [[.5, 'geode']], { jung: true }),
     fL('forêt', '#308C38', UROUG, '#1C6C30', hh(36, 8), [[.14, m_('jungle')], [.36, (x, y, k) => hput(mon('toucan'), x, y - 44, k / MK)], [.36, (x, y, k) => pq(x - 1, y - 45, 3, 46, '#604830')], [.58, mW('jaguar', 10, .25)], [.86, m_('jungle', 1.1, 1)]], [[.5, 'champi']], { jung: true }),
     fW(['#8C9C58', '#748448', '#5C6C3C', '#445430'], [[.4, mF('totora')], [.78, (x, y, k) => hput(mon('gator'), x + Math.sin(T * .2) * 16, y + 7, k / MK)]], [[.3, (x, y, k) => hput(DOLPH, x + Math.sin(T * .3) * 30, y, k)], [.7, fish(FISH[0])]]),
     fL('forêt', '#2C8834', UROUG, '#1C6C30', hh(38, 9), [[.15, m_('hutte')], [.36, fx.flamme], [.68, fx.angel], [.97, m_('jungle')]], [[.5, 'dino']], { jung: true }),
@@ -5223,7 +5186,7 @@ const FR = {
     fL('plaine', '#E0B078', UOCRE, '#C89868', hh(13, 5), [[.3, mW('lama', 8, .2)], [.44, mW('lama', 8, .24)], [.78, m_('cactusg')]], [[.5, 'peinture']]),
     fW(['#4898D0', '#347CB8', '#24609C', '#18447C'], [[.5, mF('totora')]], [[.5, fish(FISH[3])]]),
     fL('montagne', '#B8A878', UBRUN, '#8890B0', v => 22 + 34 * Math.pow(hTri(v * .055 + .3), 1.3) + 3 * Math.sin(v), [[.5, fx.tele([[-105, 18, 'g'], [-46, 58, 'p'], [16, 66, 'p'], [74, 40, 'g']], '#E03838')], [.1, mW('lama', 6, .2)], [.86, m_('chiva')]], [[.5, 'mine']], { peaks: true }),
-    fL('plaine', '#F4F4F8', ['#E8E4E8', '#D0C8D0', '#B4A8B4', '#948898'], '#A890B8', hh(12, 6, .1), [[.3, (x, y, k) => { for (let i = 0; i < 5; i++) hput(FLAMANT, x + (i * 11 - 22) * k, y, k * .9, i % 2); }], [.76, m_('cactusg', .9)]], [[.5, 'geode']]),
+    fL('plaine', '#F4F4F8', ['#E8E4E8', '#D0C8D0', '#B4A8B4', '#948898'], '#A890B8', hh(12, 6, .1), [[.3, (x, y, k) => { for (let i = 0; i < 5; i++) hput(FLAMANT, x + (i * 11 - 22) * k, y, k * .52, i % 2); }], [.76, m_('cactusg', .9)]], [[.5, 'geode']]),
     fL('plaine', '#D09060', UROUG, '#B07860', hh(18, 7), [[.36, m_('telescope')], [.7, m_('cactusg')], [.9, m_('cactusg', .7, 1)]], [[.5, 'vers']]),
     fW(SEA1, [[.6, fx.vol(3, '#F4F4F8', 60)]], [[.4, fish(WHALE, 1.3)]]),
     fL('collines', '#88A850', UNOIR, '#6C9450', hh(18, 8), [[.2, m_('moai')], [.32, m_('moai', .85)], [.46, m_('moai', 1.05)], [.6, m_('moai', .8)], [.86, m_('palmier')]], [[.5, 'lave']]),
@@ -5756,18 +5719,43 @@ Object.assign(MOND, {
   velo: [22, 17, P => { for (const x of [5, 16]) for (let a = 0; a < 24; a++) P.s(x + Math.cos(a / 3.82) * 3.4, 12 + Math.sin(a / 3.82) * 3.4, '#303848'); P.L(5, 12, 9, 8, '#F07828', 1); P.L(9, 8, 14, 8, '#F07828', 1); P.L(9, 8, 11, 12, '#F07828', 1); P.L(14, 8, 11, 12, '#F07828', 1); P.L(14, 6, 16, 12, '#F07828', 1); P.F(9, 1, 4, 2, '#F0F0F4'); P.F(9, 3, 3, 2, '#D8A078'); P.F(7, 5, 4, 4, '#3870C8'); P.F(11, 6, 3, 1, '#D8A078'); P.F(8, 9, 4, 1, '#283048'); P.F(11, 10, 1, 3, '#283048'); }],
   mariachi: [36, 17, P => { [['#D84838', 1], ['#3C9C58', 13], ['#3C70C8', 25]].forEach(([c, x]) => { P.F(x + 3, 1, 4, 2, '#E8C880'); P.F(x, 3, 10, 1, '#E8C880'); P.F(x + 3, 2, 4, 1, c); P.F(x + 3, 4, 4, 2, '#D09870'); P.F(x + 2, 6, 6, 5, '#282838'); P.F(x + 4, 6, 2, 2, c); P.F(x + 3, 11, 2, 5, '#282838'); P.F(x + 6, 11, 2, 5, '#282838'); P.F(x + 1, 8, 4, 3, '#C87830'); P.s(x + 3, 9, '#582C10'); P.L(x + 5, 8, x + 9, 6, '#8C5020', 1); }); }],
 });
+// ---- le centre culturel Tjibaou : trois tailles de grandes cases en iroko, coques ouvertes de lattes courbes, reliées par une longue galerie vitrée
+Object.assign(MOND, { tjib: [236, 124, P => { const B = 120, LA = ['#E8C498', '#C89A68', '#A47448', '#7C5434', '#54382C'];
+  const coque = (cx, H, w, sd) => { const lar = t => w * (.62 + .46 * Math.sin(Math.min(1, t * 1.15) * 2.5)) * (1 - .5 * Math.pow(t, 3)), haut = u => 1 - .06 * Math.pow(1 - u, 2) - .44 * Math.pow(Math.max(0, u + .35) / 1.35, 1.5);      // u : de -1 (côté du vent, le plus haut) à 1
+    for (let f = 0; f < 2; f++) for (let j = 0; j < H; j++) { const t = j / H, hw = lar(t), y = B - j; for (let i = -Math.round(hw); i <= Math.round(hw); i++) { const u = i / (hw + .01), lim = haut(u) * (f ? 1 : .86); if (t > lim) continue; const a = Math.asin(Math.max(-1, Math.min(1, u))), rib = Math.abs(((a / 1.5708 + 1) * 5) % 1 - .5) > .5 - .75 / Math.max(3, hw * Math.cos(a) * .32 + 1), bout = t > lim - .13 - .05 * hsh(sd + Math.round(a * 3.2));
+        if (!f) { if (t > .3 && j % 3 === 0 || rib) P.s(cx + i * .8 + 2, y, rib ? '#6C4C3C' : '#8C6850'); continue; }
+        const lum = Math.max(0, Math.min(4, Math.round(1.5 + u * 1.7 + (bay(i + 60, j) - .5) * .7))); if (rib) P.s(cx + i, y, LA[Math.max(0, lum - 1)]); else if (bout) continue; else if (t < .5 ? j % 3 !== 2 : t < .74 ? j % 3 === 0 : j % 4 === 0) P.s(cx + i, y, LA[Math.min(4, lum + (j % 3 === 1 ? 1 : 0))]); else if (t < .5) P.s(cx + i, y, '#38282C'); } }
+    for (let i = -Math.round(lar(0)); i <= lar(0); i++) for (let j = 0; j < 3; j++) P.s(cx + i, B - j, j ? '#B8B0A0' : '#8C8478'); P.R(cx - 3, B - 13, 7, 13, '#4C3428'); P.F(cx - 2, B - 12, 5, 12, '#F8D890'); P.F(cx, B - 12, 1, 12, '#8C6040'); };
+  // la galerie : toit plat, vitrages, poteaux
+  P.F(14, B - 17, 208, 3, '#D8D4CC'); P.F(14, B - 18, 208, 1, '#F4F0E8'); P.F(14, B - 14, 208, 1, '#706860'); for (let x = 16; x < 220; x++) for (let y = 0; y < 13; y++) P.s(x, B - 13 + y, x % 9 === 0 ? '#5C4438' : y === 6 ? '#8CA8B4' : (x + y) % 9 < 2 ? '#C8E8F0' : y < 5 ? '#78B0C8' : '#5890AC'); P.F(10, B + 1, 216, 3, '#C8C0B0'); P.F(10, B + 1, 216, 1, '#E8E4DC');
+  coque(36, 58, 14, 1); coque(200, 66, 15, 2); coque(76, 84, 18, 3); coque(160, 92, 19, 4); coque(118, 114, 23, 5); }, null] });
+const ocTjib = (x, y, k) => { hput(mon('pincol'), x - 108 * k, y, k / MK * .9); hput(mon('tjib'), x, y + 1, k / MK); hput(mon('pincol'), x + 100 * k, y, k / MK * .75); if (k > .6) for (let i = 0; i < 3; i++) { const X = x + (-46 + i * 40 + Math.sin(T * .25 + i * 2) * 9) * k, c = ['#E85048', '#4888D8', '#F8C040'][i], m = ((T * 5 + i) | 0) % 2; px(X, y - 12, 3, 3, ['#A87048', '#E8B890', '#7C4C2C'][i]); px(X, y - 13, 3, 1, '#302018'); px(X - 1, y - 9, 5, 5, c); px(X - (m ? 1 : 0), y - 4, 1, 4, '#283048'); px(X + 2 + (m ? 1 : 0), y - 4, 1, 4, '#283048'); } };      // quelques visiteurs
+// ---- d'autres cases : longue case à deux pentes, case ronde en terre peinte, grenier sur pieds, ferme aux tuiles rouges
+const toitP = (P, cx, y, h, w0, w1, c = '#C8A058') => { for (let j = 0; j < h; j++) { const w = w0 + (w1 - w0) * Math.pow(j / (h - 1), .9); for (let i = -Math.round(w); i <= w; i++) { const u = i / w, e = u * 1.1 + (hsh(i * 3.1 + j * 7.7) - .5) * 1.1 + (j % 5 === 4 ? .7 : 0); P.s(cx + i, y + j, e < -.7 ? mL(mL(c)) : e < -.1 ? mL(c) : e < .6 ? c : mD(c)); } } for (let i = -Math.round(w1); i <= w1; i += 2) P.s(cx + i, y + h, mDD(c)); };
+Object.assign(MOND, {
+  case4: [70, 44, P => { P.R(9, 24, 52, 19, '#9C7048'); for (let x = 9; x < 61; x += 3) P.F(x, 24, 1, 19, '#6C4830'); for (const y of [29, 36]) P.F(9, y, 52, 1, '#C89860'); P.F(30, 26, 11, 17, '#4C3020'); P.F(32, 28, 7, 15, '#201418'); P.F(29, 25, 13, 2, '#C89060'); for (const x of [16, 48]) { P.F(x, 29, 8, 6, '#38241C'); P.F(x, 29, 8, 1, '#C89860'); } for (let j = 0; j < 22; j++) { const a = 9 - Math.round(j * .36), b = 61 + Math.round(j * .36); for (let x = a; x < b; x++) { const e = (j / 22) * 1.3 - .6 + (hsh(x * 3.7 + j * 9.1) - .5) * 1.2 + (j % 6 === 5 ? .7 : 0); P.s(x, 3 + j, e < -.6 ? '#F0D49C' : e < 0 ? '#D4AC68' : e < .6 ? '#B48848' : '#886030'); } } P.F(8, 2, 54, 2, '#8C6438'); for (let x = 8; x < 62; x += 6) P.F(x, 1, 2, 3, '#C89860'); for (let x = 2; x < 69; x += 2) P.s(x, 25, '#74502C'); P.F(7, 43, 56, 1, '#8C8478'); }],
+  caseaf: [46, 42, P => { P.R(8, 21, 30, 20, '#C87848'); for (let x = 8; x < 38; x++) { P.s(x, 26 + (x % 4 < 2 ? x % 4 : 4 - x % 4), '#F8E8C8'); P.s(x, 29 + (x % 4 < 2 ? x % 4 : 4 - x % 4), '#583028'); if (x % 5 === 0) P.F(x, 35, 2, 2, '#F0B050'); } P.F(18, 27, 10, 14, '#8C4C30'); P.F(19, 28, 8, 13, '#2C181C'); P.F(18, 26, 10, 1, '#F8E8C8'); P.F(7, 40, 32, 2, '#8C5438'); toitP(P, 23, 2, 20, 1.5, 20, '#C09850'); P.F(22, 0, 3, 3, '#8C6438'); }],
+  grenier: [28, 40, P => { for (const x of [7, 13, 19]) { P.F(x, 32, 2, 7, '#7C5030'); P.F(x - 1, 38, 4, 1, '#A8A098'); } P.F(4, 30, 20, 2, '#8C5C38'); P.R(6, 15, 16, 15, '#D89868'); P.F(6, 20, 16, 1, '#A85C38'); P.F(6, 25, 16, 1, '#A85C38'); P.F(11, 17, 5, 5, '#38201C'); toitP(P, 13.5, 2, 14, 1, 12, '#C8A458'); P.L(22, 38, 17, 23, '#6C4428', 1); }],
+  finca: [58, 34, P => { P.R(6, 14, 40, 18, '#FCF8EC'); P.F(6, 27, 40, 5, '#3C78B8'); P.F(6, 26, 40, 1, '#F8C838'); for (const x of [10, 34]) { P.F(x, 17, 8, 8, '#C83C30'); P.F(x + 1, 18, 6, 6, '#2C3C50'); P.F(x - 1, 25, 10, 1, '#8C5030'); for (let i = 0; i < 4; i++) P.s(x + i * 2, 24, ['#F85878', '#F8C838'][i % 2]); } P.F(22, 17, 8, 15, '#C83C30'); P.F(23, 18, 6, 14, '#E05848'); P.s(28, 25, '#F8E8A0'); for (const x of [49, 54]) P.F(x, 14, 2, 18, '#8C5030'); P.F(46, 30, 11, 2, '#B8A890'); for (let j = 0; j < 10; j++) { const a = 3 + Math.round((9 - j) * .5), b = 57 - Math.round((9 - j) * .4); for (let x = a; x < b; x++) P.s(x, 4 + j, j === 9 ? '#7C2C20' : (x + (j >> 1) % 2) % 4 === 0 ? '#983C28' : (x + (j >> 1) % 2) % 4 === 1 ? '#F09068' : '#D06040'); } }],
+});
+// l'avion de ligne du ciel : une hélice à chaque aile, des hublots, l'empennage en T
+const LINER = [0, 1].map(f => vol(54, 22, set => { for (let i = 0; i < 9; i++) for (let j = 0; j < 9 - i * .4; j++) set(47 - i * .75 + (8 - j) * .55 - 2, 2 + j + i * .1, i < 2 ? '#58D0E8' : i < 6 ? '#2C90C8' : '#1C5898'); for (let x = 41; x < 53; x++) { set(x, 1, '#F4F8FC'); set(x, 2, '#A8B8D0'); }
+  for (let x = 2; x < 50; x++) { const h = x < 10 ? 1.6 + Math.sqrt(x - 2) * 1.05 : x > 33 ? 4.6 - (x - 33) * .2 : 4.6, cy = 11.5 - (x > 33 ? (x - 33) * .1 : 0); for (let y = -Math.round(h); y <= h; y++) { const e = y / h; set(x, cy + y, e < -.55 ? '#FFFFFF' : e < .15 ? '#ECF2FA' : e < .4 ? '#2C90C8' : e < .7 ? '#C4D0E4' : '#8C9CBC'); } }
+  for (let x = 12; x < 40; x += 3) { set(x, 10, '#284870'); set(x + 1, 10, '#6CB8E8'); set(x, 9, '#284870'); set(x + 1, 9, '#284870'); } for (let x = 4; x < 9; x++) { set(x, 9, x < 6 ? null : '#58B8E8'); set(x, 10, '#284870'); } set(5, 9, '#58B8E8'); set(6, 8, '#A8E4FC'); set(7, 8, '#A8E4FC'); set(8, 8, '#58B8E8');
+  for (let x = 17; x < 34; x++) { set(x, 6, '#FCFCFC'); set(x, 7, '#B0BCD4'); } for (let x = 15; x < 28; x++) for (let y = 12; y < 16; y++) if (!(x === 15 && (y === 12 || y === 15)) && !(x > 24 && y === 15)) set(x, y, y < 13 ? '#F4F8FC' : y < 14 ? '#2C90C8' : '#6C7CA0'); for (let i = 0; i < 11; i++) { set(19 + i * .6, 15 + i * .5, '#D8E0F0'); set(20 + i * .6, 15 + i * .5, '#A0B0CC'); set(21 + i * .6, 15 + i * .5, '#7888AC'); }
+  if (f) for (let y = 9; y < 19; y++) set(14, y, y % 3 ? '#C8D4E8' : '#8090B0'); else { for (let y = 12; y < 16; y++) set(14, y, '#58688C'); } set(13, 13, '#F8C838'); set(13, 14, '#E89820'); }, '#28304C')).map(o => reduit(o, .58));
 // ---- les scènes animées
 const oc = (n, z = 1, f) => m_(n, z, f), ocBat = (x, y, k, r) => { for (let i = 0; i < 5; i++) { const q = (T * .35 + i / 5) % 1; ctx.globalAlpha = .4 * (1 - q); disc(Math.round(x + Math.sin(q * 5 + i) * 3 * k), Math.round(y - q * r * k), Math.round((1.5 + q * 4) * k), '#D8D8E0'); } ctx.globalAlpha = 1; };      // la fumée qui sort du chaume
 const ocStock = (z = 1, v = .22, amp = 46) => (x, y, k) => { const c = Math.cos(T * v), X = x + Math.sin(T * v) * amp * k, f = Math.floor(T * 7) % 4, dir = c > 0; hput(mon('stock' + f), X, y, k / MK, dir); for (let i = 0; i < 4; i++) { const q = (T * 2 + i / 4) % 1; ctx.globalAlpha = .6 * (1 - q); px(X - (dir ? 1 : -1) * (18 + q * 14) * k * TAILLE.stock0, y - 1 - q * 5 * k, 2, 1, '#D8C088'); } ctx.globalAlpha = 1;
   const Q = TAILLE.stock0 * k, a = T * 6, hx = X + (dir ? 9 : -9) * Q * .6, hy = y - 44 * Q * .77; for (let i = 0; i < 12; i++) { const t = i / 12 * 6.28 + a; px(hx + Math.cos(t) * 13 * Q, hy - 5 * Q + Math.sin(t) * 3.5 * Q, 1, 1, '#F0D8A0'); } px(hx, hy - 4 * Q, 1, 9 * Q, '#F0D8A0'); };      // le stockman et son lasso qui tourne
-const ocCagou = (x, y, k) => { const s = Math.sin(T * .4), X = x + s * 12 * k; hput(mon('cagou'), X, y - (((T * 5) | 0) % 2 && Math.abs(Math.cos(T * .4)) > .4 ? 1 : 0), k / MK * 1.15, Math.cos(T * .4) > 0); };
+const ocCagou = (x, y, k) => { for (let i = 0; i < 6; i++) { const a = T * (.28 + hsh(i * 3.1) * .18) + i * 2.3, X = x + ((i - 2.5) * 23 + hsh(i * 7) * 9 + Math.sin(a) * 12) * k, marche = Math.abs(Math.cos(a)) > .35, pic = !marche && Math.sin(T * 5 + i) > .2 ? 1 : 0; hput(mon("cagou"), X, y - 3 + (i % 2) - (marche && ((T * 7 + i) | 0) % 2 ? 1 : 0) + pic, k / MK * (i === 3 ? .8 : 1), Math.cos(a) > 0); } };
 const ocTroupeau = (x, y, k) => { hput(mon('vache2'), x + 30 * k + Math.sin(T * .1) * 3, y, k / MK * .95, true); hput(mon('vache'), x - 26 * k + Math.sin(T * .13) * 4, y, k / MK * 1.1); hput(mon('vache2'), x + 4 * k, y + 1, k / MK * 1.05); };
 const ocCerfs = (x, y, k) => { hput(mon('biche'), x + 28 * k, y, k / MK, true); hput(mon('cerf'), x, y, k / MK * 1.15, Math.sin(T * .2) > .7); hput(mon('biche'), x - 26 * k, y + 1, k / MK * .9); };
 const ocVillage = (a, b) => (x, y, k) => { hput(mon('cocot'), x + 62 * k, y, k / MK); hput(mon(b), x + 28 * k, y, k / MK); hput(mon(a), x - 26 * k, y, k / MK); ocBat(x - 26 * k, y - 48 * k, k, 24); const K0 = k; k *= .62; for (let i = 0; i < 2; i++) { const xx = x + (-7 + i * 8) * K0, m = Math.sin(T * 3 + i * 2) > 0; px(xx, y - 9 * k, 3 * k, 5 * k, i ? '#E8485C' : '#F8C838'); px(xx, y - 4 * k, 1.4 * k, 4 * k, '#5C3420'); px(xx + 1.8 * k, y - 4 * k, 1.4 * k, 4 * k, '#5C3420'); px(xx + .3 * k, y - 12 * k, 2.6 * k, 3 * k, '#7C4C2C'); px(xx + 3 * k, y - (m ? 11 : 7) * k, 2 * k, 1.4 * k, '#7C4C2C'); } };      // deux enfants devant les cases, qui font signe
 const ocVoh = (x, y, k) => { hput(mon('voh'), x, y + 1, k / MK * 1.05); const a = T * .5, X = x + Math.cos(a) * 58 * k, Y = y - 74 * k + Math.sin(a) * 8 * k; hput(mon('helico'), X, Y, k / MK * .8, Math.sin(a) < 0); px(X - 11 * k, Y - 14 * k, 22 * k, 1, ((T * 20) | 0) % 2 ? '#C8D0DC' : '#7C8898'); ctx.globalAlpha = .2; for (let j = 0; j < 3; j++) px(X - (9 - j * 3) * k, y - 26 * k + j, (18 - j * 6) * k, 1, '#0C2818'); ctx.globalAlpha = 1; for (let i = 0; i < 3; i++) { const q = (T * .04 + i / 3) % 1, f = Math.sin(T * 7 + i) > 0 ? 1 : 0; px(x - 80 * k + q * 160 * k, y - 48 * k + Math.sin(q * 9 + i) * 8, 2, 1, '#FCFCFC'); px(x - 80 * k + q * 160 * k + 3, y - 48 * k + Math.sin(q * 9 + i) * 8 - f, 2, 1, '#FCFCFC'); } };      // un hélicoptère et son ombre, des aigrettes
 const ocMer = (x, y, k, w) => { for (let i = 0; i < w / 9; i++) { const u = (hsh(i * 3) - .5) * w * k; px(x + u + Math.sin(T * 1.6 + i) * 2, y + 2 + (i % 3), 6 + (i % 4), 1, i % 3 ? '#FCFCFC' : '#B8ECFC'); } };
 const ocPoule = (x, y, k) => { hput(mon('poule'), x, y + 5, k / MK * 1.05); ocMer(x, y, k, 118); for (let i = 0; i < 4; i++) { const a = T * .5 + i * 1.6, f = Math.sin(T * 9 + i) > 0 ? 1 : 0, X = x - 20 * k + Math.cos(a) * 40 * k, Y = y - 74 * k + Math.sin(a * 1.4) * 9 * k; px(X - 3, Y - f, 3, 1, '#FCFCFC'); px(X + 1, Y - f, 3, 1, '#FCFCFC'); } };
-const ocJokin = (x, y, k) => { hput(mon('jokin'), x, y + 4, k / MK); const h = y + 4 - 64 * k; hput(mon('chapelle'), x - 34 * k, h, k / MK); hput(mon('pincol'), x - 6 * k, h + 2, k / MK * .6); hput(mon('pincol'), x + 9 * k, h + 1, k / MK * .48); hput(mon('case2'), x + 28 * k, h + 1, k / MK * .5); const q = (T * .22) % 1, x0 = x + 53 * k; if (q < .5) { const u = q / .5, X = x0 + u * 9 * k, Y = h - 3 + u * u * (y - h); ctx.save(); ctx.translate(Math.round(X), Math.round(Y)); ctx.rotate(u * 3); px(-1, -4, 2, 4, '#8C5430'); px(-1, 0, 2, 2, '#E84848'); px(-3, -5, 1, 3, '#8C5430'); px(2, -5, 1, 3, '#8C5430'); ctx.restore(); } else if (q < .66) { const u = (q - .5) / .16; for (let i = -3; i <= 3; i++) px(x0 + 9 * k + i * 2 * (1 + u), y - Math.sin(u * 3.14) * (9 - Math.abs(i) * 2) * k, 1, 2, '#FCFCFC'); } ocMer(x + 20 * k, y, k, 80); };      // la falaise de Jokin : la chapelle, les pins, un plongeur
+const ocJokin = (x, y, k) => { hput(mon('jokin'), x, y + 4, k / MK); const h = y + 4 - 64 * k; hput(mon('chapelle'), x - 34 * k, h, k / MK); hput(mon('pincol'), x - 6 * k, h + 2, k / MK * .6); hput(mon('pincol'), x + 9 * k, h + 1, k / MK * .48); hput(mon('case4'), x + 30 * k, h + 1, k / MK * .55); ocMer(x + 20 * k, y, k, 80); };      // la falaise de Jokin : la chapelle, les pins
 const ocSaut = (x, y, k) => { hput(mon('saut1'), x - 33 * k, y + 2, k / MK * 1.1); hput(mon('saut1'), x + 33 * k, y + 2, k / MK, true); px(x - 11 * k, y - 1, 22 * k, 5, '#1C78B8'); ocMer(x, y - 2, k, 20); for (let i = 0; i < 4; i++) { const a = T * .5 + i * 1.6, f = Math.sin(T * 9 + i) > 0 ? 1 : 0, X = x + Math.cos(a) * 34 * k, Y = y - 62 * k + Math.sin(a * 1.4) * 8 * k; px(X - 3, Y - f, 3, 1, '#FCFCFC'); px(X + 1, Y - f, 3, 1, '#FCFCFC'); } };      // deux rochers séparés par un bras de mer, des sternes
 const ocNDame = (x, y, k) => { hput(mon('ndame'), x, y + 1, k / MK); for (const [dx, h, ph] of [[-20, 74, 0], [25, 64, 2]]) { const q = (Math.sin(T * .4 + ph) + 1) / 2, top = y - h * k, cy = top + 9 * k + q * (h - 24) * k, cx = x + dx * k, m = ((T * 3 + ph) | 0) % 2; { const k0 = k; k = k0 * .8; px(cx + 1, top, 1, cy - top, '#F8D800'); px(cx - 1, cy, 4 * k, 5 * k, ph ? '#38B0E0' : '#F05838'); px(cx, cy - 3 * k, 3 * k, 3 * k, '#C89060'); px(cx, cy - 4 * k, 3 * k, 1, '#F8F8F8'); px(cx - 3 * k, cy - (m ? 3 : 0), 3 * k, 1, '#C89060'); px(cx + 4 * k, cy - (m ? 0 : 3), 3 * k, 1, '#C89060'); px(cx - 1, cy + 5 * k, 1, 4 * k, '#343C4C'); px(cx + 3 * k, cy + 5 * k, 1, (m ? 5 : 3) * k, '#343C4C'); k = k0; } } };
 const ocMur = (x, y, k) => { hput(mon('murgrimpe'), x, y, k / MK); const q = (T * .14) % 1, cy = y - 10 * k - (q < .8 ? q / .8 : 1 - (q - .8) / .2) * 26 * k, cx = x - 6 * k + Math.sin(q * 20) * 5 * k; px(cx + 1, y - 45 * k, 1, cy - y + 45 * k, '#FCFCFC'); k *= .8; px(cx, cy, 4 * k, 5 * k, '#F88828'); px(cx + 1, cy - 3 * k, 3 * k, 3 * k, '#A86C48'); px(cx, cy + 5 * k, 1, 4 * k, '#28304C'); px(cx + 3 * k, cy + 5 * k, 1, 4 * k, '#28304C'); };
@@ -5779,7 +5767,7 @@ const ocKaru = (x, y, k) => hput(mon('karuia'), x + Math.sin(T * .3) * 24 * k, y
   S('jokin', [[.08, oc('mais2')], [.22, oc('pincol', .85)], [.62, ocJokin]]);
   S('bone', [[.12, oc('kaori', .8)], [.24, oc('fougere', .8)], [.5, ncBone], [.72, oc('pincol')], [.88, oc('fougere', .9, true)]]);
   S('saut', [[.1, oc('cocot', .9)], [.5, ocSaut], [.9, oc('mais1')]]);
-  S('ouvea', [[.08, oc('cocot')], [.3, oc('pirogue', .95)], [.62, ocVillage('case3', 'mais2')], [.94, oc('cocot', .9)]]);
+  S('ouvea', [[.08, oc('cocot')], [.3, oc('pirogue', .95)], [.62, ocVillage('case3', 'case4')], [.94, oc('cocot', .9)]]);
   S('balade', [[.08, oc('cocot', .9)], [.34, oc('eglise')], [.62, oc('tricoul')], [.7, oc('croton')], [.86, oc('mais1')]]);
   S('poule', [[.5, ocPoule]]);
   S('hieng', [[.38, ocVillage('case1', 'mais3')], [.12, oc('pincol')], [.76, oc('pincol', .85)], [.88, oc('mais2')]]);
@@ -5793,7 +5781,7 @@ const ocKaru = (x, y, k) => hput(mon('karuia'), x + Math.sin(T * .3) * 24 * k, y
   S('teremba', [[.1, oc('flamb')], [.5, ncFort], [.92, oc('niaouli', .95)]]);
   S('col', [[.5, ncCol], [.08, oc('niaouli', .8)], [.92, oc('niaouli', .9, true)]]);
   S('noumea', [[.2, ocPlace], [.52, oc('cathedr', .95)], [.76, ocKaru], [.92, oc('cocot', .9)]]);
-  S('tjibaou', [[.06, oc('pincol', .9)], [.5, ncTjib], [.16, oc('croton')], [.86, oc('case3', .9)], [.95, oc('pincol')]]);
+  S('tjibaou', [[.5, ocTjib], [.05, oc('croton')], [.94, oc('croton')]]);
   S('amedee', [[.1, oc('cocot')], [.5, ncAmedee], [.74, oc('cocot', .8)], [.86, oc('cocot', 1, true)]]); }
 // ======== le grand voyage : à l'horizontale, les calculs libres traversent toutes les régions du tour du monde, bout à bout ; à chaque nouveau calcul on part d'un autre endroit
 for (let q = 0; q < 6; q++) { const E = EARTHW[20 + q] = { frise: [], skies: [], back: EARTHW[q].back, tour: [], rail: [], jeep: [], chutes: [], under: 1 }; for (let j = 0; j < 6; j++) { const i = (q + j) % 6, R = EARTHW[i], d = E.frise.length, n = R.frise.length; E.tour.push([i, d]); for (const k of ['rail', 'jeep']) for (const [a, b] of R[k] || []) E[k].push([a + d, b + d]); for (const c of { 0: [14], 3: [14], 4: [5, 21], 5: [17] }[i] || []) E.chutes.push(c + d);
