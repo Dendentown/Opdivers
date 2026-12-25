@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opdivers DEV</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#5C1808">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Opdivers DEV">
+<style>html, body { margin: 0; height: 100%; background: #0C1220; overflow: hidden; } iframe { display: block; border: 0; width: 100%; height: 100%; }</style>
+</head>
+<body>
+<iframe id="jeu" src="../index.html?dev" allow="autoplay; fullscreen; clipboard-write" title="Opdivers DEV"></iframe>
+<script>
+// la version du développeur a sa propre adresse : elle s'installe à côté de l'application normale
+let ask = null; const f = document.getElementById('jeu'), donne = () => { try { if (ask && f.contentWindow.opInstall) f.contentWindow.opInstall(ask); } catch (e) {} };
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; donne(); });
+f.addEventListener('load', () => { donne(); f.contentWindow.focus(); });
+if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('../sw.js').catch(() => {}));
+</script>
+</body>
+</html>

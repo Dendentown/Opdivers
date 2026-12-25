@@ -1,11 +1,12 @@
 {
+  "id": "./",
   "name": "Opdivers DEV",
   "short_name": "Opdivers DEV",
   "description": "Les opérations sur les nombres relatifs avec un véhicule amphibie sur une droite graduée",
   "lang": "fr",
-  "start_url": "./?dev",
-  "scope": "./",
   "display": "standalone",
+  "start_url": "./",
+  "scope": "./",
   "background_color": "#5C1808",
   "theme_color": "#5C1808",
   "icons": [
@@ -25,6 +26,5 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ],
-  "id": "opdivers-dev"
+  ]
 }
