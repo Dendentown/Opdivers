@@ -225,7 +225,7 @@
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">OpDivers</button>
   <div class="mopt"><button id="m-hz">Horizontal ⇄</button><button id="m-skin" style="display:none">Blindage</button><button id="m-dl">Installer ⤓</button></div>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 25 déc. 2026, 22 h 30<span id="devtag"></span></div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 25 déc. 2026, 20 h 55<span id="devtag"></span></div>
 </div>
 <script>
 "use strict";
@@ -2888,7 +2888,7 @@ const cebSave = () => { try { localStorage.setItem(cebKey(), JSON.stringify(CEB.
 const cebWS = i => { const s = CEB.st.w[i] || (CEB.st.w[i] = { cl: { S: 1 }, pos: 'S', lives: CEBVIES }); if (!cebG(i).N[s.pos]) { s.pos = 'S'; s.cl = { S: 1 }; } return s; };
 const cebPz = (w, id) => cebPzR(w, id);
 const cebVis = (w, id) => { const G = cebG(w); return G.N[id][2] !== 'secret' || !!(cebSecOf(w) && (DEV || cebWS(w).cl[id] || G.P[id].some(p => cebWS(w).cl[p]))); };      // le passage secret n'apparaît qu'une fois la case d'avant réussie ; pour l'ouvrir, on donne des pièces (si on veut)      // le passage secret n'apparaît qu'une fois la case d'avant réussie
-const cebOpen = (w, id) => cebVis(w, id) && (DEV || !!cebWS(w).cl[id] || cebG(w).P[id].some(p => cebWS(w).cl[p])) && (cebG(w).N[id][2] !== 'secret' || !!(CEB.st.paid || {})[w]);
+const cebOpen = (w, id) => cebVis(w, id) && (DEV || ( !!cebWS(w).cl[id] || cebG(w).P[id].some(p => cebWS(w).cl[p])) && (cebG(w).N[id][2] !== 'secret' || !!(CEB.st.paid || {})[w]));      // version du développeur : aucune case fermée, passages secrets compris
 const cebNear = (w, id) => cebVis(w, id) && cebG(w).P[id].some(p => cebWS(w).cl[p]);
 // ---- partie au hasard (une fois tous les mondes finis) : chaque case reçoit un nouveau compte, tiré au sort avec la même difficulté, et vérifié
 function cebSolve(nums, t, maxD) {      // le moins d'opérations pour tomber sur t (règles du jeu : entiers positifs), et une solution
@@ -5496,8 +5496,8 @@ function cebPads() { const src = cs.phase === 'edit' ? cs.toks : (cs.expr || [])
 function cebTick(dt) {
   cebCoinTick(); cebOpsShow();
   if (CEB.view === 'level' && CEB.tLeft > 0 && !CEB.backT && cs.phase === 'edit' && !(CEB.pred && CEB.pred.guess != null)) { CEB.tLeft -= dt; if (CEB.tLeft <= 0) { CEB.tLeft = 0; cebLose('Temps écoulé'); CEB.backT = performance.now() + 2400; } }      // le temps ne compte que pendant qu'on écrit
-  const m = CEB.mv; if (m) { m.t += dt * 175; let seg; while ((seg = m.pts[m.i + 1]) && m.t >= Math.hypot(seg[0] - m.pts[m.i][0], seg[1] - m.pts[m.i][1])) { m.t -= Math.hypot(seg[0] - m.pts[m.i][0], seg[1] - m.pts[m.i][1]); m.i++; }
-    if (m.i >= m.pts.length - 1) { CEB.mv = null; const S = cebWS(CEB.w); S.pos = m.to; cebSave(); if (!S.cl[m.to] || cebG(CEB.w).N[m.to][2] === 'coin' && !cebCoinDone(CEB.w, m.to)) cebPlay(m.to); } }
+  const m = CEB.mv; if (m) { m.t += dt * (DEV ? 700 : 175); let seg; while ((seg = m.pts[m.i + 1]) && m.t >= Math.hypot(seg[0] - m.pts[m.i][0], seg[1] - m.pts[m.i][1])) { m.t -= Math.hypot(seg[0] - m.pts[m.i][0], seg[1] - m.pts[m.i][1]); m.i++; }
+    if (m.i >= m.pts.length - 1) { CEB.mv = null; const S = cebWS(CEB.w); S.pos = m.to; cebSave(); if (DEV && cebG(CEB.w).N[m.to][2] !== 'start' || !S.cl[m.to] || cebG(CEB.w).N[m.to][2] === 'coin' && !cebCoinDone(CEB.w, m.to)) cebPlay(m.to); } }
 }
 // ---- les engins du voyage sur Terre : voiture, 4x4, motoneige et autorail, redessinés à leur vraie taille ; chacun roule sur son terrain
 const mkEng = im => { const s = { w: Math.round(im.w / VB), h: Math.round(im.h / VB), hd: im.c, hf: im.f }; for (const k of ['c', 'f']) { const c = document.createElement('canvas'); c.width = s.w; c.height = s.h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(im[k], 0, 0, s.w, s.h); s[k] = c; } return s; };
@@ -5655,15 +5655,17 @@ function cebClick(e) {
   if (CEB.view === 'world' && cebAll() && x > W - 125 && y > H - 40) { cebNewGame(); return; }
   if (CEB.view === 'world') { for (let i = 0; i < CEBW.length; i++) if (!CEBOFF.includes(i) && (CEB.hz ? !!EARTHW[i] && y > 22 && geoZone(x, y) === i : Math.hypot(x - CEBPOS[i][0], y - CEBPOS[i][1]) < 20)) {
       if (!CEB.st.unl.includes(i)) { if (!CEB.hz && cebGateTap(i)) return; beep(220, .12, .05); return; } CEB.gateAsk = null; CEB.w = i; CEB.mv = null; beep(988, .06, .04, 0, 'triangle'); cebView('path'); return; } return; }
-  if (CEB.mv || y < 22) return; { const b = mapBadge(); if (b && Math.hypot(x - b[0], y - b[1]) < 17) { CEB.cam.free = false; beep(700, .04, .03); return; } }
+  if (y < 22) return; if (DEV && CEB.mv) { cebWS(CEB.w).pos = CEB.mv.to; CEB.mv = null; } if (CEB.mv) return; {      // développeur : toucher une autre case en route change de destination
+    const b = mapBadge(); if (b && Math.hypot(x - b[0], y - b[1]) < 17) { CEB.cam.free = false; beep(700, .04, .03); return; } }
   if (CEB.cam) { x += Math.round(CEB.cam.x); y += Math.round(CEB.cam.y); } const w = CEB.w, S = cebWS(w);
   const G = cebG(w); for (const id in G.N) { if (!cebVis(w, id) || Math.hypot(x - cebP(id)[0], y - cebP(id)[1]) > 17) continue;
     if (G.N[id][2] === 'secret' && !cebOpen(w, id) && cebNear(w, id)) return cebPay(w, id);
     CEB.payAsk = null; if (!cebOpen(w, id)) { beep(220, .12, .05); cebMsg('Pas encore de chemin vers cette case', false); CEB.msgT = performance.now() + 1800; return; }
-    if (id === S.pos) { if (!S.cl[id] || G.N[id][2] === 'coin' && !cebCoinDone(w, id)) cebPlay(id); return; }
+    if (id === S.pos) { if (DEV && G.N[id][2] !== 'start' || !S.cl[id] || G.N[id][2] === 'coin' && !cebCoinDone(w, id)) cebPlay(id); return; }
     // le véhicule suit le chemin, en passant par les cases déjà réussies
-    const prev = { [S.pos]: null }, q = [S.pos], nb = k => [...G.N[k][3], ...G.P[k]].filter(n => cebVis(w, n) && (S.cl[n] || n === id));
+    const prev = { [S.pos]: null }, q = [S.pos], nb = k => [...G.N[k][3], ...G.P[k]].filter(n => cebVis(w, n) && (DEV || S.cl[n] || n === id));
     while (q.length) { const k = q.shift(); if (k === id) break; for (const n of nb(k)) if (!(n in prev)) { prev[n] = k; q.push(n); } }
+    if (DEV && !(id in prev)) prev[id] = S.pos;      // pas de route : on y va tout droit
     if (!(id in prev)) { beep(220, .12, .05); cebMsg('Pas encore de chemin vers cette case', false); CEB.msgT = performance.now() + 1800; return; }
     const pts = [], ids = []; for (let k = id; k; k = prev[k]) { pts.unshift(cebP(k)); ids.unshift(k); }
     CEB.mv = { pts, ids, i: 0, t: 0, to: id }; beep(700, .04, .03); return; }
