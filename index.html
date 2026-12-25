@@ -233,7 +233,7 @@
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">OpDivers</button>
   <div class="mopt"><button id="m-hz">Horizontal ⇄</button><button id="m-prof" title="Trois essais par case, puis la correction">Mode prof</button><button id="m-skin" style="display:none">Blindage</button><button id="m-dl">Installer ⤓</button></div>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 25 déc. 2026, 23 h 05<span id="devtag"></span></div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 25 déc. 2026, 23 h 08<span id="devtag"></span></div>
 </div>
 <script>
 "use strict";
@@ -1957,7 +1957,7 @@ function drawHUD() {
           const opD = !sid && it[6] !== undefined && /^\s*[x\/]\s*$/.test(st) && demoOK(it[6]);
           x = put(st, x, opD && cs.demo && cs.demo.u === it[6] && ((T * 5) | 0) % 2 ? WHITE : c, it[5]);
           if (opD) { hs.push({ x0: x0 - 2 * k, x1: x + 2 * k, y0: y - 2, y1: y + h - 2, op: it[6] }); }      /* plus aucun pointillé dans les calculs */
-          if (g === cx && cs.phase === 'edit' && li === 0) { if (!edX.length) edX.push(x0); edX.push(x); }
+          if (g === cx && cs.phase === 'edit' && li === 0) { if (!edX.length) edX.push(x0); edX.push(x); edX.y0 = y - 3 * k; edX.y1 = y + 10 * k; }
           if (!sid && it[5] && it[6] !== undefined && cs.phase !== 'edit' && fracWhy(it[6], lines)) {      /* plus de pointillés sous les résultats : tout nombre se touche */
             hs.push({ x0, x1: x, y0: y - 5 * k, y1: y + 13 * k, fr: it[6], num: it[8] }); }
           if (sid && cs.phase !== 'edit') { hs.push({ x0, x1: x, y0: y - 2, y1: y + h - 2, sid }); }      /* pas de pointillés sous les résultats d'une suite de × et ÷ */
@@ -6310,7 +6310,7 @@ for (const el of document.querySelectorAll('#pad button')) el.onclick = () => ca
   for (const ev of ['pointerup', 'pointercancel']) gauge.addEventListener(ev, () => { gd = false; });
   scr.addEventListener('pointerdown', e => { sd = { p: along(e), top: scr.scrollTop, q: across(e), left: scr.scrollLeft, mv: 0, e0: e }; scr.setPointerCapture(e.pointerId); });
   const numAt = e => { const r = scr.getBoundingClientRect(), t = turned(), px = (t ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width) * scr.clientWidth, py = (t ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height) * scr.clientHeight;
-    const near = (hs, x, y) => { let best = null, bd = 6; for (const h of hs) { const q = Math.hypot(Math.max(h.x0 - x, 0, x - h.x1), Math.max(h.y0 - y, 0, y - h.y1)); if (q < bd) { bd = q; best = h; } } return best; };
+    const near = (hs, x, y) => { let best = null, bd = 3; for (const h of hs) { const q = Math.hypot(Math.max(h.x0 - x, 0, x - h.x1), Math.max(h.y0 - y, 0, y - h.y1)); if (q < bd) { bd = q; best = h; } } return best; };
     const top = wins[wins.length - 1]; return top ? near(top.hits, px, py) : near(hits, px - (cc.offsetLeft - scr.offsetLeft) + scr.scrollLeft, py + scr.scrollTop); };
   scr.addEventListener('pointermove', e => { const h = calc && e.pointerType === 'mouse' && !(sd && sd.mv >= 5) ? numAt(e) : null; hovSid = h ? h.sid : null; scr.style.cursor = h ? 'pointer' : ''; });
   scr.addEventListener('pointerleave', () => { hovSid = null; });
@@ -6318,10 +6318,11 @@ for (const el of document.querySelectorAll('#pad button')) el.onclick = () => ca
   for (const ev of ['pointerup', 'pointercancel']) scr.addEventListener(ev, e => { const d = sd; sd = null; if (!d || d.mv >= 5 || ev !== 'pointerup' || !calc) return;
     // simple toucher sur un nombre venu d'un crochet : on ouvre la page du calcul qui l'a donné ; ailleurs : retour
     const r = scr.getBoundingClientRect(), t = turned(), px = (t ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width) * scr.clientWidth, py = (t ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height) * scr.clientHeight;
-    const near = (hs, x, y) => { let best = null, bd = 14; for (const h of hs) { const q = Math.hypot(Math.max(h.x0 - x, 0, x - h.x1), Math.max(h.y0 - y, 0, y - h.y1)); if (q < bd) { bd = q; best = h; } } return best; };
-    if (cs.phase === 'edit') { if (!cs.toks.length || edX.length < 2) return; const x = px - (cc.offsetLeft - scr.offsetLeft) + scr.scrollLeft; let c = 0;
-      for (let i = 0; i < cs.toks.length; i++) if (x > (edX[i] + edX[i + 1]) / 2) c = i + 1;
-      const tk = cs.toks[c - 1]; if (tk && tk.t === 'n' && !tk.edit && Number.isInteger(tk.v) && Math.abs(tk.v) < 1000) { tk.s = String(Math.abs(tk.v)); tk.neg = tk.v < 0; tk.edit = true; delete tk.v; }      // le nombre juste avant la barre redevient modifiable
+    const near = (hs, x, y) => { let best = null, bd = 3; for (const h of hs) { const q = Math.hypot(Math.max(h.x0 - x, 0, x - h.x1), Math.max(h.y0 - y, 0, y - h.y1)); if (q < bd) { bd = q; best = h; } } return best; };
+    if (cs.phase === 'edit') { if (!cs.toks.length || edX.length < 2) return; const x = px - (cc.offsetLeft - scr.offsetLeft) + scr.scrollLeft, yy = py - (cc.offsetTop - scr.offsetTop) + scr.scrollTop; let c = cs.toks.length, sur = -1;
+      if (yy >= edX.y0 - 3 && yy <= edX.y1 + 3) for (let i = 0; i < cs.toks.length; i++) if (x >= edX[i] - 1 && x < edX[i + 1]) { sur = i; c = i + 1; }
+      const tk = cs.toks[sur]; if (sur < 0 && cs.caret == null) return;      // à côté : aucun nombre n'est choisi, la barre d'écriture revient seulement au bout
+      if (tk && tk.t === 'n' && !tk.edit && Number.isInteger(tk.v) && Math.abs(tk.v) < 1000) { tk.s = String(Math.abs(tk.v)); tk.neg = tk.v < 0; tk.edit = true; delete tk.v; }      // seul le nombre touché redevient modifiable
       cs.caret = c >= cs.toks.length ? null : c; caretT = T; beep(1000, .03, .03); return; }
     const top = wins[wins.length - 1], best = top ? near(top.hits, px, py) : near(hits, px - (cc.offsetLeft - scr.offsetLeft) + scr.scrollLeft, py + scr.scrollTop);
     if (best && best.fr !== undefined) { cs.fracView = best.fr; const nm = best.num;      /* une fraction touchée : la fenêtre de sa réduction s'ouvre, et tout ce qu'elle représente clignote sur les autres lignes ; fermer la fenêtre n'arrête pas le clignotement */
