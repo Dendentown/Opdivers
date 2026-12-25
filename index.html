@@ -185,7 +185,7 @@
   <button class="wide" id="m-calc">Calculatrice</button>
   <button class="wide" id="m-ceb">OpDivers</button>
   <div class="mopt"><button id="m-hz">Horizontal ⇄</button><button id="m-skin" style="display:none">Blindage</button><button id="m-dl">Installer ⤓</button></div>
-  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 25 déc. 2026, 22 h 00<span id="devtag"></span></div>
+  <div style="font-size:10px;opacity:.6;text-align:center;padding-top:4px">version du 25 déc. 2026, 23 h 00<span id="devtag"></span></div>
 </div>
 <script>
 "use strict";
@@ -769,7 +769,7 @@ function text(str, x, y, col, sc = 1, outline = true) {
   glyphs(str, x, y, col, sc);
 }
 const tw = (s, sc = 1) => s.length * 6 * sc - sc;
-const fmt = n => HZON() && n >= 0 ? String(n) : n > 0 ? '(+' + n + ')' : n < 0 ? '(-' + (-n) + ')' : '0';      // à l'horizontale, que des nombres positifs : ni signe ni parenthèses
+const fmt = n => POSI() && n >= 0 ? String(n) : n > 0 ? '(+' + n + ')' : n < 0 ? '(-' + (-n) + ')' : '0';      // à l'horizontale, que des nombres positifs : ni signe ni parenthèses
 
 /* ---------- son ---------- */
 let ac = null, mute = false;
@@ -848,10 +848,10 @@ const lab = v => Number.isInteger(v) ? String(v) : (v < 0 ? '-' : '') + String(M
 const jumpy = () => mode === 'prod' || mode === 'quot';
 function fmtD(q) {            // nombre relatif, éventuellement décimal (virgule, « ... » si la division ne tombe pas juste)
   if (!isFinite(q)) return '?'; if (q === 0) return '0';
-  { const f = frac(q); if (f) return HZON() && q > 0 ? f[0] + '\\' + f[1] : '(' + (q > 0 ? '+' : '-') + Math.abs(f[0]) + '\\' + f[1] + ')'; }
+  { const f = frac(q); if (f) return POSI() && q > 0 ? f[0] + '\\' + f[1] : '(' + (q > 0 ? '+' : '-') + Math.abs(f[0]) + '\\' + f[1] + ')'; }
   const m = Math.abs(q), exact = Math.abs(m * 100 - Math.round(m * 100)) < 1e-7;
   const t = String(exact ? Math.round(m * 100) / 100 : Math.floor(m * 100) / 100).replace('.', ',') + (exact ? '' : '...');
-  return HZON() && q > 0 ? t : '(' + (q > 0 ? '+' : '-') + t + ')';
+  return POSI() && q > 0 ? t : '(' + (q > 0 ? '+' : '-') + t + ')';
 }
 const SPEEDS = [.45, .75, 1.2, 2, 3.5]; let spd = 1;   // vitesse de l'animation : lente, normale, rapide
 let calc = false, autoZ = false, stick = true;
@@ -1657,7 +1657,7 @@ const zsc = () => VB * Math.max(.45, 1 - .11 * Math.max(0, Math.log2(10 / U)));
 const vHide = () => zi >= 4;
 function dimg(im, cxp, cyp) { if (vHide()) return; const z = zsc(), w = Math.max(1, Math.round(im.width * z)), h = Math.max(1, Math.round(im.height * z)); ctx.drawImage(im, Math.round(cxp - w / 2), Math.round(cyp - h / 2), w, h); }
 let sdX = null, sdV = 0, scanPY = 0, antX = 0, antY = 0, antT = -9;      /* bout de l'antenne du drone de crochet : la bulle en part et y revient toujours */
-const sgP = n => HZON() && n >= 0 ? String(n) : '(' + (n < 0 ? '-' : '+') + Math.abs(n) + ')';      // inscription à côté d'un drone : toujours le nombre avec son signe, entre parenthèses      // position lissée du drone (ou de la bulle) d'un crochet : il glisse d'un point à l'autre, jamais de saut
+const sgP = n => POSI() && n >= 0 ? String(n) : '(' + (n < 0 ? '-' : '+') + Math.abs(n) + ')';      // inscription à côté d'un drone : toujours le nombre avec son signe, entre parenthèses      // position lissée du drone (ou de la bulle) d'un crochet : il glisse d'un point à l'autre, jamais de saut
 const bubAt = (bx, by) => { for (let i = 0; i < 2; i++) { const rr = 2 + ((T * 10 + i * 3) % 6); ctx.globalAlpha = 1 - (rr - 2) / 7; ring(bx, by, rr, i ? WHITE : BUB); } ctx.globalAlpha = 1; disc(bx, by, 2, BLACK); ctx.fillStyle = BUB; ctx.fillRect(bx - 1, by - 1, 3, 3); ctx.fillStyle = WHITE; ctx.fillRect(bx - 1, by - 1, 1, 1); };      // la petite bulle d'un drone de crochet
 let scanK = 0, scanX = 0, scanDir = 1, scanF = 0, scanFX = 0, scanFY = 0, scanPX = 0, scanFront = null;      // drone d'un scanner pendant une multiplication ou une division : il se place au bout de la flèche qu'il construit ou qu'il réduit
 function drawVehicle() { VSKD = 1; try { drawVehicle0(); } finally { VSKD = 0; } }
@@ -1795,7 +1795,7 @@ function drawHUD() {
     const cur = ' ', GREY = '#6CA878', sc0 = document.getElementById('scr');
     const txt = (k, act) => k.imp && (k.t === '(' || k.t === ')') ? '' /* crochet ajouté autour d'une opération d'une suite : il ne s'écrit pas */ : k.t === 'o' ? ' ' + (k.o === '/' ? '/' : k.o) + ' ' : k.t === '(' ? '[' : k.t === ')' ? ']'
       : k.edit ? (k.s === '' ? (k.neg ? '(-' + (act ? cur : ' ') + ')' : (act ? cur : ' ')) : fmt((k.neg ? -1 : 1) * parseInt(k.s, 10))) : fmtF(k.v);
-    const fmtF = v => { const f = frac(v); return f ? (HZON() && v > 0 ? '\u0001'.repeat(fracCells(f)) : '(' + (v > 0 ? '+' : '-') + '\u0001'.repeat(fracCells(f)) + ')') : fmtD(v); };      // une fraction occupe quelques cases, dessinées ensuite comme une petite fraction (numérateur sur dénominateur)
+    const fmtF = v => { const f = frac(v); return f ? (POSI() && v > 0 ? '\u0001'.repeat(fracCells(f)) : '(' + (v > 0 ? '+' : '-') + '\u0001'.repeat(fracCells(f)) + ')') : fmtD(v); };      // une fraction occupe quelques cases, dessinées ensuite comme une petite fraction (numérateur sur dénominateur)
     // La page de calcul reste affichée. Chaque sous-programme (scanner en cours, ou page rouverte d'un toucher sur son nombre)
     // s'ouvre par-dessus dans une petite fenêtre à sa couleur ; un sous-programme dans un sous-programme = une fenêtre sur la fenêtre.
     const lastRow = cs.hist.length && rowHidden(cs.hist[cs.hist.length - 1]) ? cs.hist[cs.hist.length - 2] : cs.hist[cs.hist.length - 1];
@@ -2615,7 +2615,7 @@ const cebSecOf = w => CEB.hz ? 'X' : CEBW[w].sec;      // à l'horizontale, chaq
 const cebName = w => CEB.hz ? EARTHW[w].name : CEBW[w].name, cebVehOf = w => CEB.hz ? EARTHW[w].veh : CEBW[w].veh;
 const DEV = /[?&]dev\b/.test(location.search); if (DEV) document.getElementById('devtag').textContent = ' · DEV';      // la version du développeur (adresse terminée par ?dev) : tout est ouvert, et la sauvegarde est à part
 const cebKey = () => (CEB.hz ? 'opdivers.cem2' : CEBK) + (DEV ? '.dev' : '');
-function cebLoad() { let st = null; try { st = JSON.parse(localStorage.getItem(cebKey()) || 'null'); } catch (e) {} if (!st || !st.unl) st = { unl: [cebOrd()[0]], done: {}, w: {} }; if (DEV) for (let i = 0; i < (CEB.hz ? 6 : CEBW.length); i++) if (!st.unl.includes(i)) st.unl.push(i); CEB.st = st; if (!CEB.st.unl.includes(CEB.w)) CEB.w = cebOrd()[0]; }
+function cebLoad() { let st = null; try { st = JSON.parse(localStorage.getItem(cebKey()) || 'null'); } catch (e) {} if (!st || !st.unl) st = { unl: [cebOrd()[0]], done: {}, w: {} }; if (DEV) for (let i = 0; i < (CEB.hz ? 6 : CEBW.length); i++) if (!st.unl.includes(i)) st.unl.push(i); CEB.st = st; CEB.pick = !st.nv; if (!CEB.st.unl.includes(CEB.w)) CEB.w = cebOrd()[0]; }
 let EMAPC = null;
 function cemMapImg() { if (EMAPC) return EMAPC; const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), m = (cx, cy) => (EMASK[cy] || '')[cx] === '#' ? 1 : 0;
   const lv = (x, y) => { const fx = x / 6 - .5, fy = (y - EY0) / 6 - .5, x0 = Math.floor(fx), y0 = Math.floor(fy), a = fx - x0, b = fy - y0; return m(x0, y0) * (1 - a) * (1 - b) + m(x0 + 1, y0) * a * (1 - b) + m(x0, y0 + 1) * (1 - a) * b + m(x0 + 1, y0 + 1) * a * b + (fbm(x * .11, y * .11) - .5) * .5; };
@@ -2630,16 +2630,8 @@ function cemMapImg() { if (EMAPC) return EMAPC; const c = document.createElement
   for (let i = 0; i < 40; i++) { const x = 6 + ((hsh(i * 3.3) * (W - 12)) | 0), y = 30 + ((hsh(i * 5.9) * (H - 40)) | 0); if (lv(x, y) < .25) { g.fillStyle = '#5C94F0'; g.fillRect(x, y, 3, 1); g.fillRect(x + 1, y - 1, 1, 1); } }      // des vagues
   return EMAPC = c; }
 // calculs à prédire et zones aux pièces sans nombres négatifs
-function cebPredGenH(dif, seed) { let s = seed >>> 0 || 1; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }, ri = (a, b) => a + ((r() * (b - a + 1)) | 0), N = v => ({ t: 'n', v }), O = o => ({ t: 'o', o });
-  for (let tr = 0; tr < 3000; tr++) { let toks, val, ok = true;
-    if (dif <= 2) { const a = ri(2, 12), b = ri(1, 9), m = r() < .5; val = m ? a - b : a + b; toks = [N(a), O(m ? '-' : '+'), N(b)]; }
-    else if (dif <= 4) { const a = ri(3, 14), b = ri(1, 9), c = ri(1, 9), m1 = r() < .5, m2 = r() < .5, p = m1 ? a - b : a + b; val = m2 ? p - c : p + c; ok = p >= 0; toks = [N(a), O(m1 ? '-' : '+'), N(b), O(m2 ? '-' : '+'), N(c)]; }
-    else if (dif <= 6) { const a = ri(2, 5), b = ri(2, 4), c = ri(1, 9), m = r() < .5; if (r() < .5) { val = m ? a * b - c : a * b + c; toks = [N(a), O('x'), N(b), O(m ? '-' : '+'), N(c)]; } else { const d = ri(8, 20); val = m ? d - a * b : d + a * b; toks = [N(d), O(m ? '-' : '+'), N(a), O('x'), N(b)]; } }
-    else { const a = ri(2, 9), b = ri(1, 6), d = ri(2, 3), c = ri(1, 8), m = r() < .5, m2 = r() < .5, p = m ? a - b : a + b; ok = p > 0; val = m2 ? p * d - c : p * d + c; toks = [{ t: '(' }, N(a), O(m ? '-' : '+'), N(b), { t: ')' }, O('x'), N(d), O(m2 ? '-' : '+'), N(c)]; }
-    if (ok && val >= 0 && val <= 22 && !(val === 0 && r() < .8)) return { toks, val }; }
-  return { toks: [N(7), O('+'), N(5)], val: 12 }; }
-function cebCoinGenH(dif, seed) { let s = seed >>> 0 || 1; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }, ri = (a, b) => a + ((r() * (b - a + 1)) | 0);
-  const n = Math.min(10, 2 + dif), span = dif <= 2 ? 22 : 44, gap = dif <= 2 ? 2 : 3, dmin = Math.min(9, 1 + dif);
+function cebCoinGenH(dif, seed, vert) { let s = seed >>> 0 || 1; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }, ri = (a, b) => a + ((r() * (b - a + 1)) | 0);
+  const n = Math.min(10, 2 + dif), span = vert ? (dif <= 2 ? 16 : 24) : dif <= 2 ? 22 : 44, gap = dif <= 2 || vert ? 2 : 3, dmin = Math.min(9, 1 + dif);
   for (let tr = 0; tr < 5000; tr++) { const vs = [0]; let ok = true;
     for (let k = 0; k <= n && ok; k++) { let v, t = 0; do { v = vs[vs.length - 1] + ri(dmin, span) * (r() < .5 ? -1 : 1); } while (++t < 60 && (v < 1 || v > span || vs.some(q => Math.abs(q - v) < gap))); if (t >= 60) ok = false; else vs.push(v); }
     if (ok) return { coins: vs.slice(1, n + 1), arr: vs[n + 1] }; }
@@ -2722,7 +2714,7 @@ for (let i = CEBW.length; i < 15; i++) CEBW.push({ main: CEBW[1].main });
 const SOLW = [['TERRE', 'boat', 'L14'], ['MARS', 'rover', 'L13'], ['VENUS', 'rover', null], ['NEPTUNE', 'boat', 'L6'], ['URANUS', 'snow', 'L9'], ['SOLEIL', 'drill', 'X'], ['TRITON', 'rover', 'X'], ['MERCURE', 'rover', null], ['SATURNE', 'heli', 'L11'], ['MIRANDA', 'rover', 'X'], ['JUPITER', 'heli', 'L12'], ['TITAN', 'boat', 'X'], ['IO', 'rover', 'X'], ['PHOBOS', 'rover', 'X'], ['LUNE', 'rover', 'X']], solApply = () => SOLW.forEach(([n, v, sc], i) => { CEBW[i] = { name: n, veh: v, main: (CEBW[i] && CEBW[i].main) || CEBW[1].main, sec: sc }; }); solApply();      /* chaque planète qui a une lune l'ouvre par son passage secret ; sur les lunes et sur le Soleil, le passage cache un trésor ; Vénus et Mercure n'ont pas de lune : pas de passage, mais un péage pour repartir */
 const CEBMOON = [[6, 3], [9, 4], [11, 8], [12, 10], [13, 1], [14, 0]], CEBGATE = [2, 7];      // [lune, planète] ; les mondes qu'on ne quitte qu'en payant
 const CEBOFF = [], CEBORD = [3, 4, 8, 10, 1, 0, 2, 7, 5], cebOrd = () => CEB.hz ? [0, 1, 2, 3, 4, 5] : CEBORD;      // l'ordre du voyage : Lagonia, Sablia, Zephyria, Aqualis, Selenia, Astralis, puis l'étoile
-const CG = '#58F898', CEBK = 'opdivers.ceb3', CEBVIES = 5, CEBTIME = [65, 70, 60, 90, 85, 55, 90, 55, 80, 85, 75, 80, 75, 70, 65];
+const CG = '#58F898', CEBK = 'opdivers.ceb3', CEBVIES = 5;
 const CEBTH = [['#1C6CD0', '#3C8CF0', '#A8D8F8'], ['#08307C', '#14489C', '#3CBCFC'], ['#5C3418', '#7C4C2C', '#C89C6C'], ['#5CACF0', '#8CC8F8', '#FCFCFC'], ['#06061C', '#14143C', '#FCFCFC'], ['#300808', '#601810', '#F87800'], ['#06283C', '#0C4458', '#58D8B8'], ['#240838', '#401860', '#F8B8F8']];
 const CEBNAME = 'OPDIVERS', CEBPOS = [[40, 214], [104, 232], [168, 212], [238, 178], [204, 116], [130, 92], [42, 140], [254, 62]], CEBLINK = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]], CEBSEC = { L6: 6, L9: 9, L11: 11, L12: 12, L13: 13, L14: 14 }, CEBSECL = [[1, 6, 'S1'], [4, 7, 'S2'], [2, 4, 'W5'], [0, 8, 'L1'], [3, 9, 'L2'], [5, 10, 'L3']];
 // les cases d'un monde : [x, y, genre, cases suivantes]
@@ -2772,59 +2764,111 @@ const cebVis = (w, id) => { const G = cebG(w); return G.N[id][2] !== 'secret' ||
 const cebOpen = (w, id) => cebVis(w, id) && (DEV || !!cebWS(w).cl[id] || cebG(w).P[id].some(p => cebWS(w).cl[p])) && (cebG(w).N[id][2] !== 'secret' || !!(CEB.st.paid || {})[w]);
 const cebNear = (w, id) => cebVis(w, id) && cebG(w).P[id].some(p => cebWS(w).cl[p]);
 // ---- partie au hasard (une fois tous les mondes finis) : chaque case reçoit un nouveau compte, tiré au sort avec la même difficulté, et vérifié
-const CEBDH = [[[1, 1, 1, 2, 2, 2, 2]], [[2, 2, 3, 3, 3, 3, 3]], [[3, 3, 4, 4, 4, 4, 4]], [[4, 4, 5, 5, 5, 6, 6]], [[5, 6, 6, 6, 7, 7, 7]], [[6, 7, 7, 7, 8, 8, 8]]], CEBTIMEH = [90, 80, 75, 70, 60, 55];      // « Cap sur le monde » garde sa progression
-const CEBD = (() => { const L = [[1, 1, 1, 2, 2, 2, 2], [2, 2, 3, 3, 3, 3, 3], [2, 3, 3, 4, 4, 4, 4], [3, 3, 4, 4, 4, 5, 5], [4, 4, 5, 5, 5, 6, 6], [4, 5, 5, 6, 6, 7, 7], [5, 6, 6, 6, 7, 7, 7], [6, 7, 7, 7, 8, 8, 8], [6, 7, 7, 8, 8, 8, 8]], D = []; CEBORD.forEach((w, j) => { D[w] = [L[j]]; }); CEBMOON.forEach(([m, p]) => { D[m] = D[p]; }); return D; })();      // de plus en plus difficile de Neptune au Soleil
-const S10 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], SM = S10.concat(S10), BIG = [25, 50, 75, 100];
-// difficulté : [plaques, réserve, nombre visé min, max, nombres d'opérations permis, opérations exigées, opérations interdites]
-const CEBDIF = { 1: [3, S10, 4, 20, [1, 2], '', 'x/'], 2: [4, S10, 8, 40, [2], 'x', ''], 3: [4, SM, 20, 99, [2, 3], 'x', ''], 4: [5, SM.concat([25, 50]), 30, 100, [3], '', ''],
-  5: [5, SM.concat(BIG), 30, 100, [3], '/', ''], 6: [6, SM.concat(BIG), 40, 100, [3], '', ''], 7: [6, SM, 40, 100, [4], '', ''], 8: [6, SM.concat(BIG), 50, 100, [4, 5], '', ''] };
 function cebSolve(nums, t, maxD) {      // le moins d'opérations pour tomber sur t (règles du jeu : entiers positifs), et une solution
   const go = (ns, d) => { for (const q of ns) if (q[0] === t) return q[1]; if (!d || ns.length < 2) return null;
     for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) { let [a, ea] = ns[i], [b, eb] = ns[j]; if (a < b) [a, b, ea, eb] = [b, a, eb, ea];
       const rest = ns.filter((_, k) => k !== i && k !== j), C = [[a + b, ['+', ea, eb]]]; if (b > 1) C.push([a * b, ['x', ea, eb]]); if (a > b) C.push([a - b, ['-', ea, eb]]); if (b > 1 && a % b === 0) C.push([a / b, ['/', ea, eb]]);
       for (const c of C) { const r = go(rest.concat([c]), d - 1); if (r) return r; } } return null; };
   for (let d = 0; d <= maxD; d++) { const e = go(nums.map(n => [n, n]), d); if (e) return [d, e]; } return null; }
-const opsOf = e => typeof e === 'number' ? '' : e[0] + opsOf(e[1]) + opsOf(e[2]);
 function cebSolveR(nums, t, maxD) {      // la même recherche, sur les relatifs : a − b et b − a, divisions exactes ; renvoie [nombre d'opérations, solution] ou null
   const go = (ns, d) => { for (const q of ns) if (q[0] === t) return q[1]; if (!d || ns.length < 2) return null;
     for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) { const [a, ea] = ns[i], [b, eb] = ns[j], rest = ns.filter((_, k) => k !== i && k !== j), C = [[a + b, ['+', ea, eb]], [a * b, ['x', ea, eb]], [a - b, ['-', ea, eb]], [b - a, ['-', eb, ea]]];
       if (b && a % b === 0) C.push([a / b, ['/', ea, eb]]); if (a && b % a === 0) C.push([b / a, ['/', eb, ea]]);
       for (const c of C) { const r = go(rest.concat([c]), d - 1); if (r) return r; } } return null; };
   for (let d = 0; d <= maxD; d++) { const e = go(nums.map(n => [n, n]), d); if (e) return [d, e]; } return null; }
-// [combien de nombres, de combien à combien, opérations de la solution, nombre visé au plus (en valeur absolue), un grand nombre en plus ?]
-const CEBDIFR = [null, [4, 9, 2, 15, 0], [4, 9, 3, 20, 0], [5, 9, 3, 25, 0], [5, 10, 3, 30, 1], [5, 10, 3, 40, 1], [6, 10, 3, 50, 1], [6, 12, 4, 60, 1], [6, 12, 4, 80, 2], [6, 12, 4, 99, 2]];
-function cebGenR(dif, seed) {      // un compte est bon sur les relatifs, assez difficile : le nombre visé ne s'obtient pas en moins d'opérations que prévu
-  let s = seed >>> 0 || 1; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }, ri = (a, b) => a + ((r() * (b - a + 1)) | 0), nz = m => { let v = 0; while (!v) v = ri(-m, m); return v; };
-  const [k, m, nops, tmax, big] = CEBDIFR[Math.max(1, Math.min(9, dif))];
-  for (let tr = 0; tr < 1500; tr++) { const nums = []; while (nums.length < k - big) { const v = nz(m); if (!nums.includes(v)) nums.push(v); } while (nums.length < k) { const v = (r() < .5 ? -1 : 1) * [15, 20, 25, 50][ri(0, 3)]; if (!nums.includes(v)) nums.push(v); }
-    if (!nums.some(v => v < 0) || nums.every(v => v < 0)) continue;
-    let pool = nums.slice(), ops = '';      // un calcul tiré au hasard avec nops opérations : son résultat sera le nombre visé
-    for (let i = pool.length - 1; i > 0; i--) { const j = ri(0, i); [pool[i], pool[j]] = [pool[j], pool[i]]; } pool = pool.slice(0, nops + 1);
-    let ok = true; while (pool.length > 1) { const a = pool.shift(), b = pool.shift(), o = ['+', '-', 'x', '-', '+', 'x', '/'][ri(0, 6)]; let v;
-      if (o === '/') { if (!b || a % b) { ok = false; break; } v = a / b; } else v = o === '+' ? a + b : o === '-' ? a - b : a * b; ops += o; pool.splice(ri(0, pool.length), 0, v); }
-    if (!ok) continue; const t = pool[0]; if (!t || Math.abs(t) > tmax || nums.includes(t) || Math.abs(t) < 4) continue; if (dif >= 3 && !ops.includes('x')) continue;
-    if (cebSolveR(nums, t, Math.min(nops - 1, 2))) continue;      // trop facile : on l'atteint plus vite
-    return [t, nums.sort((a, b) => a - b), '', nops]; }
-  return [-7, [-3, 2, 4, 5], '', 2]; }
-function cebPzRel(w, id) { const key = 'R' + w + id, st = CEB.st; st.pz = st.pz || {}; if (st.pz[key]) return st.pz[key];
-  const G = cebG(w), dE = Math.max(2, G.dep.E || 6), dif = CEBD[w][0][Math.max(0, Math.min(6, Math.round(((G.dep[id] || 1) - 1) * 6 / (dE - 1))))] + 1;
-  const pz = cebGenR(dif, (st.seed || 4242) * 257 + w * 389 + id.charCodeAt(0) * 23 + id.length); st.pz[key] = pz; cebSave(); return pz; }
 const cebIsCalc = (w, id) => { const k = cebG(w).N[id][2]; return CEB.hz ? k === 'pred' : k !== 'pred' && k !== 'coin' && k !== 'start'; };      // à l'horizontale : seul le cœur est un calcul ; à la verticale, toutes les cases sauf le cœur et les pièces
-function cebGen(dif, seed) {
-  let s = seed >>> 0 || 1; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-  const [k, pool, lo, hi, nops, need, forb] = CEBDIF[dif];
-  for (let tr = 0; tr < 5000; tr++) { const p = pool.slice(); for (let i = p.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [p[i], p[j]] = [p[j], p[i]]; }
-    const nums = p.slice(0, k).sort((a, b) => a - b), t = lo + ((r() * (hi - lo + 1)) | 0); if (nums.includes(t)) continue;
-    const sv = cebSolve(nums, t, Math.max(...nums.length ? nops : [5])); if (!sv || !nops.includes(sv[0])) continue;
-    const o = opsOf(sv[1]); if ([...need].some(c => !o.includes(c)) || [...forb].some(c => o.includes(c))) continue;
-    return [t, nums, '', sv[0]]; }
+// ======== les quatre niveaux de difficulté : ce que l'on sait faire change d'un niveau à l'autre ; dans un niveau, tout monte peu à peu, de la première case du premier monde à la dernière du dernier
+// niveau 1 : nombres positifs, les quatre opérations, une ou deux paires de parenthèses (jamais de priorité à deviner, jamais de négatif)
+// niveau 2 : priorités ; relatifs avec + et − seulement (× et ÷ restent entre positifs) — niveau 3 : × et ÷ de relatifs — niveau 4 : tout, en calculs longs et emboîtés
+// à l'horizontale il n'y a que des positifs : les niveaux 2 à 4 jouent sur les priorités, la longueur et l'emboîtement
+const cebNv = () => (CEB.st && CEB.st.nv) || (CEB.hz ? 1 : 2);
+const POSI = () => HZON() || (CEB.on && CEB.view === 'level' && cebNv() === 1);      // écriture sans signe : 3 et non (+3)
+function cebPv(w, id) {      // où en est-on dans le voyage ? de 0 (début) à 1 (fin) ; chaque monde commence un peu avant la fin du précédent
+  const O = cebOrd(), G = cebG(w), dE = Math.max(2, G.dep.E || 6), f = Math.max(0, Math.min(1, ((G.dep[id] || 1) - 1) / (dE - 1))); let j = O.indexOf(w); if (j < 0) { const m = CEBMOON.find(q => q[0] === w); j = m ? O.indexOf(m[1]) : O.length >> 1; }
+  const k = G.N[id][2], add = { short: .13, secret: .1, bonus: .06, pred: .05, end: .05, trapT: -.05 }[k] || 0;      // un raccourci saute une étape ; le chronomètre est déjà une difficulté, son calcul est donc un peu plus simple
+  return Math.max(0, Math.min(1, (j + f * 1.5) / (O.length + .5) + add)); }
+// les nombres : a petit, f facteur, F grand facteur, A de 10 à 20, B de 21 à 50, D à diviser ; r, R, s, M : les mêmes avec un signe
+const NVN = { a: [2, 9], f: [2, 5], F: [3, 9], A: [10, 20], B: [21, 50], D: [12, 72], r: [2, 9, 1], R: [10, 20, 1], s: [2, 6, 1], M: [12, 60, 1] };
+const NVP = [      // niveaux 1 à 4 avec des positifs : dix marches, plusieurs formes par marche
+  [['A - a + a', 'a + A - a', 'A + a - A'], ['F x f - A', 'A + A - B', 'B - A - a'], ['D / f + a', 'F x F - B', 'D / f - a'], ['A - ( a + a )', '( A - a ) x f', '( a + A ) / f'], ['B - ( F x f )', '( D / f ) + ( D / f )', '( a + a ) x f - A'],
+    ['( F x f ) - ( F x f )', '( a + A ) / f + a', 'B - ( D / f ) - A'], ['D / ( A - a )', 'B - ( F x F ) + a', '( B - A ) / f + a'], ['( F x F - A ) / f', 'D / ( a + a ) + a', '( A - a ) x ( A - A )'], ['( a + a ) x f - ( F x f )', '( B + A ) / ( a - f )', 'D / f - ( A - a )'], ['( D / f ) x f - ( F x f )', '( F x F ) - ( D / f ) - A', '( a + a ) x ( a - f ) - B']],
+  [['a + F x f - A', 'F x f - A + a', 'B - F x f'], ['a + D / f', 'A - D / f', 'B - f x F + a'], ['F x f - F x f', 'F x f + D / f - A', 'D / f + D / f'], ['( a + a ) x f - a', 'B - f x ( a + a )', '( A - a ) x f - a'], ['A - ( a + F ) / f', 'D / ( a - f ) + a', 'B - F x f - D / f'],
+    ['( a + F x f ) / f', 'F x f - ( A - a ) + a', 'A + D / ( a + a ) - a'], ['( a + a ) x ( a - f ) - A', '( B - F x f ) x f', 'F x f - D / ( a - f )'], ['( D - F x f ) / f + a', 'B - f x ( A - a ) + a', '( a + a ) x f - F x f'], ['D / f - ( A - F x f )', '( a + a ) x f - ( A - a )', 'B - ( a + F x f ) / f'], ['( B - f x ( a + a ) ) / f', 'D / ( A - f x f ) + F x f', '( F x F - B ) x f - a']],
+  [['F x f - F x f', '( a + a ) x f - A', 'D / f + F x f - A'], ['B - f x ( a + a )', '( a + F x f ) / f', 'D / ( a - f ) + a'], ['( B - F x f ) x f', 'B - F x f - D / f', 'A - ( a + F ) / f + a'], ['( a + a ) x ( a - f ) - A', 'F x f - D / ( a - f )', '( D - F x f ) / f + a'], ['B - ( a + F x f ) / f', '( a + a ) x f - F x f + a', 'D / f + ( A - a ) x f - B'],
+    ['D / ( A - f x f )', '( a + a ) x f - ( F x f - a )', 'F x f - ( B - F x f )'], ['( B - f x ( a + a ) ) / f', 'D / ( a - f ) - ( A - a )', '( F x F - B ) x f - a'], ['A - ( B - f x ( a + a ) )', '( a + F x f ) / ( a - f )', '( D / f - a ) x f - A'], ['f x ( A - f x f ) - F', 'B - ( D / f + a ) x f', '( A - a ) x ( a - f ) - F x f'], ['( B - f x ( A - a ) ) / f + a', 'D / ( A - ( a + a ) ) + F x f', 'f x ( B - F x f ) - ( A - a )']],
+  [['( a + a ) x f - F x f', '( a + F x f ) / f - a', 'B - f x ( a + a ) - a'], ['D / ( a - f ) + F x f - A', '( B - F x f ) x f - a', 'A - ( a + F ) / f + F'], ['D / ( A - f x f )', '( D - F x f ) / f + a', 'B - ( a + F x f ) / f'], ['A - ( B - f x ( a + a ) )', '( a + F x f ) / ( a - f )', 'F x f - ( B - F x f ) - a'], ['( B - f x ( a + a ) ) / f', '( A - a ) x ( a - f ) - F x f', 'D / ( a - f ) - ( A - F x f )'],
+    ['f x ( A - f x f ) - F', 'D / ( A - ( a + a ) ) + F', 'B - ( D / f + a ) x f'], ['( B - f x ( A - a ) ) / f + a', 'B - ( A - ( a - f ) x f )', 'f x ( B - F x f ) - ( A - a )'], ['( F x f - ( A - a ) ) / f + D / f', 'D / ( A - f x ( a - f ) ) - a', 'B - f x ( A - ( a + a ) )'], ['( D - f x ( a + a ) ) / ( a - f )', 'f x ( B - f x ( a + a ) ) - A', '( ( A - a ) x f - a ) / f + F'], ['B - ( D / ( a - f ) - ( A - a ) ) x f', '( f x ( A - a ) - ( A - f ) ) / f', 'D / ( A - ( B - F x f ) ) + a x f']]];
+const NVR = [null,      // niveaux 2 à 4 avec des relatifs
+  [['r + r', 'r + r + r', 'a - A'], ['r - r', 'a - r', 'r - a + r'], ['r + r - r', 'r - r + r', 'r - r - r'], ['a - F x f', 'F x f - B', 'r + F x f - A'], ['r - ( r + r )', 'r - ( r - r )', 'r - r + r - r'],
+    ['r - F x f + A', 'r + D / f - R', '( a + a ) x f - B'], ['( r + r ) - ( r - r )', 'r - ( r - r ) + r', 'R - r - ( r + r )'], ['r - ( F x f - A )', 'a - f x ( a + a ) + r', 'F x f - F x f - r'], ['r - ( r - ( r + r ) )', 'r + F x f - ( r - r ) - A', 'A - D / f - ( r - r )'], ['r - ( f x ( a + a ) - B )', 'r - ( r - F x f ) - A', '( r - r ) - ( F x f - ( r + A ) )']],
+  [['s x s', 'r - r + r', 'M / s'], ['s x s + r', 'M / s - r', 'r + s x s'], ['r - s x s', 'r - M / s', 's x s - R'], ['s x ( r + r )', '( r - r ) x s', '( R + r ) / s'], ['s x s - s x s', 'M / s + s x s', 'r - s x s + r'],
+    ['r - s x ( r + r )', '( r - r ) x s - r', 'M / ( r - r )'], ['( r + r ) x ( r - r )', '( r - s x s ) / s', 'r - ( s x s - r )'], ['s x ( r - r ) - s x s', 'M / ( r + r ) - r', 'r - ( r - r ) x s + r'], ['r - s x ( r - s x s )', '( s x s - r ) / ( r + r )', 's x ( r + r ) - M / s'], ['r - ( s x ( r - r ) - r )', '( r - r ) x s - ( r - s x s )', 'M / ( r - s x s ) + r']],
+  [['r - s x s + r', 's x ( r - r ) + r', 'M / s - s x s'], ['r - s x ( r + r )', '( r - s x s ) / s', 'M / ( r - r ) - r'], ['r - ( s x s - r ) + r', '( r + r ) x ( r - r )', 's x s - ( r - r ) x s'], ['r - s x ( r - s x s )', '( s x s - r ) / ( r + r )', 'M / s - s x ( r + r )'], ['( r - r ) x s - ( r - s x s )', 'M / ( r - s x s ) + r', 'r - ( s x ( r - r ) - r )'],
+    ['s x ( r - s x ( r + r ) )', 'r - ( M / s - r ) x s', '( r - r ) x ( r + r ) - s x s'], ['r - ( r - s x ( r - r ) )', '( M / s - r ) x s - ( r + r )', '( s x s - s x s ) / s - r'], ['( r - s x ( r - r ) ) / s + r', 'r - s x ( r - ( r + r ) )', 'M / ( r - ( s x s - r ) )'], ['( s x ( r - r ) - r ) / ( r + r )', 's x ( r - ( s x s - r ) ) - r', 'r - ( M / ( r - r ) - s x s )'], ['r - s x ( r - ( r - s x s ) )', '( r - s x ( r + r ) ) / ( r - r ) - r', '( M / s - ( r - r ) x s ) x s - r']]];
+const nvRng = seed => { let s = (seed ^ 0x5bd1e995) >>> 0; s = Math.imul(s ^ s >>> 15, 0x85ebca6b) >>> 0; s = Math.imul(s ^ s >>> 13, 0xc2b2ae35) >>> 0; s = (s ^ s >>> 16) >>> 0 || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; };
+function nvEval(T, pos, mulPos) {      // la valeur, ou null si une étape sort de ce que l'on connaît à ce niveau (négatif interdit, produit d'un négatif, division inexacte, étape sans intérêt)
+  let i = 0, ok = true; const chk = v => { if (!Number.isInteger(v) || Math.abs(v) > 99 || pos && v < 0) ok = false; return v; };
+  const fac = () => { const k = T[i++]; if (k.t === '(') { const v = sum(); i++; if (!v) ok = false; return v; } return k.v; };
+  const term = () => { let v = fac(); while (ok && i < T.length && T[i].t === 'o' && 'x/'.includes(T[i].o)) { const o = T[i++].o, w = fac(); if (mulPos && (v < 0 || w < 0) || Math.abs(w) < 2 || Math.abs(v) < 2) ok = false; v = chk(o === 'x' ? v * w : v / w); } return v; };
+  const sum = () => { let v = term(); while (ok && i < T.length && T[i].t === 'o' && '+-'.includes(T[i].o)) { const o = T[i++].o, w = term(); v = chk(o === '+' ? v + w : v - w); } return v; };
+  const v = sum(); return ok ? v : null; }
+function nvCalc(tp, nv, hz, seed, prev) {      // un calcul de la forme demandée ; après une erreur (prev), mêmes opérations et mêmes signes, mais d'autres nombres
+  const r = nvRng(seed), F = tp.split(' '), pos = hz || nv === 1, hi = hz ? 22 : 12, lo = pos ? 0 : -12;
+  for (let tr = 0; tr < 40000; tr++) { const T = F.map((k, i) => { const c = NVN[k]; if (!c) return k === '(' || k === ')' ? { t: k } : { t: 'o', o: k }; let v = c[0] + (r() * (c[1] - c[0] + 1) | 0); if (c[2] && (prev ? prev[i].v < 0 : r() < .55)) v = -v; return { t: 'n', v }; });
+    const N = T.filter(q => q.t === 'n').map(q => q.v); if (!prev && !pos && F.some(k => NVN[k] && NVN[k][2]) && !N.some(v => v < 0)) continue; if (N.length > 2 && new Set(N.map(Math.abs)).size < N.length - (N.length > 4 ? 1 : 0) && tr < 20000) continue;
+    if (prev && tr < 30000 && T.some((q, i) => q.t === 'n' && q.v === prev[i].v)) continue;
+    const v = nvEval(T, pos, nv === 2); if (v === null || v < lo || v > hi || v === 0 && r() < .85) continue; return { toks: T, val: v + 0, tp }; }
   return null; }
-function cebPzR(w, id) {      // le compte d'une case en partie au hasard, gardé une fois tiré
-  const key = w + id, st = CEB.st; st.pz = st.pz || {}; if (st.pz[key]) return st.pz[key];
-  const G = cebG(w), kind = G.N[id][2], dE = Math.max(2, G.dep.E || 6), base = (CEB.hz ? CEBDH : CEBD)[w][0][Math.max(0, Math.min(6, Math.round(((G.dep[id] || 1) - 1) * 6 / (dE - 1))))], dif = Math.min(8, base + (kind === 'short' ? 2 : kind === 'bonus' || kind === 'secret' ? 1 : 0));      // plus loin, plus dur ; raccourcis, bonus et secrets un peu plus durs
-  const pz = cebGen(dif, (st.seed || 4242) * 131 + w * 977 + id.charCodeAt(id.length - 1) * 31 + id.length) || CEBW[w].main[0]; st.pz[key] = pz; cebSave(); return pz; }
+function cebPredPz(w, id) { const key = 'P' + w + id, st = CEB.st; st.pz = st.pz || {}; if (st.pz[key]) return st.pz[key];
+  const nv = cebNv(), hz = !!CEB.hz, L = (hz || nv === 1 ? NVP : NVR)[nv - 1], S = L[Math.min(9, cebPv(w, id) * 10 | 0)], h = (st.seed || 4242) * 71 + w * 613 + id.charCodeAt(0) * 17 + id.length * 5 + nv * 7919; let pz = null;
+  for (let q = 0; q < 3 && !pz; q++) pz = nvCalc(S[((cebG(w).dep[id] || 0) + w + (st.seed || 0) + q) % S.length], nv, hz, h + q * 101);
+  st.pz[key] = pz || { toks: [{ t: 'n', v: 7 }, { t: 'o', o: '+' }, { t: 'n', v: 5 }], val: 12, tp: 'a + a' }; cebSave(); return st.pz[key]; }
+// après une erreur, le même calcul revient : mêmes opérations, mêmes signes, mêmes parenthèses, mais chaque nombre change de valeur
+function cebReroll(w, id) { const key = 'P' + w + id, st = CEB.st, P = st.pz && st.pz[key]; if (!P || !P.tp) return; const n = (P.n || 0) + 1, q = nvCalc(P.tp, cebNv(), !!CEB.hz, (st.seed || 4242) * 31 + n * 977 + w * 53 + id.charCodeAt(0) * 7 + (Date.now() & 1023), P.toks); if (q && q.val !== P.val || q && n % 2) { q.n = n; st.pz[key] = q; cebSave(); } }
+// les comptes : [combien de nombres, petits nombres jusqu'à, grands nombres, opérations nécessaires, nombre visé de, à, opérations du tirage, opérations obligatoires]
+const NVC = [[4, 10, 0, 2, 8, 30, '+-x', 'x'], [4, 10, 0, 2, 12, 50, '+-x', 'x'], [5, 10, 0, 2, 15, 60, '+-x', 'x'], [4, 10, 0, 3, 10, 60, '+-x', ''], [4, 10, 0, 3, 20, 80, '+-x', 'x'], [5, 12, 0, 3, 20, 90, '+-x/', 'x'], [5, 10, 1, 3, 25, 100, '+-x/', 'x'], [5, 12, 1, 3, 20, 100, '+-x/', '/'],
+  [6, 12, 1, 3, 40, 100, '+-x/', 'x'], [5, 10, 0, 4, 30, 100, '+-x', 'x'], [5, 10, 1, 4, 30, 100, '+-x/', 'x'], [5, 12, 1, 4, 40, 100, '+-x/', 'x'], [5, 12, 2, 4, 40, 100, '+-x/', 'x'], [5, 12, 1, 4, 40, 100, '+-x/', 'x/']], NVCL = [[1, 8], [3, 10], [5, 12], [7, 13]];
+const NVCR = [null, [[4, 9, 0, 2, 3, 15, '+-', ''], [4, 9, 0, 3, 3, 18, '+-', ''], [5, 12, 0, 3, 5, 25, '+-', ''], [5, 15, 0, 3, 8, 35, '+-', ''], [5, 12, 0, 3, 8, 40, '+-x', 'x'], [6, 15, 1, 3, 15, 60, '+-x', 'x']],
+  [[4, 9, 0, 2, 6, 30, '+-x', 'x'], [4, 9, 0, 3, 8, 40, '+-x', 'x'], [5, 9, 0, 3, 10, 50, '+-x', 'x'], [5, 10, 1, 3, 10, 60, '+-x/', 'x'], [5, 10, 1, 3, 15, 80, '+-x/', '/'], [5, 10, 1, 4, 20, 90, '+-x/', 'x']],
+  [[5, 9, 0, 3, 10, 50, '+-x', 'x'], [5, 10, 1, 3, 15, 70, '+-x/', 'x'], [6, 10, 1, 3, 20, 80, '+-x/', '/'], [5, 10, 1, 4, 20, 90, '+-x/', 'x'], [5, 12, 1, 4, 30, 99, '+-x/', 'x'], [5, 12, 1, 4, 40, 99, '+-x/', 'x/']]];
+function nvCompte(c, seed, rel, mulPos) {      // un calcul est tiré au hasard, son résultat devient le nombre visé ; on garde le tirage s'il ne s'obtient pas plus vite
+  const [k, m, big, nops, lo, hi, set, need] = c, r = nvRng(seed), ri = (a, b) => a + (r() * (b - a + 1) | 0); let keep = null;
+  for (let tr = 0; tr < 12000; tr++) { const nums = []; while (nums.length < k - big) { const v = ri(rel ? 1 : 2, m) * (rel && r() < .5 ? -1 : 1); if (!nums.includes(v)) nums.push(v); } while (nums.length < k) { const v = [15, 20, 25, 50, 75][ri(0, 4)] * (rel && r() < .5 ? -1 : 1); if (!nums.includes(v)) nums.push(v); }
+    if (rel) { const n = nums.filter(v => v < 0).length; if (n < Math.min(2, k - 2) || n > k - 1) continue; }
+    let pool = nums.slice(), ops = '', ok = true; for (let i = pool.length - 1; i > 0; i--) { const j = ri(0, i); [pool[i], pool[j]] = [pool[j], pool[i]]; } pool = pool.slice(0, nops + 1); const neg = pool.some(v => v < 0);
+    while (ok && pool.length > 1) { let a = pool.shift(), b = pool.shift(); const o = set[ri(0, set.length - 1)]; if (!rel && (o === '-' || o === '/') && a < b) [a, b] = [b, a]; let v = o === '+' ? a + b : o === '-' ? a - b : o === 'x' ? a * b : a / b;
+      if (!v || !Number.isInteger(v) || Math.abs(v) > 200 || !rel && v < 0 || (o === 'x' || o === '/') && (Math.abs(a) < 2 || Math.abs(b) < 2 || mulPos && (a < 0 || b < 0))) ok = false; ops += o; pool.splice(ri(0, pool.length), 0, v); }
+    const t = pool[0], q = Math.abs(t); if (!ok || rel && !neg || q < lo || q > hi || nums.includes(t) || [...need].some(o => !ops.includes(o))) continue;
+    const pz = [t, nums.sort((a, b) => a - b), '', nops]; if (!keep && !(rel ? cebSolveR(nums, t, Math.min(2, nops - 1)) : cebSolve(nums, t, Math.min(2, nops - 1)))) keep = pz; if (rel ? cebSolveR(nums, t, nums.length < 6 ? nops - 1 : Math.min(2, nops - 1)) : cebSolve(nums, t, nops - 1)) continue; return pz; }
+  return keep || [rel ? -7 : 14, rel ? [-3, 2, 4, 5] : [2, 3, 4, 5], '', 2]; }
+function cebPzR(w, id) { const st = CEB.st, rel = !CEB.hz && cebNv() > 1, key = (rel ? 'R' : 'N') + w + id; st.pz = st.pz || {}; if (st.pz[key]) return st.pz[key];
+  const nv = cebNv(), p = cebPv(w, id), h = (st.seed || 4242) * 257 + w * 977 + id.charCodeAt(0) * 31 + id.length * 7 + nv * 7919;
+  const c = rel ? NVCR[nv - 1][Math.round(p * 5)] : NVC[Math.round(NVCL[nv - 1][0] + p * (NVCL[nv - 1][1] - NVCL[nv - 1][0]))]; const pz = nvCompte(c, h, rel, nv === 2); st.pz[key] = pz; cebSave(); return pz; }
+const cebPzRel = cebPzR;
+// les pièges à temps : la durée suit la longueur du calcul (opérations, parenthèses, signes), et se resserre un peu au fil du voyage
+function cebTemps(w, id) { const p = cebPv(w, id); let s; if (cebIsCalc(w, id)) { const T = cebPredPz(w, id).toks, n = t => T.filter(t).length; s = 9 + 8 * n(q => q.t === 'o') + 4 * n(q => q.t === '(') + 2 * n(q => q.t === 'n' && q.v < 0); } else s = 30 + 22 * cebPz(w, id)[3]; return Math.round(s * (1.15 - .25 * p) / 5) * 5; }
+// les zones aux pièces : de plus en plus de pièces, de plus en plus écartées
+function cebCoinPz(w, id) { const key = 'C' + w + id, st = CEB.st; st.pz = st.pz || {}; if (st.pz[key]) return st.pz[key];
+  const nv = cebNv(), pos = CEB.hz || nv === 1, p = cebPv(w, id), dif = Math.max(1, Math.min(8, Math.round(1 + (nv - 1) * .8 + p * 5.4))), pz = (pos ? cebCoinGenH : cebCoinGen)(dif, (st.seed || 4242) * 53 + w * 389 + nv * 77 + 7, !CEB.hz); st.pz[key] = pz; cebSave(); return pz; }
+function cebBudget(vs) { const n = vs.length - 1; let ups = 0; for (let i = 1; i < vs.length; i++) if (vs[i] > vs[i - 1]) ups++;      // combien de + et de − : avec des positifs, juste ce qu'il faut ; avec des relatifs, jamais le compte des montées, il faut donc aussi des nombres négatifs
+  const plus = POSI() || CEB.hz || cebNv() === 1 ? ups : (ups + 1 + (Math.abs(vs.reduce((q, v) => q + v, 0)) % n)) % (n + 1); return { '+': plus, '-': n - plus }; }
+// ---- le choix du niveau : chaque niveau garde son propre voyage ; les pièces et le blindage sont communs
+const NVF = ['unl', 'done', 'w', 'pz', 'paid', 'got', 'cb', 'seed', 'round'], NVCO = ['#58D858', '#F8D800', '#F89838', '#F85858'];
+const NVT = [['NOMBRES POSITIFS', 'LES 4 OPERATIONS, ( )'], ['NOMBRES RELATIFS', '+ ET -, PRIORITES'], ['RELATIFS : x ET /', 'AVEC PARENTHESES'], ['EXPERT', 'LONGS CALCULS EMBOITES']], NVTH = [['BIEN COMMENCER', 'LES 4 OPERATIONS, ( )'], ['PRIORITES', 'x ET / AVANT + ET -'], ['LONGS CALCULS', 'PARENTHESES, PRIORITES'], ['EXPERT', 'CALCULS EMBOITES']];
+function cebSetNv(n) { const st = CEB.st; CEB.pick = false; if (st.nv !== n) { if (!st.nv) st.pz = {}; else { const pg = st.pg = st.pg || {}, o = pg[st.nv] = {}; for (const k of NVF) { if (st[k] !== undefined) o[k] = st[k]; delete st[k]; } Object.assign(st, pg[n] || {}); delete pg[n]; if (!st.unl) { st.unl = [cebOrd()[0]]; st.done = {}; st.w = {}; } }
+    st.nv = n; if (DEV) for (let i = 0; i < (CEB.hz ? 6 : CEBW.length); i++) if (!st.unl.includes(i)) st.unl.push(i); CEB.w = cebOrd().filter(i => st.unl.includes(i)).pop(); if (CEB.w === undefined) CEB.w = cebOrd()[0]; CEB.gateAsk = null; CEB.payAsk = null; }
+  cebSave(); setSkin(CEB.w); [523, 659, 784].forEach((f, k) => beep(f, .08, .05, k * .07, 'triangle')); }
+const nvBtn = () => [5, H - 21, tw('NIVEAU 1') + 10, 16], nvCard = i => [24, 62 + i * 43, W - 48, 38];
+function cebNvDraw() { const nv = cebNv(), st = CEB.st, blink = ((T * 3) | 0) % 2;
+  if (!CEB.pick) { const [x, y, w, h] = nvBtn(), c = NVCO[nv - 1]; px(x, y, w, h, BLACK); px(x + 1, y + 1, w - 2, h - 2, c); px(x + 1, y + h - 3, w - 2, 2, 'rgba(0,0,0,.28)'); px(x + 2, y + 2, w - 4, 1, 'rgba(255,255,255,.5)'); glyphs('NIVEAU ' + nv, x + 5, y + 4, BLACK, 1); return; }
+  ctx.globalAlpha = .72; px(0, 0, W, H, '#040414'); ctx.globalAlpha = 1; { const s = 'CHOISIS TON NIVEAU'; text(s, (W - tw(s)) >> 1, 36, WHITE); }
+  (CEB.hz ? NVTH : NVT).forEach(([a, b], i) => { const [x, y, w, h] = nvCard(i), c = NVCO[i], on = st.nv === i + 1, D = on ? st.done : ((st.pg || {})[i + 1] || {}).done || {}, n = cebOrd().filter(q => D[q]).length;
+    px(x - 1, y - 1, w + 2, h + 2, on ? (blink ? WHITE : c) : BLACK); px(x, y, w, h, '#101430'); px(x, y, 34, h, c); px(x, y, 34, 2, 'rgba(255,255,255,.45)'); px(x, y + h - 3, 34, 3, 'rgba(0,0,0,.28)'); glyphs(String(i + 1), x + 10, y + 9, BLACK, 3);
+    text(a, x + 42, y + 8, c); text(b, x + 42, y + 22, '#C8D0F0', 1, false); if (n) { const s = n + ' SUR ' + cebOrd().length; text(s, x + w - tw(s) - 5, y + 8, '#58F898', 1, false); } }); }
+function cebNvClick(x, y) { if (CEB.pick) { for (let i = 0; i < 4; i++) { const [a, b, w, h] = nvCard(i); if (x >= a && x < a + w && y >= b - 2 && y < b + h + 3) { cebSetNv(i + 1); return true; } } if (CEB.st.nv) { CEB.pick = false; beep(620, .04, .03); } return true; }
+  const [a, b, w, h] = nvBtn(); if (x < a + w + 6 && y > b - 6) { CEB.pick = true; beep(880, .06, .04, 0, 'triangle'); return true; } return false; }
 const cebAll = () => cebOrd().every(i => CEB.st.done[i]);
-function cebNewGame() { const n = (CEB.st.round || 1) + 1; CEB.st = { unl: [cebOrd()[0]], done: {}, w: {}, seed: (Math.random() * 1e9) | 0, round: n, pz: {} }; CEB.w = cebOrd()[0]; cebSave(); beep(1047, .1, .05, 0, 'triangle'); beep(1319, .15, .05, .1, 'triangle'); }
+function cebNewGame() { const n = (CEB.st.round || 1) + 1; { const o = CEB.st; CEB.st = { unl: [cebOrd()[0]], done: {}, w: {}, seed: (Math.random() * 1e9) | 0, round: n, pz: {}, nv: o.nv, pg: o.pg, coins: o.coins, skin: o.skin, armor: o.armor }; } CEB.w = cebOrd()[0]; cebSave(); beep(1047, .1, .05, 0, 'triangle'); beep(1319, .15, .05, .1, 'triangle'); }
 // ---- la carte des mondes, en pixel art : les planètes tournent autour d'une étoile ; on voyage de l'orbite extérieure vers le centre, et l'étoile est le dernier monde
 const SYS = { cx: 147, cy: 154, orb: [[122, 172], [110, 297], [98, 62], [86, 187], [74, 312], [61, 77], [48, 202], [35, 327]], rad: [8, 6, 8, 10, 10, 15, 4, 5, 12, 4, 14, 5, 4, 3, 4] };      // les orbites, de Neptune à Mercure ; le Soleil au centre
 SYS.orb.forEach(([r, a], j) => { const i = CEBORD[j]; CEBPOS[i] = [Math.round(SYS.cx + r * Math.cos(a * Math.PI / 180)), Math.round(SYS.cy + r * Math.sin(a * Math.PI / 180))]; });
@@ -3306,28 +3350,6 @@ const CEBEND = [null, BUOY, ARCH, FLAG, RADAR, CORE, CHESTE, BIGX, null, FLAG, n
 const CEBPROP = { 1: [[HUT, 30]], 2: [[MINE, 28]], 3: [[MILL, 26]], 4: [[DOME, 22], [RADAR, 40]], 5: [[OBSID, 16], [OBSID, 36]], 6: [], 7: [] };
 function cebProps(hk) { if (!CEB.on || MIR) return; const k = Math.min(1, U / 10); if (k < .4) return; for (const [sp, xx] of CEBPROP[CEB.w] || []) { const s = Array.isArray(sp) ? sp[((T * 3) | 0) % sp.length] : sp, x = Math.round(xx * LS); spr2(s, x, hk(x), k * 1.3); } }
 // ---- cases spéciales « prédiction » : un calcul s'affiche ; le joueur touche la droite graduée là où le véhicule va s'arrêter, puis le calcul se joue
-function cebPredGen(dif, seed) {      // un calcul sur les relatifs, de plus en plus riche, dont le résultat reste visible à l'écran (entre −12 et 12)
-  let s = seed >>> 0 || 1; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }, ri = (a, b) => a + ((r() * (b - a + 1)) | 0), nz0 = (a, b) => { let v = 0; while (!v) v = ri(a, b); return v; };
-  for (let tr = 0; tr < 2000; tr++) { let parts;
-    if (dif <= 2) parts = [nz0(-9, 9), r() < .5 ? '+' : '-', nz0(-9, 9)];
-    else if (dif <= 4) parts = [nz0(-9, 9), r() < .5 ? '+' : '-', nz0(-9, 9), r() < .5 ? '+' : '-', nz0(-9, 9)];
-    else if (dif <= 6) parts = r() < .5 ? [nz0(-5, 5), 'x', nz0(-4, 4), r() < .5 ? '+' : '-', nz0(-9, 9)] : [nz0(-9, 9), r() < .5 ? '+' : '-', nz0(-4, 4), 'x', nz0(-4, 4)];
-    else { const a = nz0(-6, 6), b = nz0(-6, 6), c = nz0(-6, 6), d = nz0(-3, 3); parts = r() < .5 ? [a, '-', '(', b, r() < .5 ? '+' : '-', c, ')', 'x', d] : ['(', a, r() < .5 ? '+' : '-', b, ')', 'x', d, r() < .5 ? '+' : '-', c]; }
-    const js = parts.map(p => typeof p === 'number' ? '(' + p + ')' : p === 'x' ? '*' : p).join(' '), v = Function('return ' + js)();
-    if (!Number.isInteger(v) || Math.abs(v) > 12 || v === 0 && r() < .7) continue;
-    const toks = parts.map(p => typeof p === 'number' ? { t: 'n', v: p } : p === '(' || p === ')' ? { t: p } : { t: 'o', o: p });
-    return { toks, val: v }; }
-  return { toks: [{ t: 'n', v: 3 }, { t: 'o', o: '-' }, { t: 'n', v: -5 }], val: 8 }; }
-function cebPredPz(w, id) { const key = 'P' + w + id, st = CEB.st; st.pz = st.pz || {}; if (st.pz[key]) return st.pz[key];
-  const G = cebG(w), dE = Math.max(2, G.dep.E || 6), k0 = G.N[id][2], dif = Math.min(8, (CEB.hz ? CEBDH : CEBD)[w][0][Math.max(0, Math.min(6, Math.round(((G.dep[id] || 1) - 1) * 6 / (dE - 1))))] + (k0 === 'short' ? 2 : k0 === 'secret' || k0 === 'bonus' ? 1 : 0));
-  const pz = (CEB.hz ? cebPredGenH : cebPredGen)(dif, (st.seed || 4242) * 71 + w * 613 + id.charCodeAt(0) * 17 + id.length); st.pz[key] = pz; cebSave(); return pz; }
-// après une erreur, le même calcul revient : mêmes opérations, mêmes signes, mêmes parenthèses, mais chaque nombre change de valeur
-function cebReroll(w, id) { const key = 'P' + w + id, st = CEB.st, P = st.pz && st.pz[key]; if (!P) return; const T0 = P.toks, par = T0.some(q => q.t === '(');
-  let sd = ((st.seed || 4242) * 31 + (P.n || 0) * 977 + w * 53 + id.charCodeAt(0) * 7 + (Date.now() & 1023)) >>> 0 || 1; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
-  for (let tr = 0; tr < 3000; tr++) { const toks = T0.map((q, i) => { if (q.t !== 'n') return Object.assign({}, q); const nx = o => o && o.t === 'o' && o.o === 'x', m = nx(T0[i - 1]) || nx(T0[i + 1]) ? Math.max(4, Math.abs(q.v)) : par ? Math.max(6, Math.abs(q.v)) : 9; let a = 0; while (!a || a === Math.abs(q.v)) a = 1 + ((r() * m) | 0); return { t: 'n', v: Math.sign(q.v) * a }; });
-    const js = toks.map(q => q.t === 'n' ? '(' + q.v + ')' : q.t === 'o' ? (q.o === 'x' ? '*' : q.o) : q.t).join(' '), v = Function('return ' + js)();
-    if (!Number.isInteger(v) || Math.abs(v) > 12 || v === P.val) continue;
-    st.pz[key] = { toks, val: v, n: (P.n || 0) + 1 }; cebSave(); return; } }
 function cebGuess(e) {      // le joueur a touché la droite graduée : sa prédiction, puis le calcul se joue
   const r = cv.getBoundingClientRect(), t = matchMedia('(orientation: portrait) and (max-width: 700px)').matches, y = (t ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height) * H;
   let g; if (CEB.hz) { const x = (t ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width) * W; g = Math.max(0, Math.round(hvAt(x))); } else { if (y < HUD) return; g = Math.round(vAt(y)); }
@@ -5103,8 +5125,6 @@ function cebCoinGen(dif, seed) {      // n pièces (3 à 10), toutes à des haut
       if (t >= 60) ok = false; else vs.push(v); }
     if (ok) return { coins: vs.slice(1, n + 1), arr: vs[n + 1] }; }
   return { coins: [5, -3, 8], arr: 2 }; }
-function cebCoinPz(w, id) { const key = 'C' + w + id, st = CEB.st; st.pz = st.pz || {}; if (st.pz[key]) return st.pz[key];
-  const pz = (CEB.hz ? cebCoinGenH : cebCoinGen)((CEB.hz ? CEBDH : CEBD)[w][0][6], (st.seed || 4242) * 53 + w * 389 + 7); st.pz[key] = pz; cebSave(); return pz; }
 function cebEarn(w, id) { const g = CEB.st.got = CEB.st.got || {}, k = w + ':' + id; if (g[k]) return 0; g[k] = 1; CEB.st.coins = (CEB.st.coins || 0) + 1; return 1; }      // une pièce par case réussie, une seule fois, même si le monde recommence
 function cebWCoins(w) { const G = cebG(w), g = CEB.st.got || {}; let got = 0, max = 0;      // les pièces du monde : une par case, plus celles des zones aux pièces
   for (const id in G.N) { const kd = G.N[id][2]; if (kd === 'start' || kd === 'secret') continue; max++; if (g[w + ':' + id]) got++; if (kd === 'coin') { max += cebCoinPz(w, id).coins.length; got += cebBest(w, id); } }
@@ -5164,23 +5184,23 @@ function cebToMap() { CEB.heart = null; CEB.pred = null; CEB.coin = null; cebPad
 function cebPlay(id) {      // on entre dans une case : son compte s'affiche
   CEB.pred = null; CEB.coin = null; CEB.heart = null; cebPadMode(false); document.body.classList.remove('cebpred');
   const kd = cebG(CEB.w).N[id][2];
-  if (cebIsCalc(CEB.w, id)) { const P = cebPredPz(CEB.w, id); CEB.node = id; CEB.cur = [P.val, []]; CEB.judged = false; CEB.ok = false; CEB.backT = 0; CEB.tLeft = kd === 'trapT' ? (CEB.hz ? CEBTIMEH : CEBTIME)[CEB.w] / 3 | 0 : 0;
+  if (cebIsCalc(CEB.w, id)) { const P = cebPredPz(CEB.w, id); CEB.node = id; CEB.cur = [P.val, []]; CEB.judged = false; CEB.ok = false; CEB.backT = 0; CEB.tLeft = kd === 'trapT' ? cebTemps(CEB.w, id) : 0;
     cs.expr = null; calcClear(); resetView(); cebView('level'); setSkin(CEB.w); cs.toks = P.toks.map(q => Object.assign({}, q)); CEB.pred = { val: P.val, guess: null }; document.body.classList.add('cebpred');
     const mk = { trapT: 'Piège : ' + CEB.tLeft + ' secondes pour répondre !', trapR: 'Piège : une erreur et tu recules !', short: 'Raccourci : plus difficile', secret: 'Passage secret !', bonus: 'Bonus : une vie à gagner', end: 'Dernier calcul du monde' }[kd];
     cebMsg((mk ? mk + ' · ' : '') + 'Où va-t-il s\'arrêter ? Touche la droite', true); CEB.msgT = 0; sizeCalc(true); beep(1319, .08, .04, 0, 'triangle'); return; }
   if (cebG(CEB.w).N[id][2] === 'coin') { const P = cebCoinPz(CEB.w, id); CEB.node = id; CEB.cur = [P.arr, []]; CEB.judged = false; CEB.ok = false; CEB.backT = 0; CEB.tLeft = 0;
-    cs.expr = null; calcClear(); resetView(); cebView('level'); setSkin(CEB.w); cebPadMode(true); CEB.coin = { c: P.coins.map((v, i) => ({ v, ci: i, st: 0 })) }; { const vs = [...P.coins], n = vs.length - 1; let ups = 0; for (let i = 1; i < vs.length; i++) if (vs[i] > vs[i - 1]) ups++; const plus = (ups + 1 + (Math.abs(vs.reduce((q, v) => q + v, 0)) % n)) % (n + 1); CEB.coin.bud = { '+': plus, '-': n - plus }; }      // un nombre imposé de « + » et de « − », jamais celui des montées et des descentes : il faut donc aussi des nombres négatifs
+    cs.expr = null; calcClear(); resetView(); cebView('level'); setSkin(CEB.w); cebPadMode(true); CEB.coin = { c: P.coins.map((v, i) => ({ v, ci: i, st: 0 })) }; CEB.coin.bud = cebBudget([...P.coins]);      // un nombre imposé de « + » et de « − », voir cebBudget
     const vs = [0, P.arr, ...P.coins], lo = Math.min(...vs), hi = Math.max(...vs); while ((hi - lo + 3) * UT > H - HUD - 16 && zi < 8) zoom(1); pan = (lo + hi) / 2;
     cebMsg(P.coins.length + ' pièces : ' + CEB.coin.bud['+'] + ' fois +, ' + CEB.coin.bud['-'] + ' fois −', true); CEB.msgT = performance.now() + 4000; sizeCalc(true); beep(1319, .08, .04, 0, 'triangle'); return; }
   const rel = !CEB.hz && kd === 'pred', pz = rel ? cebPzRel(CEB.w, id) : cebPz(CEB.w, id); CEB.node = id; CEB.cur = pz; CEB.judged = false; CEB.ok = false; CEB.backT = 0;
   cs.expr = null; calcClear(); resetView(); cebView('level'); setSkin(CEB.w);
   for (let k = 0; k < 6; k++) { const el = document.querySelector('#cpad [data-k="p' + k + '"]'); el.textContent = pz[1][k] !== undefined ? String(pz[1][k]).replace('-', '−') : ''; el.classList.toggle('none', pz[1][k] === undefined); }
-  const kind = cebG(CEB.w).N[id][2]; CEB.tLeft = kind === 'trapT' ? (CEB.hz ? CEBTIMEH : CEBTIME)[CEB.w] : 0;
-  const m = { pred: ['Cœur : le compte est bon, avec des relatifs', true], trapT: ['Piège : ' + CEB.tLeft + ' secondes !', false], trapR: ['Piège : une erreur et tu recules !', false], bonus: ['Bonus : une vie à gagner', true], short: ['Raccourci : plus difficile', false], secret: ['Passage secret !', true], end: ['Dernier compte du monde', true] }[kind];
+  const kind = cebG(CEB.w).N[id][2]; CEB.tLeft = kind === 'trapT' ? cebTemps(CEB.w, id) : 0;
+  const m = { pred: [rel && cebNv() > 1 ? 'Cœur : le compte est bon, avec des relatifs' : 'Cœur : le compte est bon', true], trapT: ['Piège : ' + CEB.tLeft + ' secondes !', false], trapR: ['Piège : une erreur et tu recules !', false], bonus: ['Bonus : une vie à gagner', true], short: ['Raccourci : plus difficile', false], secret: ['Passage secret !', true], end: ['Dernier compte du monde', true] }[kind];
   cebMsg(m ? m[0] : '', m && m[1]); CEB.msgT = m ? performance.now() + 2200 : 0; sizeCalc(true); beep(988, .06, .04, 0, 'triangle');
 }
 function cebLose(txt) {      // une vie perdue ; plus de vies : on recommence le monde
-  if (CEB.pred && !CEB.hz && CEB.node) cebReroll(CEB.w, CEB.node);      // un calcul raté revient avec d'autres nombres
+  if (CEB.pred && CEB.node) cebReroll(CEB.w, CEB.node);      // un calcul raté revient avec d'autres nombres
   const S = cebWS(CEB.w); S.lives--; beep(330, .15, .05); beep(220, .25, .05, .15);
   if (S.lives <= 0) { CEB.st.w[CEB.w] = { cl: { S: 1 }, pos: 'S', lives: CEBVIES }; cebMsg('Plus de vies : retour au début du monde', false); CEB.backT = performance.now() + 2800; }
   else cebMsg(txt + ' · −1 vie', false);
@@ -5303,7 +5323,7 @@ function cebPlanet(w, x, y, r, grey) {      // une planète : une tranche de son
 }
 function cebDraw() {
   ctx.imageSmoothingEnabled = false; const blink = ((T * 3) | 0) % 2;
-  if (CEB.view === 'world') return CEB.hz ? cemWorldMap() : cebWorldMap();
+  if (CEB.view === 'world') { if (CEB.hz) cemWorldMap(); else cebWorldMap(); return cebNvDraw(); }
   // le chemin d'un monde, posé sur une tranche de sa planète
   const w = CEB.w, Wd = CEBW[w], S = cebWS(w), nm = cebName(w);
   cebTop(w);
@@ -5334,6 +5354,7 @@ function cebDraw() {
 function cebClick(e) {
   const r = cv.getBoundingClientRect(), t = matchMedia('(orientation: portrait) and (max-width: 700px)').matches;
   const x = (t ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width) * W, y = (t ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height) * H;
+  if (CEB.view === 'world' && cebNvClick(x, y)) return;
   if (CEB.view === 'world' && cebAll() && x > W - 125 && y > H - 40) { cebNewGame(); return; }
   if (CEB.view === 'world') { for (let i = 0; i < CEBW.length; i++) if (!CEBOFF.includes(i) && (CEB.hz ? !!EARTHW[i] && y > 22 && geoZone(x, y) === i : Math.hypot(x - CEBPOS[i][0], y - CEBPOS[i][1]) < 20)) {
       if (!CEB.st.unl.includes(i)) { if (!CEB.hz && cebGateTap(i)) return; beep(220, .12, .05); return; } CEB.gateAsk = null; CEB.w = i; CEB.mv = null; beep(988, .06, .04, 0, 'triangle'); cebView('path'); return; } return; }
@@ -5392,7 +5413,7 @@ function fracWhy(u) { if (!cs.fwC) cs.fwC = {}; if (u in cs.fwC) return cs.fwC[u
   return cs.fwC[u] = out; }
 const approxTxt = v => { const f = frac(v); if (!f) return ''; let q = f[1]; while (q % 2 === 0) q /= 2; while (q % 5 === 0) q /= 5;      // valeur décimale : exacte si elle s'arrête vite, sinon arrondie
   const m = Math.abs(v), exact = q === 1 && Math.abs(m * 1e4 - Math.round(m * 1e4)) < 1e-6, d = exact ? 4 : m >= .1 ? 2 : m >= .01 ? 3 : 4, t = String(Math.round(m * Math.pow(10, d)) / Math.pow(10, d)).replace('.', ',');
-  return (exact ? ' = ' : ' ~ ') + (HZON() && v > 0 ? t : '(' + (v < 0 ? '-' : '+') + t + ')'); };
+  return (exact ? ' = ' : ' ~ ') + (POSI() && v > 0 ? t : '(' + (v < 0 ? '-' : '+') + t + ')'); };
 const cloneK = K => K.map(q => Object.assign({}, q));
 function stripK(K) { for (let i = 0; i + 2 < K.length; i++) if (K[i].t === '(' && K[i + 1].t === 'n' && K[i + 2].t === ')') { K.splice(i, 3, K[i + 1]); i = -1; } }
 function evalToks(T) {           // valeur d'un morceau d'expression (priorités et crochets)
@@ -5612,7 +5633,7 @@ function termLines(upto) {
 function chainStep() { const K = cs.toks, k = cs.cur, x = K[k].o === 'x'; cs.last = { t: 'n', v: r4(x ? K[k - 1].v * K[k + 1].v : K[k - 1].v / K[k + 1].v) + 0, pr: x }; K.splice(k - 1, 3, cs.last); pushLine();
   a = K[k - 1].v; b = K[k + 1].v; cs.hot = [k - 1, k + 1]; sizeCalc(true); }
 // a − b devient a + (−b) : une ligne de plus, au moment où le drone retourne la flèche
-function oppLine() { if (HZON()) return;      /* à l'horizontale : pas de nombres négatifs, la soustraction reste une soustraction */ const K = cs.toks, k = cs.cur; if (k === null || !K[k] || K[k].t !== 'o' || K[k].o !== '-' || !K[k + 1] || K[k + 1].t !== 'n') return;
+function oppLine() { if (POSI()) return;      /* à l'horizontale : pas de nombres négatifs, la soustraction reste une soustraction */ const K = cs.toks, k = cs.cur; if (k === null || !K[k] || K[k].t !== 'o' || K[k].o !== '-' || !K[k + 1] || K[k + 1].t !== 'n') return;
   K[k].o = '+'; K[k + 1].v = -K[k + 1].v; delete K[k + 1].sid; pushLine(); sizeCalc(true); }
 // Une ligne de résultat ne s'écrit qu'au moment où le drone (ou la bulle d'un crochet) arrive à côté du nombre ; le nombre clignote alors un instant
 function rowHidden(row) { if (row !== cs.hist[cs.hist.length - 1]) return false;
@@ -5640,7 +5661,7 @@ function calcDone() {            // l'étape est finie : le calcul partiel est r
 function resetView() { pos = 0; ORG = 0; form = 'boat'; puff = 0; colKeep = 0; scanK = 0; scanF = 0; sdX = null; cs.ret = null; cs.bret = null; run = null; segs = []; ends = []; done = false; offEnd = null; drone.on = false; pan = 0; cs.closing = null; cs.comb = null; zi = 0; UT = 10; autoZ = false; }
 function calcKey(k) {
   if (!calc || (CEB.on && (CEB.view !== 'level' || CEB.backT || (CEB.pred && !CEB.predGo)))) return;
-  if (HZON() && k === 's') { beep(220, .12, .05); return; }      // affichage horizontal : pas de nombres négatifs
+  if (POSI() && k === 's') { beep(220, .12, .05); return; }      // affichage horizontal : pas de nombres négatifs
   hzE = null;
   beep(k === '=' ? 880 : 620, .04, .03);
   if (k === 'c') { cs.expr = null; return calcClear(); }
